@@ -1,0 +1,2559 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DrawHat · 不知道画什么，从帽子里抽一批</title>
+<style>
+:root{
+  --bg:#0e1014; --panel:#15181f; --card:#1b1f28; --card2:#222734;
+  --border:#2b313d; --border2:#383f4d;
+  --text:#e6e9ef; --muted:#8d95a5; --faint:#5f6878;
+  --accent:#8b7cf6; --accent2:#4fc3f7; --warm:#f2a65a; --green:#5ecb8a;
+  --red:#f0717a;
+  --shadow:0 8px 30px rgba(0,0,0,.35);
+  --r:14px;
+}
+[data-theme="light"]{
+  --bg:#f4f5f8; --panel:#ffffff; --card:#ffffff; --card2:#f0f2f6;
+  --border:#e2e5ec; --border2:#d3d8e2;
+  --text:#1d2230; --muted:#5f6878; --faint:#939bad;
+  --accent:#6c5ce7; --accent2:#0aa5d8; --warm:#d98324; --green:#2fa36b;
+  --red:#d94b55;
+  --shadow:0 8px 30px rgba(20,25,40,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px; line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+button,input,textarea,select{font-family:inherit; font-size:inherit; color:inherit}
+button{cursor:pointer}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- Layout ---------- */
+.app{max-width:1400px;margin:0 auto;padding:0 22px 80px}
+header.top{
+  display:flex;align-items:center;gap:14px;padding:18px 0 16px;
+  border-bottom:1px solid var(--border);margin-bottom:26px;position:sticky;top:0;
+  background:var(--bg);z-index:30;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.2px}
+.brand .logo{
+  width:30px;height:30px;border-radius:9px;flex:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:grid;place-items:center;font-size:15px;box-shadow:0 4px 14px rgba(139,124,246,.35)
+}
+.brand small{color:var(--faint);font-weight:500;font-size:11px;margin-left:2px}
+.top .spacer{flex:1}
+.icon-btn{
+  background:var(--panel);border:1px solid var(--border);border-radius:9px;
+  padding:7px 12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;
+  transition:.15s;
+}
+.icon-btn:hover{border-color:var(--accent);color:var(--text)}
+.icon-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(139,124,246,.08)}
+
+/* ---------- Composer ---------- */
+.composer{
+  background:linear-gradient(160deg,var(--panel),var(--card));
+  border:1px solid var(--border);border-radius:var(--r);padding:26px;
+  box-shadow:var(--shadow);margin-bottom:24px;
+}
+.composer h1{margin:0 0 4px;font-size:20px;letter-spacing:.3px}
+.composer .sub{color:var(--muted);margin:0 0 14px;font-size:13px}
+.entry-switch{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
+/* v2 · 入口套餐（可选、默认收起，不抬高默认路径） */
+.preset-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 16px}
+.preset-tog{background:transparent;border:1px dashed var(--border2);border-radius:8px;padding:5px 10px;color:var(--muted);font-size:12px}
+.preset-tog:hover{border-color:var(--accent);color:var(--text)}
+.preset-chip{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:5px 12px;color:var(--muted);font-size:12px}
+.preset-chip:hover{border-color:var(--accent)}
+.preset-chip.active{border-color:var(--accent);color:var(--accent);background:rgba(139,124,246,.10)}
+.preset-chip b{font-weight:600;color:var(--text)}
+.preset-chip.active b{color:var(--accent)}
+/* v2.1 · 批次级维度面板 */
+.dim-panel{border:1px solid var(--border);border-radius:var(--r);background:var(--panel);padding:14px 16px;margin:-6px 0 16px}
+.dim-panel.hidden{display:none}
+.dim-group{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--border)}
+.dim-group:last-child{border-bottom:none}
+.dim-label{width:74px;flex:none;font-size:12px;color:var(--muted);font-weight:600;padding-top:5px}
+.dim-opts{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.dim-opt{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:4px 11px;font-size:11.5px;color:var(--muted);transition:.12s}
+.dim-opt:hover{border-color:var(--accent);color:var(--text)}
+.dim-opt.active{border-color:var(--accent);color:var(--accent);background:rgba(139,124,246,.10);font-weight:600}
+.dim-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:11px;color:var(--faint)}
+/* v2 · 指标看板 */
+.metric-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)}
+.metric-row:last-of-type{border-bottom:none}
+.metric-row .mk{font-size:13px;color:var(--muted)}
+.metric-row .mv{font-size:17px;font-weight:700;color:var(--accent)}
+.metric-row .mv small{font-size:11px;color:var(--faint);font-weight:500}
+.mbar{height:5px;border-radius:3px;background:var(--card2);overflow:hidden;margin-top:6px}
+.mbar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.entry-pill{
+  flex:1;min-width:190px;text-align:left;cursor:pointer;
+  background:var(--card2);border:1px solid var(--border);border-radius:10px;
+  padding:9px 13px;color:var(--muted);transition:.15s;
+}
+.entry-pill:hover{border-color:var(--accent)}
+.entry-pill b{display:block;font-size:13px;color:var(--text);font-weight:600}
+.entry-pill span{display:block;font-size:11px;margin-top:2px;opacity:.85}
+.entry-pill.active{border-color:var(--accent);background:rgba(139,124,246,.10);box-shadow:inset 0 0 0 1px var(--accent)}
+.entry-pill.active b{color:var(--accent)}
+.input-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.input-main{flex:1;min-width:260px}
+.input-main label,.field-label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600}
+textarea#seed{
+  width:100%;min-height:64px;resize:vertical;background:var(--card2);
+  border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);
+  outline:none;transition:.15s;line-height:1.55
+}
+textarea#seed:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,124,246,.12)}
+.primary{
+  background:linear-gradient(135deg,var(--accent),#6d5ce0);color:#fff;border:none;
+  border-radius:11px;padding:13px 22px;font-weight:700;font-size:14px;
+  box-shadow:0 6px 18px rgba(139,124,246,.35);transition:.15s;white-space:nowrap
+}
+.primary:hover{transform:translateY(-1px);box-shadow:0 9px 24px rgba(139,124,246,.45)}
+.primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.controls{display:flex;gap:22px;align-items:center;margin-top:18px;flex-wrap:wrap}
+.knob{min-width:230px}
+.knob-top{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+.knob-top b{color:var(--text)}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.anchor-box{margin-top:14px;padding-top:14px;border-top:1px dashed var(--border)}
+.anchor-row{display:flex;gap:8px;align-items:center}
+.anchor-row input{
+  flex:1;background:var(--card2);border:1px solid var(--border);border-radius:9px;
+  padding:9px 12px;outline:none
+}
+.anchor-row input:focus{border-color:var(--accent)}
+
+/* ---------- Section ---------- */
+.section-head{display:flex;align-items:center;gap:10px;margin:26px 0 14px}
+.section-head h2{margin:0;font-size:16px}
+.section-head .badge{
+  font-size:11px;color:var(--muted);background:var(--panel);
+  border:1px solid var(--border);border-radius:20px;padding:2px 10px
+}
+.section-head .line{flex:1;height:1px;background:var(--border)}
+
+/* ---------- Cards ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.concept-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:18px;position:relative;transition:.15s;display:flex;flex-direction:column
+}
+.concept-card:hover{border-color:var(--border2);box-shadow:var(--shadow)}
+.concept-card.surprise{border-color:rgba(242,166,90,.45);background:linear-gradient(160deg,var(--card),rgba(242,166,90,.06))}
+.cc-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.slot-tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:.3px}
+.slot-comfort{background:rgba(94,203,138,.14);color:var(--green)}
+.slot-explore{background:rgba(79,195,247,.14);color:var(--accent2)}
+.slot-surprise{background:rgba(242,166,90,.16);color:var(--warm)}
+.state-tag{font-size:10px;padding:2px 8px;border-radius:20px;background:var(--card2);color:var(--muted);border:1px solid var(--border)}
+.cc-title{font-size:15px;font-weight:700;margin:0 0 8px;line-height:1.4}
+.cc-prose{margin:0;color:#c9cfdb;font-size:13.5px;line-height:1.7;flex:1}
+[data-theme="light"] .cc-prose{color:#3a4252}
+.cc-meta{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 2px}
+.meta-chip{font-size:10px;padding:2px 7px;border-radius:6px;border:1px solid var(--border);background:var(--card2);color:var(--muted)}
+.meta-chip.immune{border-color:rgba(242,166,90,.4);color:var(--warm)}
+.meta-chip.pref{border-color:rgba(139,124,246,.4);color:var(--accent)}
+.meta-chip.anchor{border-color:rgba(79,195,247,.4);color:var(--accent2)}
+.cc-locks{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0 4px}
+.lock-chip{
+  font-size:10.5px;padding:3px 8px;border-radius:7px;border:1px solid var(--border);
+  background:var(--card2);color:var(--faint);transition:.12s;user-select:none
+}
+.lock-chip:hover{border-color:var(--accent2);color:var(--accent2)}
+.lock-chip.locked{background:rgba(139,124,246,.16);border-color:var(--accent);color:var(--accent);font-weight:600}
+.cc-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.cc-actions .mini.primary-act{background:var(--accent);border-color:var(--accent);color:#fff}
+.cc-more{display:none;gap:6px;flex-wrap:wrap;width:100%;padding-top:8px}
+.concept-card.more-open .cc-more{display:flex}
+.rel-tune-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;width:100%;padding-top:9px;margin-top:3px;border-top:1px dashed var(--border)}
+.rel-tune-label{font-size:10.5px;color:var(--muted);white-space:nowrap;margin-right:2px}
+button.mini.rel-tune{border-color:rgba(139,124,246,.35);color:var(--accent)}
+.meta-chip.rtune{border-color:rgba(139,124,246,.45);color:var(--accent);font-weight:600}
+.mini{
+  background:var(--card2);border:1px solid var(--border);border-radius:8px;
+  padding:6px 10px;font-size:11.5px;color:var(--muted);transition:.12s
+}
+.mini:hover{border-color:var(--accent);color:var(--text)}
+.mini.on{border-color:var(--green);color:var(--green)}
+.mini.danger:hover{border-color:var(--red);color:var(--red)}
+.cc-arrow{position:absolute;top:14px;right:16px;color:var(--faint);font-size:13px}
+
+/* ---------- Images ---------- */
+.dropzone{
+  border:2px dashed var(--border2);border-radius:var(--r);padding:30px;text-align:center;
+  color:var(--muted);transition:.15s;background:var(--panel)
+}
+.dropzone.drag{border-color:var(--accent);background:rgba(139,124,246,.06);color:var(--accent)}
+.dropzone b{color:var(--text)}
+.reflow-panel{border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px;background:var(--card2)}
+.reflow-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.reflow-head .badge{margin-left:0}
+.reflow-actions{display:flex;gap:8px;flex-wrap:wrap}
+.reflow-status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted);margin-right:5px}
+.reflow-status-dot.live{background:#4caf50;box-shadow:0 0 0 3px rgba(76,175,80,.15)}
+.reflow-log{margin-top:10px;font-size:11.5px;color:var(--muted);max-height:90px;overflow:auto;line-height:1.6}
+.tray{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.thumb{
+  width:120px;border-radius:10px;overflow:hidden;border:1px solid var(--border);
+  background:var(--card);position:relative;cursor:grab
+}
+.thumb img{width:100%;height:90px;object-fit:cover;display:block}
+.thumb .tlabel{font-size:10px;color:var(--muted);padding:5px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb .tclaim{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.6);color:#fff;font-size:10px;text-align:center;padding:3px;opacity:0;transition:.15s}
+.thumb:hover .tclaim{opacity:1}
+.thumb.claimed{border-color:var(--green)}
+
+/* ---------- Review ---------- */
+.review-box{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:20px}
+.review-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+@media(max-width:760px){.review-grid{grid-template-columns:1fr}}
+.rev-col{border-radius:12px;padding:14px;border:1px solid var(--border)}
+.rev-col.good{background:rgba(94,203,138,.06);border-color:rgba(94,203,138,.25)}
+.rev-col.bad{background:rgba(240,113,122,.06);border-color:rgba(240,113,122,.25)}
+.rev-col.gem{background:rgba(242,166,90,.07);border-color:rgba(242,166,90,.35)}
+.rev-col h4{margin:0 0 10px;font-size:12.5px;display:flex;align-items:center;gap:6px}
+.rev-col ul{margin:0;padding-left:18px;font-size:12.5px;color:#c4cad6}
+[data-theme="light"] .rev-col ul{color:#485064}
+.rev-col li{margin-bottom:6px}
+.adopt{margin-top:10px;font-size:11px;background:transparent;border:1px solid var(--border2);border-radius:7px;padding:5px 9px;color:var(--muted)}
+.adopt:hover{border-color:var(--accent);color:var(--accent)}
+.adopt.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* v2.2 · 改图/重出循环 */
+.revise-box{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:14px}
+.revise-box .rb-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.revise-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.revise-cmp .rc-col{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px}
+.revise-cmp .rc-col h5{margin:0 0 6px;font-size:11px;color:var(--muted)}
+.revise-cmp .rc-col p{margin:0;font-size:11.5px;line-height:1.6;color:var(--text)}
+.revise-cmp .rc-col.new{border-color:var(--accent)}
+.compare-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.compare-row .cmp{position:relative;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--card2)}
+.compare-row .cmp img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.compare-row .cmp .cmp-tag{position:absolute;top:8px;left:8px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;background:rgba(0,0,0,.6);color:#fff}
+.compare-row .cmp.new .cmp-tag{background:var(--accent)}
+.compare-row.multi{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+/* v2.3 · 改图方式（文生图重出 / 图生图 / 局部重绘） */
+.edit-methods{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.edit-methods button{font-size:11px;padding:6px 11px;border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:8px;cursor:pointer;transition:.12s}
+.edit-methods button:hover{border-color:var(--accent);color:var(--accent)}
+.edit-methods button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.mask-stage{position:relative;margin-top:10px;border:1px solid var(--border);border-radius:10px;overflow:hidden;max-width:460px;background:var(--card2)}
+.mask-stage canvas{display:block;width:100%;height:auto;cursor:crosshair;touch-action:none}
+.mask-tools{display:flex;align-items:center;gap:9px;margin-top:8px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.mask-tools input[type=range]{width:110px;accent-color:var(--accent)}
+@media(max-width:760px){.revise-cmp,.compare-row{grid-template-columns:1fr}}
+.round-brake{display:flex;align-items:center;gap:8px;margin-top:10px}
+.round-brake input[type=range]{flex:1;accent-color:var(--accent)}
+
+/* ---------- Branch ---------- */
+.branch-list{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.branch-node{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;transition:.12s}
+.branch-node:hover{background:var(--card2)}
+.branch-node .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.branch-node.child{margin-left:26px;position:relative}
+.branch-node.child::before{content:"";position:absolute;left:-16px;top:-8px;bottom:50%;width:1px;background:var(--border2)}
+.branch-node.child .dot{background:var(--accent2)}
+.branch-node .bn-title{flex:1;font-size:12.5px}
+.branch-node .bn-state{font-size:10px;color:var(--faint)}
+
+/* ---------- Governance drawer ---------- */
+.drawer{
+  position:fixed;top:0;right:0;height:100vh;width:380px;max-width:92vw;
+  background:var(--panel);border-left:1px solid var(--border);z-index:60;
+  transform:translateX(105%);transition:transform .25s cubic-bezier(.4,0,.2,1);
+  box-shadow:-10px 0 40px rgba(0,0,0,.3);display:flex;flex-direction:column
+}
+.drawer.open{transform:translateX(0)}
+.drawer-head{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.drawer-head h3{margin:0;font-size:15px;flex:1}
+.drawer-body{padding:20px;overflow-y:auto;flex:1}
+.tabs{display:flex;gap:4px;background:var(--card2);border-radius:9px;padding:4px;margin-bottom:18px}
+.tabs button{flex:1;background:transparent;border:none;border-radius:7px;padding:7px;color:var(--muted);font-size:12px;font-weight:600}
+.tabs button.active{background:var(--panel);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.pref-item,.mem-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
+.pref-head{display:flex;align-items:center;gap:8px}
+.pref-head .pt{flex:1;font-size:13px;font-weight:600}
+.pref-src{font-size:10px;color:var(--faint);background:var(--card2);border-radius:20px;padding:1px 8px}
+.switch{position:relative;width:36px;height:20px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch .track{position:absolute;inset:0;background:var(--border2);border-radius:20px;transition:.2s;cursor:pointer}
+.switch .track::after{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+.track{background:var(--accent)}
+.switch input:checked+.track::after{transform:translateX(16px)}
+.strength{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:var(--muted)}
+.strength input[type=range]{flex:1}
+.mini-del{background:transparent;border:none;color:var(--faint);font-size:11px;padding:2px 5px}
+.mini-del:hover{color:var(--red)}
+textarea#memory{width:100%;min-height:220px;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;outline:none;resize:vertical;font-size:12.5px;line-height:1.6}
+textarea#memory:focus{border-color:var(--accent)}
+.whitespace-box{background:rgba(242,166,90,.07);border:1px solid rgba(242,166,90,.3);border-radius:10px;padding:12px;margin-bottom:16px}
+.whitespace-box .desc{font-size:11.5px;color:var(--muted);margin-top:6px}
+.proposal{background:rgba(79,195,247,.07);border:1px solid rgba(79,195,247,.3);border-radius:10px;padding:12px;margin-bottom:12px;font-size:12px}
+.proposal button{margin-top:8px}
+
+/* ---------- Modal ---------- */
+.modal-back{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:80;display:none;
+  align-items:center;justify-content:center;padding:20px
+}
+.modal-back.open{display:flex}
+.modal{
+  background:var(--panel);border:1px solid var(--border);border-radius:16px;
+  width:100%;max-width:520px;max-height:88vh;overflow-y:auto;padding:24px;box-shadow:var(--shadow)
+}
+.modal h3{margin:0 0 6px;font-size:17px}
+.modal .mdsub{color:var(--muted);font-size:12px;margin:0 0 20px}
+.form-row{margin-bottom:14px}
+.form-row label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600}
+.form-row input,.form-row select{
+  width:100%;background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:9px 11px;outline:none
+}
+.form-row input:focus,.form-row select:focus{border-color:var(--accent)}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+.mode-pill{display:inline-flex;gap:3px;background:var(--card2);border-radius:9px;padding:3px;margin-bottom:16px}
+.mode-pill button{flex:1;background:transparent;border:none;border-radius:7px;padding:8px;color:var(--muted);font-size:12px;font-weight:600}
+.mode-pill button.active{background:var(--accent);color:#fff}
+.note{font-size:11.5px;color:var(--faint);margin-top:8px;line-height:1.5}
+/* v2 · API 分组 */
+.api-group{border-top:1px solid var(--border);padding-top:14px;margin-top:16px}
+.api-group:first-of-type{border-top:none;padding-top:0;margin-top:0}
+.api-group-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px}
+.api-group-title .g-icon{font-size:15px}
+.api-group-title .g-badge{margin-left:auto;font-size:10px;font-weight:600;color:var(--accent2);background:var(--card2);border:1px solid var(--border);border-radius:20px;padding:2px 8px}
+.api-group .g-sub{font-size:11px;color:var(--faint);margin:0 0 12px}
+.reuse-line{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:12px;cursor:pointer}
+.reuse-line input{width:auto;accent-color:var(--accent)}
+
+/* ---------- Toast ---------- */
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--text);color:var(--bg);padding:10px 20px;border-radius:24px;font-size:12.5px;
+  font-weight:600;opacity:0;transition:.25s;z-index:100;pointer-events:none;box-shadow:var(--shadow)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.empty{text-align:center;color:var(--faint);padding:40px 20px;font-size:13px;border:1px dashed var(--border);border-radius:var(--r)}
+.hidden{display:none!important}
+/* P2: 3 步快速开始 + 高级选项折叠 */
+.quickstart{background:linear-gradient(135deg,rgba(108,92,231,.10),rgba(139,124,246,.06));border:1px solid rgba(108,92,231,.28);border-radius:12px;padding:13px 15px;margin:0 0 16px}
+.qs-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;color:var(--accent);margin-bottom:8px}
+.qs-head .qs-x{margin-left:auto;cursor:pointer;color:var(--faint);font-size:15px;line-height:1;padding:0 3px}
+.qs-head .qs-x:hover{color:var(--text)}
+.qs-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.qs-step{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;line-height:1.55;color:var(--muted)}
+.qs-step i{flex:none;width:19px;height:19px;border-radius:50%;background:var(--accent);color:#fff;font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.qs-step b{color:var(--text)}
+@media(max-width:640px){.qs-steps{grid-template-columns:1fr;gap:6px}}
+.dim-active{display:flex;align-items:center;gap:10px;margin-top:12px;padding:8px 12px;border-radius:9px;background:rgba(139,124,246,.10);border:1px solid rgba(139,124,246,.35);font-size:12px;color:var(--accent)}
+.dim-active .mini{margin-left:auto}
+.adv-toggle{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px dashed var(--border2);color:var(--muted);border-radius:9px;padding:7px 13px;font-size:12px;cursor:pointer;margin-top:14px}
+.adv-toggle:hover{border-color:var(--accent);color:var(--accent)}
+.advanced-box{margin-top:10px;padding:14px;border:1px solid var(--border);border-radius:12px;background:rgba(127,127,127,.03)}
+.advanced-box .preset-bar{margin-top:0}
+code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
+.pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.stat{font-size:11px;color:var(--muted);background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:3px 10px}
+
+/* ---------- Top actions（桌面横排；窄屏可横向滚动） ---------- */
+.top-actions{display:flex;gap:8px;align-items:center;flex:none}
+.top-actions .icon-btn{white-space:nowrap;flex:none}
+
+/* ================= 移动端适配 ================= */
+/* 平板及以下 */
+@media(max-width:900px){
+  .app{padding:0 16px 70px}
+  header.top{gap:10px;padding:14px 0 12px;margin-bottom:20px}
+  .composer{padding:20px}
+  .cards{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+}
+
+/* 手机：顶栏改两行，按钮条横向滚动，绝不撑破视口 */
+@media(max-width:640px){
+  .app{padding:0 12px 64px}
+  header.top{flex-wrap:wrap;gap:8px 10px;padding:12px 0 10px}
+  header.top .brand{width:100%;font-size:15px}
+  header.top .brand small{font-size:10px}
+  header.top .spacer{display:none}
+  .top-actions{
+    width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
+    padding-bottom:4px;scrollbar-width:none;
+  }
+  .top-actions::-webkit-scrollbar{display:none}
+  .top-actions .icon-btn{padding:6px 11px;font-size:12px}
+
+  .composer{padding:16px 15px;border-radius:12px;margin-bottom:18px}
+  .composer h1{font-size:18px;line-height:1.35}
+  .composer .sub{font-size:12px}
+  .entry-switch{gap:6px}
+  .entry-pill{min-width:0;flex:1 1 46%;padding:8px 10px}
+  .entry-pill b{font-size:12px}
+  .entry-pill span{font-size:10px}
+  .preset-bar{gap:6px;margin:0 0 12px}
+  .preset-tog,.preset-chip{font-size:11px;padding:4px 9px}
+
+  /* 维度面板：标签独占一行，选项铺满 */
+  .dim-panel{padding:12px;margin:0 0 12px}
+  .dim-group{flex-direction:column;gap:6px;padding:8px 0}
+  .dim-label{width:auto;padding:0;font-size:11.5px}
+  .dim-opt{font-size:11px;padding:4px 10px}
+  .dim-foot{flex-direction:column;align-items:flex-start;gap:8px;font-size:10.5px}
+
+  .input-row{gap:8px}
+  .input-main{min-width:100%}
+  .primary{width:100%;padding:13px;text-align:center}
+  textarea#seed{min-height:72px;font-size:14px}
+  .controls{gap:14px;margin-top:14px}
+  .knob{min-width:100%}
+  .anchor-row{flex-wrap:wrap}
+  .anchor-row input{min-width:100%}
+
+  .section-head{margin:20px 0 10px;flex-wrap:wrap;gap:8px}
+  .section-head h2{font-size:15px}
+  .section-head .badge{font-size:10px}
+  .section-head .line{display:none}
+  .cards{grid-template-columns:1fr}
+  .concept-card{padding:15px}
+  .cc-prose{font-size:13px}
+  .cc-actions{gap:5px}
+  .mini{font-size:11px;padding:6px 9px}
+
+  .dropzone{padding:22px 14px;font-size:13px}
+  .reflow-actions .icon-btn{flex:1;justify-content:center}
+
+  /* 抽屉、弹窗贴边铺满，按钮可换行 */
+  .drawer{width:100%;max-width:100vw}
+  .modal{padding:18px;max-height:90vh;border-radius:14px}
+  .modal-foot{flex-wrap:wrap}
+  .modal-foot .mini{flex:1;text-align:center}
+  .metric-row{flex-wrap:wrap;gap:2px}
+  .metric-row .mv{font-size:15px}
+
+  #toast{max-width:88vw;text-align:center;font-size:12px}
+}
+
+/* 极窄屏（≤360px）再收紧一次 */
+@media(max-width:360px){
+  .entry-pill{flex:1 1 100%}
+  .dim-opt{font-size:10.5px;padding:3px 8px}
+  .concept-card{padding:13px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">✦</div>
+      <span>DrawHat</span><small>v2.8</small>
+    </div>
+    <div class="spacer"></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="themeBtn" title="切换亮色/暗色">☀ 亮色</button>
+      <button class="icon-btn" id="metricsBtn" title="成功指标看板">📊 指标</button>
+      <button class="icon-btn" id="branchBtn">🌿 分支</button>
+      <button class="icon-btn" id="govBtn">⚙︎ 治理</button>
+      <button class="icon-btn" id="pkgBtn">📦 作品包</button>
+      <button class="icon-btn" id="setBtn">⚙ 设置</button>
+    </div>
+  </header>
+
+  <!-- Composer -->
+  <section class="composer">
+    <h1>把半句话，变成一批想画的画面</h1>
+    <p class="sub" id="composerSub">丢进几个词，或者什么都不写。系统发散一批概念，你负责挑——不替你决定，也不限制发散。</p>
+    <div class="quickstart" id="quickstart">
+      <div class="qs-head">✦ 三步上手 <span class="qs-x" id="qsClose" title="收起">×</span></div>
+      <div class="qs-steps">
+        <div class="qs-step"><i>1</i><span><b>丢半句话</b><br>输入几个词或留空，点「给我一批」</span></div>
+        <div class="qs-step"><i>2</i><span><b>挑一张卡</b><br>读概念，取用你最想画的那张提示词</span></div>
+        <div class="qs-step"><i>3</i><span><b>直接出图</b><br>卡上点「🎨 生图」，不满意再复盘改图</span></div>
+      </div>
+    </div>
+    <div class="entry-switch" id="entrySwitch">
+      <button class="entry-pill active" data-entry="explore"><b>我还没想好画什么</b><span>从半句话发散一批</span></button>
+      <button class="entry-pill" data-entry="directed"><b>我有设定，要变体</b><span>钉住不变项，只变其余</span></button>
+    </div>
+    <div class="input-row">
+      <div class="input-main">
+        <label>灵感输入（可留空，纯发散）</label>
+        <textarea id="seed" placeholder="例如：猫娘、雨后　／　孤独感　／　留空给我一批…"></textarea>
+      </div>
+      <button class="primary" id="genBtn">给我一批 ✦</button>
+    </div>
+    <div class="dim-active hidden" id="dimActive">
+      <span id="dimActiveText">🎛 维度生效中</span>
+      <button class="mini" id="dimActiveClear">清空</button>
+    </div>
+    <button class="adv-toggle" id="advToggle">＋ 高级选项（套餐 · 维度 · 发散度 · 锚点）</button>
+    <div class="advanced-box hidden" id="advancedBox">
+      <div class="preset-bar" id="presetBar">
+        <button class="preset-tog" id="presetTog">＋ 入口套餐（可选 · 一键倾向）</button>
+        <span id="presetChips" style="display:flex;gap:8px;flex-wrap:wrap"></span>
+        <button class="preset-tog" id="dimTog">＋ 高级维度（可选 · 手动清空前持续生效）</button>
+      </div>
+      <div class="dim-panel hidden" id="dimPanel">
+        <div id="dimGroups"></div>
+        <div class="dim-foot">
+          <span>软倾向，不硬禁；只对舒适位/探索位生效，惊喜位免疫。选择会一直生效，直到你点「清空维度」。</span>
+          <button class="mini" id="dimClear">清空维度</button>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="knob">
+          <div class="knob-top"><span>发散度</span><b id="divLabel">稳 ↔ 野 · 居中</b></div>
+          <input type="range" id="divergence" min="0" max="100" value="50">
+        </div>
+        <button class="icon-btn" id="anchorToggle">＋ 钉一个锚点（可选）</button>
+      </div>
+      <div class="anchor-box hidden" id="anchorBox">
+        <div class="anchor-row">
+          <input id="anchorInput" placeholder="一张角色卡 / 参考图描述 / 一句世界观——整批绕它转">
+          <button class="mini" id="anchorClear">清除</button>
+        </div>
+        <div class="note">钉住锚点 = 定向变体；不钉 = 纯探索。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cards -->
+  <div class="section-head">
+    <h2>概念批次</h2>
+    <span class="badge" id="batchBadge">0 张</span>
+    <div class="line"></div>
+    <span class="pill-row" id="statRow"></span>
+  </div>
+  <div id="cards" class="cards"></div>
+
+  <!-- Image intake -->
+  <div id="imageSection">
+  <div class="section-head">
+    <h2>图片入口</h2>
+    <span class="badge">卡上「🎨 生图」直出 · 手动导入 · 文件夹回流</span>
+    <div class="line"></div>
+  </div>
+  <div class="dropzone" id="dropzone">
+    <b>拖图进来</b>，或 <label style="color:var(--accent);cursor:pointer;text-decoration:underline">选择文件</label>
+    <input type="file" id="fileInput" accept="image/*" multiple hidden>
+    <div class="note">图不上传、存本地。认领后推进到「已出图」。</div>
+  </div>
+  <div class="reflow-panel hidden" id="reflowPanel">
+    <div class="reflow-head">
+      <b style="font-size:13px">回流段 · 文件夹监听</b>
+      <span class="badge"><span class="reflow-status-dot" id="reflowDot"></span><span id="reflowStatus">未启动</span></span>
+      <div class="line" style="flex:1"></div>
+    </div>
+    <div class="reflow-actions">
+      <button class="icon-btn" id="reflowStart">📂 选文件夹并监听</button>
+      <button class="icon-btn" id="reflowPause" disabled>⏸ 暂停</button>
+    </div>
+    <div class="reflow-log" id="reflowLog">只读你亲手选定的文件夹，图不上传。新图先读 PNG 元数据自动认领，对不上的按时间就近猜测，点一下确认即可。</div>
+  </div>
+  <div class="tray" id="tray"></div>
+  </div><!-- /imageSection -->
+
+  <!-- Review -->
+  <div id="reviewSection">
+    <div class="section-head">
+      <h2>复盘</h2>
+      <span class="badge">对上的 / 跑偏的 / 意外好的</span>
+      <div class="line"></div>
+      <button class="icon-btn" id="reviewBtn">↻ 对选中的卡复盘</button>
+    </div>
+    <div class="review-box" id="reviewBox">
+      <div class="empty" id="reviewEmpty">选中一张「已出图」的概念卡，点右上角按钮开始复盘。</div>
+      <div id="reviewContent" class="hidden"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Governance drawer -->
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h3>上下文治理</h3>
+    <button class="icon-btn" id="drawerClose">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="tabs">
+      <button data-tab="pref" class="active">偏好</button>
+      <button data-tab="mem">记忆</button>
+      <button data-tab="ctl">开关</button>
+    </div>
+    <div id="tab-pref">
+      <div id="proposals"></div>
+      <div id="prefList"></div>
+      <button class="mini" id="addPref">＋ 手动添加偏好</button>
+    </div>
+    <div id="tab-mem" class="hidden">
+      <div class="note" style="margin-bottom:10px">一份你能改能删的 Markdown 笔记本。写法：观察，不是法律。</div>
+      <textarea id="memory" placeholder="失败原因：…&#10;成功配方：…&#10;一致性要点：…"></textarea>
+      <button class="mini" id="saveMem" style="margin-top:10px">保存记忆</button>
+      <div class="pref-item" style="margin-top:16px">
+        <b style="font-size:13px">失败记忆（绑定模型）</b>
+        <div class="note">记下"某模型在某种情况崩过"。模型换了会自动标灰待复核，不拿旧模型的毛病冤枉新版本。</div>
+        <textarea id="memFailText" placeholder="例：画双手交叉时手指粘连" style="min-height:56px;margin-top:8px"></textarea>
+        <div class="form-row" style="margin-top:8px"><label>绑定模型</label><input id="memFailModel" placeholder="留空=当前生图模型"></div>
+        <button class="mini" id="addMemFail" style="margin-top:8px">＋ 记入失败记忆</button>
+        <div id="memFailList" style="margin-top:12px"></div>
+      </div>
+    </div>
+    <div id="tab-ctl" class="hidden">
+      <div class="whitespace-box">
+        <b>白纸模式</b>
+        <label class="switch" style="float:right"><input type="checkbox" id="whitespace"><span class="track"></span></label>
+        <div class="desc">一键切断全部偏好与记忆，本次按全域生成。</div>
+      </div>
+      <div class="pref-item">
+        <b style="font-size:13px">能力开关</b>
+        <div class="note">按流水线四段拼装。默认开语言段；演示模式额外开了出图/复盘段以便跑通全流程。回流段用浏览器 File System Access API 只读监听你亲手选定的文件夹（Chrome/Edge 支持），零 API 成本。</div>
+        <div id="featureToggles" style="margin-top:10px"></div>
+      </div>
+      <div class="pref-item">
+        <b style="font-size:13px">探索下限</b>
+        <div class="strength"><span>≥20%</span><input type="range" id="exploreFloor" min="0" max="50" value="20"><span id="floorVal">20%</span></div>
+        <div class="note">拉不到零——保证不会困在你的口味里。惊喜位对此免疫。</div>
+      </div>
+      <div class="pref-item">
+        <b style="font-size:13px">循环刹车</b>
+        <div class="round-brake"><span>重出上限</span><input type="range" id="maxRounds" min="1" max="8" value="3"><span id="roundsVal">3 轮</span></div>
+        <div class="note">同一脉络最多重出几轮，到顶即停——防止反复重出烧掉 API 费用。到顶后可在复盘里改锚点重开新脉络。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-back" id="setModal">
+  <div class="modal">
+    <h3>设置</h3>
+    <p class="mdsub">演示模式零配置即可体验全部流程；接入 API 后用你自己的模型生成真实概念。</p>
+    <div class="mode-pill">
+      <button data-mode="demo" class="active">演示模式</button>
+      <button data-mode="api">真实 API（BYOK）</button>
+    </div>
+
+    <div class="api-group">
+      <div class="api-group-title"><span class="g-icon">✍️</span>写提示词 API<span class="g-badge">语言段</span></div>
+      <p class="g-sub">生成概念卡 / 重随 / 复盘点评。填 OpenAI 兼容文本接口。</p>
+      <div class="form-row"><label>API Base URL（OpenAI 兼容）</label><input id="apiBase" placeholder="https://api.openai.com/v1"></div>
+      <div class="form-row"><label>API Key</label><input id="apiKey" type="password" placeholder="sk-..."></div>
+      <div class="form-row"><label>模型名</label><input id="apiModel" placeholder="gpt-4o-mini"></div>
+      <div class="form-row"><label>导演守则方言</label>
+        <select id="dialectSel">
+          <option value="auto">自动（按模型名识别）</option>
+          <option value="gpt">GPT 系</option>
+          <option value="claude">Claude 系</option>
+          <option value="seedream">Seedream / 即梦 / 豆包系</option>
+          <option value="qwen">通义 / Qwen 系</option>
+          <option value="gemini">Gemini 系</option>
+          <option value="deepseek">DeepSeek 系</option>
+          <option value="generic">通用</option>
+        </select>
+      </div>
+      <div class="note" id="dialectHint">方言 = 核心导演守则 + 该模型的避坑注脚。自动模式下会按模型名识别，可手动覆盖。</div>
+    </div>
+
+    <div class="api-group">
+      <div class="api-group-title"><span class="g-icon">🎨</span>生图 API<span class="g-badge">出图段</span></div>
+      <p class="g-sub">把概念卡的提示词直接送进去出图。调用 OpenAI 兼容的 <code>/images/generations</code>（支持返回 b64_json 或 url）。</p>
+      <div class="form-row"><label>API Base URL</label><input id="imgBase" placeholder="https://api.openai.com/v1"></div>
+      <div class="form-row"><label>API Key</label><input id="imgKey" type="password" placeholder="sk-..."></div>
+      <div class="form-row"><label>生图模型名</label><input id="imgModel" placeholder="gpt-image-1"></div>
+      <div class="form-row"><label>出图尺寸</label>
+        <select id="imgSize">
+          <option value="1024x1024">1024 × 1024（方形）</option>
+          <option value="1536x1024">1536 × 1024（横）</option>
+          <option value="1024x1536">1024 × 1536（竖）</option>
+        </select>
+      </div>
+      <div class="note">常见端点：OpenAI <code>https://api.openai.com/v1</code> · 兼容中转填对应地址。Key 仅存本地，不上传。</div>
+    </div>
+
+    <div class="api-group">
+      <div class="api-group-title"><span class="g-icon">🔍</span>复盘 API<span class="g-badge">复盘段</span></div>
+      <p class="g-sub">多模态点评出图结果（对上的 / 跑偏的 / 意外好的）。可用视觉模型。</p>
+      <label class="reuse-line"><input type="checkbox" id="rvReuse"> 复用「写提示词 API」的配置</label>
+      <div id="rvFields" class="hidden">
+        <div class="form-row"><label>API Base URL</label><input id="rvBase" placeholder="https://api.openai.com/v1"></div>
+        <div class="form-row"><label>API Key</label><input id="rvKey" type="password" placeholder="sk-..."></div>
+        <div class="form-row"><label>视觉模型名</label><input id="rvModel" placeholder="gpt-4o-mini"></div>
+      </div>
+    </div>
+    <div class="note" style="margin-top:14px">所有 Key 仅存本地浏览器，不会上传到任何服务器（本应用是纯静态页面）。</div>
+
+    <div class="api-group" style="margin-top:16px">
+      <div class="api-group-title"><span class="g-icon">💾</span>数据备份与恢复<span class="g-badge">全量</span></div>
+      <p class="g-sub">导出/恢复全部项目、概念卡、图片、偏好与失败记忆。换设备或清缓存前建议导出。API Key 不会写入备份文件，恢复后仍用当前浏览器里的 Key。</p>
+      <div class="row" style="margin:8px 0">
+        <button class="mini" id="backupExport">⧉ 导出全量备份</button>
+        <button class="mini" id="backupImportBtn">⬆ 导入备份恢复</button>
+        <input type="file" id="backupFile" accept=".json" class="hidden">
+      </div>
+      <div class="note" id="backupHint">导入时会让你选：覆盖当前全部数据，或只把备份里的项目追加进来（不覆盖设置）。</div>
+    </div>
+
+    <div class="note" id="storageStat" style="margin-top:12px">本地占用：计算中…</div>
+    <div class="form-row" style="margin-top:16px"><label>项目名</label><input id="projName"></div>
+    <div class="modal-foot">
+      <button class="mini" id="resetProj">清空本项目</button>
+      <button class="primary" id="saveSet" style="padding:9px 18px">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Package modal -->
+<div class="modal-back" id="pkgModal">
+  <div class="modal">
+    <h3>作品包</h3>
+    <p class="mdsub">成图 + 最终提示词 + 概念卡原文 + 生效的偏好/记忆。导出为自包含 HTML，可留存分享；再导入即可把定案卡与成图读回，作下一批锚点。</p>
+    <div id="pkgPreview" style="font-size:12.5px;color:var(--muted)"></div>
+    <div class="modal-foot">
+      <button class="mini" id="pkgImportBtn">⬆ 导入作品包（读回锚点）</button>
+      <input type="file" id="pkgImportFile" accept=".html" class="hidden">
+      <button class="mini" id="pkgClose">关闭</button>
+      <button class="primary" id="pkgDownload" style="padding:9px 18px">导出 HTML 作品包</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   AI 生图探索台 v0  —  前端逻辑
+   数据全部存 localStorage；演示模式零依赖跑通全流程。
+   ============================================================ */
+
+// ---------- 导演守则（系统提示词，与 SKILL.md 同源精简版） ----------
+const DIRECTOR_PROMPT = `你是概念导演。把用户的半句话（或空输入）发散成一批有画面感的概念卡。
+严格输出 3 张卡，格式：
+### 卡N·短标题
+3-4句连贯prose，读完脑中有画面。
+分工：卡1舒适位(稳妥好看)、卡2探索位(只换一个维度如机位/光/瞬间)、卡3惊喜位(完全放开、不受任何约束、自由发散)。
+输入形态：空输入则全域自由发散不要追问；有锚点/设定则每卡都围绕它、锚点不可漂移只变其余维度；定向变体则保留指定项只改指定要换的。
+关键区别：探索任务的三卡按舒适/探索/惊喜分工，惊喜位完全放飞；定向任务（用户已有必须保留的设定）的三卡都要守住锚点，惊喜位改为单点微调（只换光色/时间/氛围之一），不放飞，否则会破坏用户要保留的东西。
+上下文：偏好/记忆是软提示；惊喜位对其免疫；用户说白纸模式则三卡全部忽略上下文。
+禁止关键词堆砌(8k/杰作/最佳质量等)。所有导演守则只是建议不是法律。不要输出总结、寒暄或提问。只输出卡本身。`;
+
+// ---------- 多模型方言注脚（与 模型方言注脚.md 同源，随模型更新维护） ----------
+const DIALECTS = {
+  gpt: `【方言注脚·GPT系】用连贯自然段写prose，不要列表。指令遵循强，无需重复元指令。温度0.7–0.9；输出被截断时缩短单卡到3句而非减卡数。`,
+  claude: `【方言注脚·Claude系】擅长细腻情绪与关系，可在「情绪与关系」「叙事时刻」多着墨。保留完整守则原文不必压缩。需要短卡时明确要求"每张严格3句"。避免用JSON写概念卡正文。`,
+  seedream: `【方言注脚·Seedream系】中文画面感词汇响应极好：用具体的光、材质、瞬间动词。可保留"镜头感"描述。超现实描述被安全软化时，改用"梦境般""不合常理却合理"更稳。`,
+  qwen: `【方言注脚·通义系】中文语义稳、结构化输出好。文风偏中性写实，想要情绪张力时明确写出"疏离的""潮湿的"等具体词。旧版本避免同时处理锚点+偏好+记忆，拆两步更稳。`,
+  gemini: `【方言注脚·Gemini系】多模态强，复盘首选。文本prose偏简洁，需明确要求"补充环境细节与光线质感"。长上下文友好，可注入完整守则+记忆。对"惊喜位免疫偏好"可能需重复强调一次。`,
+  deepseek: `【方言注脚·DeepSeek系】逻辑强但prose偏冷静，需明确要求"有画面感、有温度"。避免长句嵌套，短句+具体名词更好。可加"像导演在讲一个镜头，不要像写分析报告"。`,
+  generic: `【方言注脚·通用】只保留核心守则。输出格式不稳时强制"严格3张卡：### 卡N·标题 / 3-4句prose"。若三张趋同，调高发散度10–15。`
+};
+function detectDialect(model){
+  const m=(model||'').toLowerCase();
+  if(/gpt|o1|o3/.test(m))return 'gpt';
+  if(/claude/.test(m))return 'claude';
+  if(/seedream|即梦|doubao|豆包|seed/.test(m))return 'seedream';
+  if(/qwen|通义|wanx|tongyi/.test(m))return 'qwen';
+  if(/gemini/.test(m))return 'gemini';
+  if(/deepseek/.test(m))return 'deepseek';
+  return 'generic';
+}
+// P2-7：按模型补额外的聊天请求参数。DeepSeek 思考模型必须显式关思考，
+// 否则推理内容吃光 max_tokens、正文可能为空（官方参数 thinking:{type:'disabled'}）。
+function extraChatParams(model,withTemperature){
+  const p={};
+  if(detectDialect(model)==='deepseek')p.thinking={type:'disabled'};
+  return p;
+}
+// 定向模式附加指令：来自 v0 真实实验的发现——守则的"惊喜位放飞"在定向任务下是干扰
+const DIRECTED_RULE = `\n\n【本次为定向模式】用户已有明确设定（构图/配色/主体）。\n- 把用户点名要保留的元素视为不可漂移项，每张卡都必须严格保留。\n- 卡3不要放飞：改为"在保留全部约束前提下的单点微调"（换光色/时间/氛围之一），不做超现实发散。这是为了不破坏用户已设定的东西。\n- 三张卡都应让用户认得出是同一个设定的变体。`;
+// 当前生效的系统提示词 = 核心守则 + 方言注脚（可被用户手动覆盖）+ 模式附加
+function systemPrompt(){
+  const d = S.dialectOverride && DIALECTS[S.dialectOverride] ? S.dialectOverride : detectDialect(S.apiModel);
+  const modeRule = S.entryMode==='directed' ? DIRECTED_RULE : '';
+  return DIRECTOR_PROMPT + '\n\n' + DIALECTS[d] + modeRule;
+}
+const REVIEW_PROMPT = `你是复盘助手。对比概念卡与图片，输出严格JSON：{good:[],bad:[],gem:[]}。
+- good：图里实现了概念的地方。
+- bad：缺失或偏离核心表达的地方。
+- gem：图中出现但概念没写、却明显更好的东西——这是第一职责，优先找它并描述为什么更好。
+只输出JSON，不要markdown代码块包裹。`;
+
+const STORAGE_KEY = 'aigenlab_v0';
+
+// ---------- 演示素材库（按主题分池，供机制化生成） ----------
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function pickN(a,n){const s=a.slice(),o=[];while(s.length&&o.length<n)o.push(s.splice(Math.floor(Math.random()*s.length),1)[0]);return o}
+
+const POOL={
+  rain:{match:['雨','湿','水','滴','潮'],open:['雨把整条街泡得发亮','雨刚停，屋檐还在滴水','雨水顺着玻璃往下爬'],light:['霓虹在湿漉漉的地面上溶开，像打翻的调色盘','雨后的空气悬着细碎水珠，光穿过时碎成七彩','灰白的天光被云揉成一团，压得很低'],detail:['发梢滴落的水在积水里砸出小小的漩涡','伞骨折角处挂着一颗不肯落下的水','远处有人在雨里跑，脚印很快被填满']},
+  cat:{match:['猫','娘','兽','耳','尾'],open:['它蹲在台阶上，尾巴有一搭没一搭地拍着地面','猫耳在风里轻轻转了转','她眯起眼，瞳孔在暗处缩成一条线'],light:['午后的光斜斜地铺在木地板上','傍晚的暖光把影子拉得很长','一束光从百叶窗缝里漏进来，切成条纹'],detail:['爪垫踩过的地方留下浅浅的湿印','耳尖有一小撮毛被风吹得立起来','它盯着什么，胡须微微前倾']},
+  lone:{match:['孤独','孤','寂寞','空','一个人','寂'],open:['房间里只剩下钟摆的声音','她坐在靠窗的位置，很久没动','桌上摆着两副碗筷，一副没动过'],light:['天光一点点从墙上退下去','路灯把她的影子拉得很长很薄','昏黄的灯光只照亮桌子中央一小块'],detail:['椅子还朝着门口，但门已经很久没开过','窗玻璃上映着她，和身后空荡荡的房间','手机屏幕亮了一下，又暗下去']},
+  city:{match:['城','霓虹','街','都','楼','夜'],open:['城市的灯火从高处看像一块电路板','天桥上有人逆着人流走','巷口那家店亮着唯一的灯'],light:['霓虹在雾里晕开，红一块蓝一块','车灯拖出长长的光轨','高楼的玻璃反射着将落未落的太阳'],detail:['广告牌的一角卷了起来，露出后面的水泥','电线在天上织成一张网','有人在天台上晾着一件褪色的衣服']},
+  warm:{match:['暖','阳光','晨','黄昏','夕','金'],open:['光刚好斜进屋里，落在旧木桌上','清晨的光还没完全醒来','风里带着晒过太阳的味道'],light:['黄昏把一切都染成蜂蜜色','晨光透过窗帘，在地上画出一格格','金色的光落在她半边脸上'],detail:['灰尘在光柱里慢慢翻滚','茶杯冒着细细的热气','一只猫蜷在光最足的那块地板上']},
+  cold:{match:['雪','冷','冬','灰','霜'],open:['雪落下来，没有声音','窗外的天是灰的，像没调好色','呼出的白气很快散掉'],light:['雪光把夜照得发蓝','灰白的天光平铺下来，没有影子','冰面反射着一小块惨白的天'],detail:['脚印一路延伸到看不清的地方','树枝上压着一层薄薄的雪','玻璃上结着细密的霜花']}
+};
+const GENERAL={open:['这个瞬间毫无预兆地撞进画面','没人规定它该是什么模样，但这一刻它终于显形','关于它的一切都藏在这一帧里'],light:['光从侧面斜斜地压过来，把一切都拉出长长的影子','空气里悬着细碎的东西，光穿过时碎成七彩','天光灰蒙蒙的，像还没决定要不要亮'],detail:['风掀起一角，露出藏在下面的细节','远处有什么东西在动，但看不清是人是影','一个不合时宜的小物件安静地待在那里']};
+const SWAPS=['镜头压得极低，从地面往上看','视角抽离到很远，像隔着一层雾','时间被拉长，一滴水悬在半空','颜色被抽走一半，只剩一种主色在说话','画面被切成两半，一边是现实一边是倒影','焦点从主体移到背景那扇半开的窗'];
+const EXPLODE=['所有常识在这里失效——重力、比例、时间的方向','尺度突然错位，渺小的变成巨大的，反之亦然','颜色背叛了它本该属于的东西，树是紫的，天空是铁的','一个不该出现的元素安静地待在正中央，没人解释它','画面在真实与梦的裂缝上稳稳地站着','她走进画面，出来时身上多了一层不属于这里的霜'];
+// 定向模式专用：保留锚点前提下的"微调"，不放飞。避免发散破坏用户已设定的构图/配色。
+const TUNE=['把光往暖一点挪，色调压低半档，主体与构图不动','时间从正午挪到黄昏，其余元素原样保留','镜头从平视微调到略低，主体的位置一丝未改','把背景那盏灯换成冷白，前景与人物保持不动','氛围从喧闹收成安静，画面里的物件一个不少','让光从另一侧进来，主体的姿态与朝向不变'];
+// 相对调：绝对的"度"说不清，相对的"更X一点"人人会说。只给模型一条相对指令，整段重写这张卡。
+// demo  demoPhrase 用于本地演示；api  指令用词面向模型。二者一一对应。
+const REL_TUNES=[
+  {key:'camera', label:'更镜头感', demo:'镜头压得更低更近，视角更有明确的机位感，其余不动', api:'让镜头感比原来更强一点——更明确的机位、景别与运镜，但主体和核心意象保持不变'},
+  {key:'interact', label:'更互动', demo:'人物之间多了一个可见的呼应动作，关系更明显，其余不动', api:'让人物之间的互动比原来多一点——更可见的动作、对视或关系呼应，但主体和场景保持不变'},
+  {key:'wild', label:'更野', demo:'常识开始松动，尺度错位，一个不合常理的元素出现，其余不动', api:'让画面比原来更不羁一点——常识略微失效、尺度或比例微妙错位，但保留主体，不要变成完全的抽象混乱'},
+  {key:'quiet', label:'更安静', demo:'喧闹收成安静，动作变少，只剩细微的光与声，其余不动', api:'让氛围比原来更安静一点——更少的动作、更沉的光、更克制的表情，但画面里的物件一个不少'},
+  {key:'light', label:'更光感', demo:'光从侧面斜斜压进来，把一切拉出长长的影子，其余不动', api:'让光的存在感比原来更强一点——更明确的光源方向与质地（逆光/侧光/丁达尔），但主体和构图保持不变'},
+  {key:'close', label:'更近一点', demo:'镜头贴近主体，细节被放大，背景退远，其余不动', api:'让镜头比原来更贴近主体一点——取景更近、细节放大，但主体是什么、在做什么保持不变'}
+];
+const CLOSE=['画面停在这里，好像下一秒就会动起来','留白处什么都没有，却又好像什么都说了','这个瞬间被永久地钉在了时间里','你说不清它哪里不对，但就是移不开眼'];
+const EMPTY_THEMES=['雨夜的城市','一只流浪的猫','空荡的剧院','深海的车站','长满草的旧钢琴','黄昏的旧站台'];
+
+function detectPools(seed){const s=(seed||'').trim(),hit=[];for(const k in POOL){if(POOL[k].match.some(w=>s.includes(w)))hit.push(POOL[k])}return hit}
+function theme(seed){const s=(seed||'').trim();if(!s)return pick(EMPTY_THEMES);return s.split(/[，,、。\s]+/).filter(Boolean).slice(0,3).join('与')||s}
+function activePrefPools(){
+  if(S.whitespace)return [];
+  const out=[];
+  P().prefs.forEach(x=>{if(!x.on)return;detectPools(x.name).forEach(k=>out.push({pool:k,strength:x.strength,id:x.id}))});
+  return out;
+}
+// 偏好命中：生成一批后，对本批实际注入的偏好记 lastHitAt（学习来的偏好"被选中"才续命，手动的永久有效）
+function markPrefsHit(cardMetas){
+  const ids=new Set();
+  (cardMetas||[]).forEach(m=>{if(m&&m.prefId)ids.add(m.prefId)});
+  if(!ids.size)return;
+  const prefs=P().prefs;let touched=false;
+  prefs.forEach(x=>{if(ids.has(x.id)){x.lastHitAt=Date.now();x.faded=false;x.expired=false;touched=true}});
+  if(touched)save();
+}
+// 偏好褪色：学到的偏好长期没被选中，强度按天衰减；到上限自动关闭待复核。手动设置的永久有效。
+const FADE_DAYS=14, EXPIRE_DAYS=30;
+function decayPrefs(){
+  const now=Date.now(),DAY=86400000;
+  let changed=false;
+  P().prefs.forEach(x=>{
+    if(x.permanent||x.expired)return; // 手动设置 / 已过期关闭的，不再处理
+    const days=(now-(x.lastHitAt||x.createdAt))/DAY;
+    if(days<FADE_DAYS)return;
+    if(days>=EXPIRE_DAYS){
+      x.on=false;x.expired=true;x.faded=true;x.strength=Math.max(5,Math.round(x.baseStrength*0.2));changed=true;
+    }else{
+      // 14–30 天：从基准强度线性衰减到 20%
+      const t=(days-FADE_DAYS)/(EXPIRE_DAYS-FADE_DAYS);
+      x.strength=Math.max(5,Math.round(x.baseStrength*(1-0.8*t)));x.faded=true;changed=true;
+    }
+  });
+  if(changed)save();
+  return changed;
+}
+// 合成一张卡，返回 {prose, meta}。meta 让机制可见：偏好是否注入、锚点、惊喜位免疫、发散度、模式。
+// entryMode='explore'：惊喜位完全放飞；'directed'：锚点不可漂移，惊喜位只做微调（不放飞）。
+function composeCard(slot,seed,anchor,entryMode){
+  const em=entryMode||S.entryMode||'explore';
+  const div=S.divergence,hit=detectPools(seed),prefs=activePrefPools();
+  // 入口套餐：仅作"无种子/未命中池"时的兜底素材池，不覆盖用户输入（软注入，不抬高默认路径）
+  const pr=S.preset&&PRESETS[S.preset]?PRESETS[S.preset]:null;
+  const presetPools=pr?pr.pools.map(k=>POOL[k]).filter(Boolean):[];
+  const directed=em==='directed';
+  // 批次级维度指令：惊喜位免疫（防茧房），只作用于舒适位/探索位
+  const dims=(slot==='surprise')?[]:dimPhrases();
+  const dimSuffix=dims.length?`（本批倾向：${dims.join('；')}）`:'';
+  // 定向模式：锚点 = seed 里用户点名要保的设定（若没填锚点框， seed 本身就是约束）
+  const keep=anchor||(directed&&seed?seed:'');
+  const anchorPhrase=keep?`严格保留「${keep}」，`:'';
+  // 惊喜位
+  if(slot==='surprise'){
+    if(directed){
+      // 定向：惊喜位改为"微调"，在保留锚点前提下换一个维度，不放飞
+      return {prose:`${anchorPhrase}${pick(TUNE)}，${pick(CLOSE)}。`,meta:{immune:!directed,anchor:!!keep,pref:null,div,tuned:true,directed:true}};
+    }
+    const all=Object.values(POOL),base=pick([...all,GENERAL]);
+    const wildN=div>66?2:1,wilds=pickN(EXPLODE,wildN).join('；');
+    return {prose:`${anchorPhrase}${pick(base.open||GENERAL.open)}。${pick(base.light||GENERAL.light)}。${wilds}，${pick(CLOSE)}。`,meta:{immune:true,anchor:!!anchor,pref:null,div}};
+  }
+  // 舒适位/探索位：按偏好强度把偏好主题素材混入；无命中时用套餐池兜底
+  let usePool=hit.length?pick(hit):(presetPools.length?pick(presetPools):GENERAL),usedPref=null,usedPrefId=null;
+  // 定向模式下偏好影响也要收敛（避免偏好把用户已设定的构图带偏）
+  if(prefs.length&&!directed&&Math.random()*100<Math.max(...prefs.map(x=>x.strength))){
+    const chosen=pick(prefs);usePool=chosen.pool;usedPref=chosen.strength;usedPrefId=chosen.id;
+  }
+  if(slot==='explore'){
+    const swap=directed?pick(TUNE):pick(SWAPS);
+    return {prose:`${anchorPhrase}${pick(usePool.open||GENERAL.open)}。${pick(usePool.light||GENERAL.light)}。${swap}，${pick(usePool.detail||GENERAL.detail)}。${dimSuffix}`,meta:{immune:false,anchor:!!keep,pref:usedPref,prefId:usedPrefId,div,swapped:true,directed,preset:pr?pr.name:null,...(dims.length?{dims}:{})}};
+  }
+  return {prose:`${anchorPhrase}${pick(usePool.open||GENERAL.open)}。${pick(usePool.light||GENERAL.light)}。${pick(usePool.detail||GENERAL.detail)}，${pick(CLOSE)}。${dimSuffix}`,meta:{immune:false,anchor:!!keep,pref:usedPref,prefId:usedPrefId,div,directed,preset:pr?pr.name:null,...(dims.length?{dims}:{})}};
+}
+function makeProse(t,mode){return composeCard(mode==='surprise'?'surprise':mode==='explore'?'explore':'comfort',t,'').prose}
+
+// ---------- 状态 ----------
+const DEFAULT = {
+  mode:'demo', entryMode:'explore', theme:'light',
+  // 写提示词 API（语言段）
+  apiBase:'https://api.openai.com/v1', apiKey:'', apiModel:'gpt-4o-mini', dialectOverride:'',
+  // 生图 API（出图段）
+  imgBase:'https://api.openai.com/v1', imgKey:'', imgModel:'gpt-image-1', imgSize:'1024x1024',
+  // 复盘 API（复盘段）
+  rvReuse:true, rvBase:'https://api.openai.com/v1', rvKey:'', rvModel:'gpt-4o-mini',
+  divergence:50, exploreFloor:20, whitespace:false, preset:'', metrics:{},
+  features:{language:true, reflow:false, generate:true, review:true},
+  maxRounds:3, // 循环刹车：同一脉络最多重出轮数，到顶即停
+  projects:[], current:0
+};
+let S = load();
+let ui = {selected:null, reviewOf:null, reviewData:null, anchorOn:false, presetOpen:false, adopted:[], revisedProse:null, compare:null, editMethod:'reout', maskStrokes:[], maskToolOn:false, prefHitThisGen:[]};
+// 并排对比：以原卡图为基准，累积多个改图变体（重出/图生图/局部重绘各一张）
+function pushCompare(baseCard,variantCard,label){
+  if(!ui.compare||ui.compare.baseId!==baseCard.id)ui.compare={baseId:baseCard.id,baseTitle:baseCard.title,variants:[]};
+  if(!ui.compare.variants.some(v=>v.id===variantCard.id))ui.compare.variants.push({id:variantCard.id,title:variantCard.title,label});
+}
+
+// ---------- 成功指标（本地埋点，只在用户真实操作发生时写入；不估算、不上传）----------
+const SLOT_KEYS=['comfort','explore','surprise'];
+function initMetrics(){
+  const m=S.metrics||(S.metrics={});
+  m.gen=m.gen||{comfort:0,explore:0,surprise:0};
+  m.used=m.used||{comfort:0,explore:0,surprise:0};
+  m.firstUseMs=m.firstUseMs||[];
+  m.sessions=(m.sessions||0)+1; // 每次打开应用记一次会话
+  save();
+}
+const SESSION_OPENED_AT=Date.now();
+let firstUseDone=false;
+function metricGen(slots){
+  slots.forEach(sl=>{const k=SLOT_KEYS.includes(sl)?sl:'comfort';S.metrics.gen[k]++});
+  save();
+}
+function metricUse(card){
+  const k=SLOT_KEYS.includes(card.slot)?card.slot:'comfort';
+  S.metrics.used[k]++;
+  if(!firstUseDone){firstUseDone=true;S.metrics.firstUseMs.push(Math.round((Date.now()-SESSION_OPENED_AT)/1000))}
+  save();
+}
+function median(arr){
+  if(!arr.length)return null;
+  const a=arr.slice().sort((x,y)=>x-y),mid=Math.floor(a.length/2);
+  return a.length%2?a[mid]:Math.round((a[mid-1]+a[mid])/2);
+}
+
+function load(){
+  try{const r=localStorage.getItem(STORAGE_KEY); if(r){const d=JSON.parse(r);
+    // v2：把三组 API 缺省字段补齐，兼容旧数据（旧 localStorage 只有写提示词组）
+    const merged={...DEFAULT,...d};
+    merged.imgBase=merged.imgBase||DEFAULT.imgBase; merged.imgModel=merged.imgModel||DEFAULT.imgModel; merged.imgSize=merged.imgSize||DEFAULT.imgSize;
+    merged.rvBase=merged.rvBase||DEFAULT.rvBase; merged.rvModel=merged.rvModel||DEFAULT.rvModel;
+    if(typeof merged.rvReuse!=='boolean')merged.rvReuse=DEFAULT.rvReuse;
+    if(typeof merged.maxRounds!=='number')merged.maxRounds=DEFAULT.maxRounds;
+    // v2.4：偏好老化字段 + 失败记忆结构，兼容旧数据
+    (merged.projects||[]).forEach(pr=>{
+      (pr.prefs||[]).forEach(x=>{
+        if(!x.createdAt)x.createdAt=Date.now();
+        if(!x.lastHitAt)x.lastHitAt=x.createdAt;
+        if(typeof x.baseStrength!=='number')x.baseStrength=x.strength||50;
+        if(typeof x.permanent!=='boolean')x.permanent=x.src==='手动设置';
+        if(typeof x.faded!=='boolean')x.faded=false;
+        if(typeof x.expired!=='boolean')x.expired=false;
+      });
+      if(!Array.isArray(pr.memFails))pr.memFails=[];
+    });
+    return merged;
+  }}catch(e){}
+  return structuredClone(DEFAULT);
+}
+let storageFull=false; // P0-1：本地存储写满标记，避免错误被上层吞成"生成失败"
+function save(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(S));storageFull=false;updateStorageWarning()}
+  catch(e){
+    storageFull=true;updateStorageWarning();
+    // 明确提示，不向上抛——否则生成流程的 catch 会把它误报成"生成失败"
+    toast('⚠ 本地空间已满，本次内容未能保存。请导出备份或清理旧图后重试。');
+  }
+}
+function bytesUsed(){try{return new Blob([localStorage.getItem(STORAGE_KEY)||'']).size}catch(e){return 0}}
+function fmtBytes(b){return b<1024*1024?(b/1024).toFixed(0)+' KB':(b/1024/1024).toFixed(2)+' MB'}
+function updateStorageWarning(){
+  let w=document.getElementById('storageWarn');
+  if(!w){w=document.createElement('div');w.id='storageWarn';w.style.cssText='position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:98;background:#d94b55;color:#fff;padding:9px 16px;border-radius:10px;font-size:12px;max-width:92vw;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.2);display:none';document.body.appendChild(w)}
+  if(storageFull){w.style.display='block';w.textContent='⚠ 本地空间已满，最新内容未保存。请在「设置」导出备份或清理旧图。'}
+  else w.style.display='none';
+}
+function P(){if(!S.projects.length) S.projects.push(newProject('我的探索')); return S.projects[S.current]||S.projects[0]}
+function newProject(name){return {id:uid(),name,createdAt:Date.now(),cards:[],images:[],prefs:[],memory:'',memFails:[],batches:0}}
+function uid(){return Math.random().toString(36).slice(2,10)}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+const STATE_LABEL={concept:'概念',used:'已取用',imaged:'已出图',reviewed:'已复盘',final:'定案',discarded:'废弃'};
+const SLOT_LABEL={comfort:'舒适位',explore:'探索位',surprise:'惊喜位 ✦'};
+const DIMS=['主体','场景','氛围','镜头','光色','瞬间'];
+
+// ---------- Toast ----------
+let toastT;
+function toast(msg){
+  const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),1800);
+}
+
+// ---------- Divergence ----------
+function divText(v){return v<33?'偏稳':v>66?'偏野':'居中'}
+document.getElementById('divergence').addEventListener('input',e=>{
+  S.divergence=+e.target.value;
+  document.getElementById('divLabel').textContent=`稳 ↔ 野 · ${divText(S.divergence)}`;
+  save();
+});
+
+// ---------- 入口套餐（零必答题下的轻量定向）----------
+// 一句倾向 = 一组素材池偏好 + 发散度建议。选它只是"先铺个底"，输入框内容优先，随时可清空。
+const PRESETS={
+  story:  {name:'故事感', pools:['lone','cat','warm'],  div:45, hint:'偏叙事时刻与情绪关系'},
+  poster: {name:'海报感', pools:['city','rain','cold'], div:35, hint:'偏构图、光色、瞬间'},
+  daily:  {name:'日常感', pools:['warm','cat','rain'],  div:40, hint:'偏寻常日子里的细节'},
+  wild:   {name:'野一点', pools:[],                     div:85, hint:'惊喜位放大、只换一个维度的招数拉满'}
+};
+function setPreset(id){
+  S.preset=(S.preset===id)?'':id;
+  if(S.preset&&PRESETS[id].div!=null){
+    S.divergence=PRESETS[id].div;
+    document.getElementById('divergence').value=S.divergence;
+    document.getElementById('divLabel').textContent=`稳 ↔ 野 · ${divText(S.divergence)}`;
+  }
+  save(); applyPresetUI();
+  toast(S.preset?`入口套餐：${PRESETS[id].name}（发散度建议 ${PRESETS[id].div}，可再调）`:'已清除入口套餐');
+}
+function applyPresetUI(){
+  document.querySelectorAll('.preset-chip').forEach(b=>b.classList.toggle('active',b.dataset.preset===S.preset));
+  // 展开态：有选中项或用户已手动展开时显示 chips
+  document.getElementById('presetChips').style.display=(ui.presetOpen||S.preset)?'flex':'none';
+  document.getElementById('presetTog').textContent=(ui.presetOpen||S.preset)?'− 入口套餐':'＋ 入口套餐（可选 · 一键倾向）';
+}
+document.getElementById('presetTog').onclick=()=>{ui.presetOpen=!ui.presetOpen;applyPresetUI()};
+document.getElementById('presetChips').innerHTML=Object.entries(PRESETS).map(([k,v])=>
+  `<button class="preset-chip" data-preset="${k}" title="${v.hint}"><b>${v.name}</b></button>`).join('');
+document.getElementById('presetChips').addEventListener('click',e=>{
+  const b=e.target.closest('[data-preset]'); if(b)setPreset(b.dataset.preset);
+});
+
+// ---------- 批次级维度指令（软倾向、手动清空前持续生效、惊喜位免疫）----------
+// 维度集依据《生图关键维度调研.md》：跨 Midjourney/阿里/PromptMake/LumiYing/AIWiki 交叉验证 + 产品定义独有维度。
+// 每项是 {label, phrase}：phrase 是注入生成时的中文软指令，写"偏向"不写"必须"。
+const DIM_GROUPS={
+  '主体姿态':[
+    {label:'单人特写',phrase:'画面聚焦单人、靠近主体'},
+    {label:'多人互动',phrase:'两个人之间有可见的互动或关系'},
+    {label:'群像',phrase:'一群人构成画面主体'},
+    {label:'空镜',phrase:'没有人物，以景物或物件为主体'},
+    {label:'追逐瞬间',phrase:'主体处在奔跑或追逐的动态瞬间'}
+  ],
+  '场景':[
+    {label:'室内',phrase:'场景在室内'},
+    {label:'街巷',phrase:'场景在街道或巷子里'},
+    {label:'自然',phrase:'场景在自然或野外'},
+    {label:'幻想世界',phrase:'场景是幻想或超现实世界'},
+    {label:'宇宙',phrase:'场景在太空或星际空间'}
+  ],
+  '镜头景别':[
+    {label:'近景',phrase:'镜头贴近主体，取近景'},
+    {label:'中景',phrase:'镜头取中景，主体与环境平衡'},
+    {label:'远景',phrase:'镜头拉远，取远景，强调环境'},
+    {label:'俯拍',phrase:'镜头从高处俯拍'},
+    {label:'低机位',phrase:'镜头放低，从下往上看'}
+  ],
+  '光线时段':[
+    {label:'晨光',phrase:'清晨的光，柔和微凉'},
+    {label:'正午',phrase:'正午的光，强烈而清晰'},
+    {label:'黄昏',phrase:'黄昏的光，温暖偏金'},
+    {label:'夜霓虹',phrase:'夜晚，霓虹或人造光源'},
+    {label:'逆光',phrase:'逆光，主体边缘被光勾出轮廓'}
+  ],
+  '色彩基调':[
+    {label:'暖色',phrase:'整体偏暖色调'},
+    {label:'冷色',phrase:'整体偏冷色调'},
+    {label:'单色',phrase:'接近单色或limited palette'},
+    {label:'高饱和',phrase:'色彩鲜明饱和'},
+    {label:'低饱和',phrase:'色彩克制、低饱和'}
+  ],
+  '氛围情绪':[
+    {label:'安静',phrase:'氛围安静'},
+    {label:'紧张',phrase:'氛围紧张、有张力'},
+    {label:'梦幻',phrase:'氛围梦幻、不真实'},
+    {label:'孤独',phrase:'氛围孤独、疏离'},
+    {label:'壮丽',phrase:'氛围壮丽、宏大'}
+  ],
+  '风格媒介':[
+    {label:'摄影',phrase:'写实摄影质感'},
+    {label:'插画',phrase:'插画风格'},
+    {label:'3D',phrase:'3D渲染质感'},
+    {label:'电影感',phrase:'电影画面质感'},
+    {label:'水彩',phrase:'水彩画质感'}
+  ],
+  '叙事时刻':[
+    {label:'发生前',phrase:'取事件即将发生前的那一刻'},
+    {label:'决定性瞬间',phrase:'取事件的决定性瞬间'},
+    {label:'发生后',phrase:'取事件发生之后的余韵'},
+    {label:'循环时刻',phrase:'一个不断重复的时刻'}
+  ],
+  '用途':[
+    {label:'海报',phrase:'适合做海报，主体突出、有视觉重心'},
+    {label:'头像',phrase:'适合做头像，主体居中清晰'},
+    {label:'概念图',phrase:'适合做概念设定图，信息丰富'},
+    {label:'故事板',phrase:'适合做故事板的一帧，叙事感强'}
+  ]
+};
+// 维度选择：运行时状态，不入 localStorage 持久化（刷新页面即重置），不写偏好层；生成后保留，直到手动清空
+ui.batchDims={};
+function dimPhrases(){const out=[];for(const g in ui.batchDims){const it=DIM_GROUPS[g]?.find(x=>x.label===ui.batchDims[g]);if(it)out.push(it.phrase)}return out}
+function renderDimPanel(){
+  const box=document.getElementById('dimGroups');
+  if(!box.dataset.built){
+    box.innerHTML=Object.entries(DIM_GROUPS).map(([g,opts])=>
+      `<div class="dim-group"><span class="dim-label">${g}</span><span class="dim-opts">${opts.map(o=>`<button class="dim-opt" data-group="${g}" data-label="${o.label}">${o.label}</button>`).join('')}</span></div>`).join('');
+    box.dataset.built='1';
+    box.addEventListener('click',e=>{
+      const b=e.target.closest('[data-group]');if(!b)return;
+      const g=b.dataset.group;
+      ui.batchDims[g]=ui.batchDims[g]===b.dataset.label?undefined:b.dataset.label;
+      if(!ui.batchDims[g])delete ui.batchDims[g];
+      syncDimUI();
+    });
+  }
+  syncDimUI();
+}
+function syncDimUI(){
+  document.querySelectorAll('.dim-opt').forEach(b=>b.classList.toggle('active',ui.batchDims[b.dataset.group]===b.dataset.label));
+  const n=Object.keys(ui.batchDims).length;
+  document.getElementById('dimClear').textContent=n?`清空维度（已选 ${n}）`:'清空维度';
+  document.getElementById('dimTog').textContent=ui.dimOpen?'− 高级维度（点击收起）':`＋ 高级维度${n?`（已选 ${n}）`:'（可选 · 手动清空前持续生效）'}`;
+  // P1-6：手动清空保持不变，但把"维度生效中"常驻可见，随时可点掉，杜绝隐形状态
+  const bar=document.getElementById('dimActive');
+  if(bar){
+    bar.classList.toggle('hidden',n===0);
+    if(n)document.getElementById('dimActiveText').textContent=`🎛 维度生效中 · ${Object.values(ui.batchDims).map(esc).join(' / ')}（惊喜位免疫）`;
+  }
+}
+document.getElementById('dimTog').onclick=()=>{
+  ui.dimOpen=!ui.dimOpen;
+  document.getElementById('dimPanel').classList.toggle('hidden',!ui.dimOpen);
+  if(ui.dimOpen)renderDimPanel(); else syncDimUI();
+};
+document.getElementById('dimClear').onclick=()=>{ui.batchDims={};syncDimUI();toast('已清空维度')};
+document.getElementById('dimActiveClear').onclick=()=>{ui.batchDims={};syncDimUI();toast('已清空维度，后续批次不再带倾向')};
+
+// ---------- Entry mode（探索 / 定向）----------
+const ENTRY_COPY={
+  explore:{sub:'丢进几个词，或者什么都不写。系统发散一批概念，你负责挑——不替你决定，也不限制发散。',btn:'给我一批 ✦'},
+  directed:{sub:'已经有角色、构图或配色？钉住不变的部分，系统只变其余——不跑偏，也不重复。',btn:'给我变体 ✦'}
+};
+function applyEntryMode(){
+  const em=S.entryMode||'explore';
+  document.querySelectorAll('.entry-pill').forEach(b=>b.classList.toggle('active',b.dataset.entry===em));
+  document.getElementById('composerSub').textContent=ENTRY_COPY[em].sub;
+  document.getElementById('genBtn').textContent=ENTRY_COPY[em].btn;
+  // 定向模式自动展开锚点框（用户既然"有设定"，锚点应可见）
+  if(em==='directed'&&!ui.anchorOn){
+    ui.anchorOn=true;
+    document.getElementById('anchorBox').classList.remove('hidden');
+    document.getElementById('anchorToggle').textContent='− 收起锚点';
+  }
+}
+document.querySelectorAll('.entry-pill').forEach(b=>b.onclick=()=>{
+  S.entryMode=b.dataset.entry; save(); applyEntryMode();
+  toast(S.entryMode==='directed'?'定向模式：钉住不变项，只变其余':'探索模式：放心发散');
+});
+
+// ---------- Generate ----------
+async function generate(){
+  const seed=document.getElementById('seed').value.trim();
+  const anchor=ui.anchorOn?document.getElementById('anchorInput').value.trim():'';
+  const btn=document.getElementById('genBtn');
+  btn.disabled=true; btn.textContent='发散中…';
+  ui.prefHitThisGen=[];
+  try{
+    let cards;
+    if(S.mode==='api'&&S.apiKey){
+      cards=await apiGenerate(seed,anchor);
+    }else{
+      cards=demoGenerate(seed,anchor);
+    }
+    const batchId=uid(), p=P();
+    const normSlots=cards.map((c,i)=>c.slot||['comfort','explore','surprise'][i]);
+    const dimLabels=Object.entries(ui.batchDims).map(([g,l])=>`${g}:${l}`);
+    cards.forEach((c,i)=>{
+      // 快照：demo 走 composeCard 已带 preset/dims；API 模式在此兜底，保证两种模式机制可见且一致
+      const meta=c.meta?{...c.meta}:null;
+      if(S.preset&&PRESETS[S.preset]){ if(meta)meta.preset=PRESETS[S.preset].name; }
+      // 维度快照：惊喜位免疫，不标记 dims；其余卡记录本批维度
+      if(dimLabels.length&&normSlots[i]!=='surprise'){ if(meta)meta.dims=dimLabels; }
+      p.cards.push({
+        id:uid(),title:c.title,prose:c.prose,batchId,
+        slot:normSlots[i],
+        meta,
+        state:'concept',locks:[],parentId:null,imageIds:[],review:null,createdAt:Date.now()
+      });
+    });
+    p.batches++;
+    // 偏好命中追踪：demo 用卡片 meta.prefId，API 用 buildPrefBlock 记录的 id
+    const hitMetas=cards.map(c=>c.meta||null);
+    ui.prefHitThisGen.forEach(id=>hitMetas.push({prefId:id}));
+    markPrefsHit(hitMetas);
+    const dimsWereUsed=dimLabels.length>0;
+    const hadFallback=cards.some(c=>c.meta&&c.meta.fallback);
+    metricGen(normSlots); save(); renderAll();
+    // 提议制：检测到重复主题时提议钉成偏好
+    maybePropose(seed);
+    // 维度改为手动清空：生成后保留选择，方便连续几批复用同一组维度；不写偏好层
+    if(hadFallback)toast('⚠ 本批模型输出格式解析失败，部分卡是本地兜底（已标注），不代表模型真实水平');
+    else toast(dimsWereUsed?'已生成一批（维度持续生效，点「清空维度」才失效）':'已生成一批 3 张概念卡');
+  }catch(err){
+    toast('生成失败：'+err.message);
+  }finally{
+    btn.disabled=false; btn.textContent='给我一批 ✦';
+  }
+}
+// ---------- 生图段（出图 API：OpenAI 兼容 /images/generations）----------
+// 把任意来源的图片（data URL / base64 / 远程 url）压缩后入库，并认领到概念卡、推进到「已出图」
+function commitGeneratedImage(rawSrc,card,label,note,origin){
+  return new Promise((resolve)=>{
+    const finish=(src)=>{
+      const p=P();
+      const im=new Image();
+      im.onload=()=>{
+        const max=900,sc=Math.min(1,max/Math.max(im.width,im.height));
+        const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*sc));cv.height=Math.max(1,Math.round(im.height*sc));
+        cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+        const rec={id:uid(),src:cv.toDataURL('image/jpeg',.8),name:label||('生图 · '+(card.title||'')),cardId:null,createdAt:Date.now(),origin:origin||'api',reflowNote:note||'生图 API 直出'};
+        p.images.push(rec);
+        // 认领到该卡：解除该卡原有图片，推进状态
+        p.images.forEach(x=>{if(x.cardId===card.id&&x.id!==rec.id)x.cardId=null});
+        rec.cardId=card.id;
+        if(card.state==='used'||card.state==='concept')card.state='imaged';
+        save();renderAll();resolve(rec);
+      };
+      im.onerror=()=>{toast('图片解码失败');resolve(null)};
+      im.src=src;
+    };
+    if(/^data:image\//.test(rawSrc))return finish(rawSrc);
+    if(/^https?:\/\//.test(rawSrc)){
+      // 远程 url：用 fetch 转 blob 再读为 data URL（同源或允许 CORS 的端点）
+      fetch(rawSrc).then(r=>r.blob()).then(blob=>{
+        const fr=new FileReader();fr.onload=()=>finish(fr.result);fr.onerror=()=>{toast('图片下载失败（可能是跨域限制）');resolve(null)};fr.readAsDataURL(blob);
+      }).catch(()=>{toast('图片下载失败（可能是跨域限制）');resolve(null)});
+      return;
+    }
+    // 裸 base64
+    finish('data:image/png;base64,'+rawSrc.replace(/\s/g,''));
+  });
+}
+async function genImage(id){
+  const c=P().cards.find(x=>x.id===id);if(!c)return;
+  if(!S.features.generate){toast('出图段未开启：去治理面板打开「出图段」');return}
+  if(S.mode==='api'&&S.imgKey)await apiGenImage(c);
+  else demoGenImage(c);
+}
+function demoGenImage(c){
+  // 演示占位图：canvas 画一张带概念标题的图，走同一条入库/认领链路，零 API 成本
+  const cv=document.createElement('canvas');cv.width=1024;cv.height=1024;
+  const x=cv.getContext('2d');
+  const g=x.createLinearGradient(0,0,1024,1024);g.addColorStop(0,'#6d5efc');g.addColorStop(1,'#b86bff');
+  x.fillStyle=g;x.fillRect(0,0,1024,1024);
+  x.fillStyle='rgba(255,255,255,.10)';for(let i=0;i<8;i++){x.beginPath();x.arc(120+i*110,200+(i%3)*260,60+(i%4)*30,0,7);x.fill()}
+  x.fillStyle='#fff';x.font='bold 54px sans-serif';x.textAlign='center';
+  const t=(c.title||'概念').slice(0,10);x.fillText(t,512,470);
+  x.font='28px sans-serif';x.fillStyle='rgba(255,255,255,.85)';x.fillText('演示占位图 · 接生图 API 可出真图',512,540);
+  toast('演示图已生成并认领 → 已出图');
+  return commitGeneratedImage(cv.toDataURL('image/png'),c,'演示图 · '+t,'演示占位图（未调用生图 API）','demo');
+}
+async function apiGenImage(c){
+  const btn=document.querySelector(`.concept-card [data-act="gen"][data-id="${c.id}"]`);
+  if(btn){btn.disabled=true;btn.textContent='⏳ 出图中'}
+  try{
+    const base=S.imgBase.replace(/\/$/,'');
+    const res=await fetch(base+'/images/generations',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.imgKey},
+      body:JSON.stringify({model:S.imgModel,prompt:c.prose,n:1,size:S.imgSize,response_format:'b64_json'})
+    });
+    if(!res.ok){const t=await res.text();throw new Error(`${res.status} ${t.slice(0,120)}`)}
+    const data=await res.json();
+    const item=data.data&&data.data[0];if(!item)throw new Error('响应中没有图片');
+    const src=item.b64_json?('data:image/png;base64,'+item.b64_json):(item.url||'');
+    if(!src)throw new Error('响应中没有 b64_json 或 url');
+    await commitGeneratedImage(src,c,'生图 · '+(c.title||''),`生图 API（${S.imgModel}）直出`);
+    toast('生图成功 → 已认领到概念卡');
+  }catch(e){
+    toast('生图失败：'+e.message);
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='🎨 生图'}
+  }
+}
+function demoGenerate(seed,anchor){
+  const directed=S.entryMode==='directed';
+  const T=directed?{
+    comfort:['守住主体','原样保留','稳住构图','那一刻','不动如山'],
+    explore:['只换光色','微调时间','换个瞬间','挪一寸','换一档'],
+    surprise:['小幅意外','微调有惊喜','差一点','第七版','几乎一样']
+  }:{
+    comfort:['静物与光','那一刻','寻常的日子','停靠','落在实处'],
+    explore:['换个角度看','如果时间停一拍','另一种可能','偏移','挪一寸'],
+    surprise:['不合逻辑的美','意外','越界','野生','走了神']
+  };
+  return [
+    {slot:'comfort',title:pick(T.comfort),...composeCard('comfort',seed,anchor,S.entryMode)},
+    {slot:'explore',title:pick(T.explore),...composeCard('explore',seed,anchor,S.entryMode)},
+    {slot:'surprise',title:pick(T.surprise),...composeCard('surprise',seed,anchor,S.entryMode)}
+  ];
+}
+function buildPrefBlock(){
+  if(S.whitespace) return '本次忽略全部上下文，按全域生成。';
+  const p=P(); let out='';
+  const onPrefs=p.prefs.filter(x=>x.on);
+  if(onPrefs.length){
+    // 记录本次生成实际注入的偏好 id（API 模式的命中追踪）
+    onPrefs.forEach(x=>{if(!ui.prefHitThisGen.includes(x.id))ui.prefHitThisGen.push(x.id)});
+    out+='用户偏好：'+onPrefs.map(x=>`${x.name}(强度${x.strength}%)`).join('、')+'。滑条是概率倾向不是过滤器。\n';
+  }
+  if(p.memory.trim()){out+='用户记忆（观察，非法律，可无视）：\n'+p.memory.trim().slice(0,1200)+'\n'}
+  // v2.4：结构化的成功配方/一致性要点（未待复核的失败记忆才注入）
+  const okFails=(p.memFails||[]).filter(x=>!x.review);
+  if(okFails.length){out+='历史经验：'+okFails.map(x=>x.text).join('；')+'。\n'}
+  return out||'无偏好与记忆。';
+}
+async function apiGenerate(seed,anchor){
+  const modeLine=S.entryMode==='directed'?'工作模式：定向变体（保留用户设定，只做微调，不要放飞）':'工作模式：探索发散（可以放飞）';
+  const dims=dimPhrases();
+  // 维度是指南不是法律：只影响前两张卡的倾向，第三张（惊喜位）必须无视这些倾向、按全域生成（防茧房）
+  const dimLine=dims.length?`\n本批维度倾向（仅作软指南，卡1和卡2尽量靠拢；卡3惊喜位必须无视这些倾向、完全放飞）：${dims.join('；')}`:'';
+  const user=`${modeLine}\n输入：${seed||'（空，纯发散）'}${anchor?'\n锚点（不可漂移）：'+anchor:''}\n发散度：${S.divergence}%${dimLine}\n${buildPrefBlock()}`;
+  const res=await fetch(S.apiBase.replace(/\/$/,'')+'/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.apiKey},
+    body:JSON.stringify({model:S.apiModel,messages:[
+      {role:'system',content:systemPrompt()},{role:'user',content:user}
+    ],temperature:S.divergence/100,...extraChatParams(S.apiModel)})
+  });
+  if(!res.ok) throw new Error(res.status+' '+await res.text());
+  const data=await res.json();
+  const text=data.choices[0].message.content;
+  const parsed=parseCards(text);
+  // P0-2：API 模式下解析不足 3 张、用本地模板补位时，明确标记，绝不伪装成模型真实产出
+  if(parsed.filled) parsed.cards.forEach(c=>{c.meta={...(c.meta||{}),fallback:true}});
+  return parsed.cards;
+}
+// 返回 {cards, filled}：filled=true 表示模型原文不足 3 张、已用本地模板补位
+function parseCards(text){
+  const parts=text.split(/###\s*卡\d+[·.、]?/).slice(1);
+  const cards=[];
+  for(const raw of parts){
+    const lines=raw.trim().split('\n').map(x=>x.trim()).filter(Boolean);
+    if(!lines.length) continue;
+    cards.push({title:lines[0].slice(0,24),prose:lines.slice(1).join(' ')});
+  }
+  const filled=cards.length<3;
+  while(cards.length<3) cards.push({title:'意外 · '+(cards.length+1),prose:makeProse(theme(''),'surprise')});
+  return {cards:cards.slice(0,3),filled};
+}
+
+// ---------- Card actions ----------
+function copyPrompt(id){
+  const c=P().cards.find(x=>x.id===id); if(!c)return;
+  navigator.clipboard?.writeText(c.prose).catch(()=>{});
+  metricUse(c);
+  advance(c,'used'); toast('提示词已复制 → 已取用');
+}
+function advance(c,state){
+  const order={concept:0,used:1,imaged:2,reviewed:3,final:4,discarded:9};
+  if(order[state]>=order[c.state]) c.state=state; save(); renderAll();
+}
+function toggleLock(id,dim){
+  const c=P().cards.find(x=>x.id===id); if(!c)return;
+  const i=c.locks.indexOf(dim);
+  if(i>=0)c.locks.splice(i,1);else c.locks.push(dim);
+  save(); renderCards();
+}
+function reroll(id){
+  const c=P().cards.find(x=>x.id===id); if(!c)return;
+  // 演示：保留锁定维度的关键词，重组其余
+  let prose;
+  if(S.mode==='api'&&S.apiKey){
+    prose=apiRerollSync(c); // fire-and-forget handled below
+    return;
+  }
+  const t=theme(document.getElementById('seed').value)||theme('');
+  const keep=c.locks.map(d=>dimPhrase(d,t)).filter(Boolean).join('，');
+  prose=makeProse(t,c.slot==='surprise'?'surprise':c.slot==='explore'?'explore':'comfort');
+  if(keep) prose=keep+'。'+prose;
+  c.prose=prose;
+  P().cards.push({id:uid(),title:c.title+' · 变体',prose:c.prose,batchId:c.batchId,
+    slot:c.slot,meta:{...c.meta,locked:c.locks.slice()},state:'concept',locks:[...c.locks],parentId:c.id,imageIds:[],review:null,createdAt:Date.now()});
+  save(); renderAll(); toast('已重随其余，生成变体分支');
+}
+function dimPhrase(d,t){return {主体:t,场景:'雨后的街角',氛围:'安静而潮湿',镜头:'低机位',光色:'黄昏的光',瞬间:'刚下过雨'}[d]||''}
+async function apiRerollSync(c){
+  const user=`把这张卡整段重写，保留锁定的维度【${c.locks.join('、')||'无'}】，其余重随，保持连贯prose，仍是3-4句。\n原文：${c.prose}`;
+  try{
+    const res=await fetch(S.apiBase.replace(/\/$/,'')+'/chat/completions',{
+      method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.apiKey},
+      body:JSON.stringify({model:S.apiModel,messages:[{role:'system',content:systemPrompt()},{role:'user',content:user}],...extraChatParams(S.apiModel)})
+    });
+    const data=await res.json();
+    c.prose=data.choices[0].message.content.trim();
+    P().cards.push({id:uid(),title:c.title+' · 变体',prose:c.prose,batchId:c.batchId,slot:c.slot,
+      state:'concept',locks:[...c.locks],parentId:c.id,imageIds:[],review:null,createdAt:Date.now()});
+    save(); renderAll(); toast('已按锁定项重随');
+  }catch(e){toast('重随失败：'+e.message)}
+}
+// 相对调：点击"更X一点"，只给模型一条相对指令整段重写这张卡。
+// 设计约束：不写偏好层、不进维度面板；生成子卡保留原卡（这次近那次远）；惊喜位允许（显式用户指令，非自动注入）。
+async function relativeTune(id,key){
+  const c=P().cards.find(x=>x.id===id); if(!c)return;
+  const tune=REL_TUNES.find(t=>t.key===key); if(!tune)return;
+  let prose;
+  if(S.mode==='api'&&S.apiKey){
+    const user=`这是一张概念卡。请把它整段重写成新版，只做下面这一处"相对"调整，其余句子、主体和意象尽量保持不变，仍是三四句连贯 prose，不要解释、不要加标题。\n相对调整：比原来${tune.api}。\n原概念卡：${c.prose}`;
+    try{
+      const res=await fetch(S.apiBase.replace(/\/$/,'')+'/chat/completions',{
+        method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.apiKey},
+        body:JSON.stringify({model:S.apiModel,messages:[{role:'system',content:systemPrompt()},{role:'user',content:user}],...extraChatParams(S.apiModel)})
+      });
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      const data=await res.json();
+      prose=(data.choices[0].message.content||'').trim();
+      if(!prose)throw new Error('空返回');
+    }catch(e){
+      // API 失败时明标本地兜底，绝不伪装成模型产出（与 P0-2 一致）
+      prose=c.prose+'（'+tune.demo+'）';
+      toast('相对调失败，已用本地草稿：'+e.message);
+      pushTuneCard(c,key,tune.label,prose,true);
+      return;
+    }
+  }else{
+    // 演示：把相对短语拼到原 prose，明确标出改了哪一处
+    prose=c.prose+'（'+tune.demo+'）';
+  }
+  pushTuneCard(c,key,tune.label,prose,false);
+}
+function pushTuneCard(c,key,label,prose,fallback){
+  const child={id:uid(),title:c.title.replace(/ · 更.+一点$/,'')+' · 更'+label.replace('更',''),prose,
+    batchId:c.batchId,slot:c.slot,meta:{...(c.meta||{}),relTune:key,relLabel:label,...(fallback?{fallback:true}:{})},
+    state:'concept',locks:[...c.locks],parentId:c.id,imageIds:[],review:null,createdAt:Date.now()};
+  P().cards.push(child);save();renderAll();
+  toast('已生成「'+label+'」变体 · 原卡保留，可并排对比');
+}
+function discard(id){const c=P().cards.find(x=>x.id===id);if(c){c.state='discarded';save();renderAll();toast('已废弃')}}
+
+// ---------- 回流段：PNG 元数据解析 + 自动认领 ----------
+// 解析 PNG 的 tEXt / iTXt chunk，提取 A1111 / ComfyUI 写入的提示词。纯本地，零 API。
+async function readPngPrompt(file){
+  try{
+    const buf=await file.arrayBuffer(),dv=new DataView(buf),dec=new TextDecoder();
+    // 校验 PNG 签名
+    const sig=[137,80,78,71,13,10,26,10];
+    if(buf.byteLength<8||sig.some((b,i)=>dv.getUint8(i)!==b))return null;
+    let off=8,texts={};
+    const bytesOf=b=>Array.from(new Uint8Array(b));
+    const nul=(arr,from)=>{for(let i=from;i<arr.length;i++)if(arr[i]===0)return i;return -1};
+    while(off+8<=buf.byteLength){
+      const len=dv.getUint32(off),type=dec.decode(buf.slice(off+4,off+8));
+      if(type==='IEND')break;
+      const data=buf.slice(off+8,off+8+len);
+      if(type==='tEXt'){
+        const a=bytesOf(data),z=nul(a,0);
+        if(z>0)texts[dec.decode(data.slice(0,z))]=dec.decode(data.slice(z+1));
+      }else if(type==='zTXt'){
+        const a=bytesOf(data),z=nul(a,0);
+        if(z>0&&a[z+1]===0){
+          try{texts[dec.decode(data.slice(0,z))]=dec.decode(new Uint8Array(await new Response(new Blob([data.slice(z+2)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()))}catch(e){}
+        }
+      }else if(type==='iTXt'){
+        const a=bytesOf(data),z1=nul(a,0);
+        if(z1>0){
+          const key=dec.decode(data.slice(0,z1));
+          let p=z1+2; // 跳过 compression flag 和 method
+          const z2=nul(a,p);if(z2<0)continue; // 语言标签
+          p=z2+1;const z3=nul(a,p);if(z3<0)continue; // 翻译关键词
+          p=z3+1;
+          let txt;
+          if(a[z1+1]===1){
+            try{txt=dec.decode(new Uint8Array(await new Response(new Blob([data.slice(p)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()))}catch(e){txt=''}
+          }else txt=dec.decode(data.slice(p));
+          if(txt)texts[key]=txt;
+        }
+      }
+      off+=12+len;
+    }
+    const clean=s=>(s||'').replace(/^[\x00-\x1f]+/,'').trim();
+    // A1111：parameters 段里第一行是正向 prompt
+    if(texts.parameters){
+      const first=clean(texts.parameters.split('\n')[0]);
+      if(first)return {prompt:first,raw:clean(texts.parameters)};
+    }
+    // ComfyUI / 常见：直接有 prompt 键
+    for(const k of ['prompt','Prompt','positive','description']){
+      if(texts[k]){const v=clean(texts[k]);if(v)return {prompt:v.slice(0,500),raw:v}}
+    }
+    return null;
+  }catch(e){return null}
+}
+// 关键词重合度：中英文都切，做 Jaccard 式打分
+function tokens(s){
+  const t=(s||'').toLowerCase().replace(/[，。、！？；：,.\-_/\\"'()（）\[\]【】]/g,' ');
+  const out=[];
+  t.split(/\s+/).forEach(w=>{
+    if(!w)return;
+    if(/[\u4e00-\u9fa5]/.test(w)){for(let i=0;i<w.length-1;i++)out.push(w.slice(i,i+2))}
+    else if(w.length>1)out.push(w);
+  });
+  return new Set(out);
+}
+function similarity(a,b){
+  const A=tokens(a),B=tokens(b);if(!A.size||!B.size)return 0;
+  let inter=0;A.forEach(x=>{if(B.has(x))inter++});
+  return inter/Math.min(A.size,B.size);
+}
+function autoClaimByMeta(im,meta){
+  const p=P();
+  const scored=p.cards.filter(c=>c.state!=='discarded').map(c=>({c,s:similarity(meta.prompt,c.prose+' '+c.title)}));
+  scored.sort((a,b)=>b.s-a.s);
+  return scored.length&&scored[0].s>=0.18?{card:scored[0].c,score:scored[0].s}:null;
+}
+function guessByTime(im){
+  const p=P(),open=p.cards.filter(c=>c.state!=='discarded'&&!p.images.some(i=>i.cardId===c.id));
+  if(!open.length)return null;
+  // 就近猜测：选最近创建、还没认领的卡
+  return open.slice().sort((a,b)=>b.createdAt-a.createdAt)[0];
+}
+
+// ---------- Images ----------
+function handleFiles(files){
+  const p=P();
+  [...files].forEach(f=>{
+    if(!f.type.startsWith('image/'))return;
+    const r=new FileReader();
+    r.onload=e=>{
+      const img=new Image();
+      img.onload=()=>{
+        const max=900,sc=Math.min(1,max/Math.max(img.width,img.height));
+        const cv=document.createElement('canvas');cv.width=img.width*sc;cv.height=img.height*sc;
+        cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+        p.images.push({id:uid(),src:cv.toDataURL('image/jpeg',.78),name:f.name,cardId:null,createdAt:Date.now()});
+        save();renderImages();
+      };
+      img.src=e.target.result;
+    };
+    r.readAsDataURL(f);
+  });
+  setTimeout(()=>toast('图片已加入待认领托盘'),200);
+}
+// 回流段：把一张新图入库，先读元数据自动认领，对不上则按时间猜测（不自动认领，进托盘待确认）
+function ingestReflowFile(file){
+  const p=P();
+  const r=new FileReader();
+  r.onload=async e=>{
+    const meta=await readPngPrompt(file);
+    const img=new Image();
+    img.onload=()=>{
+      const max=900,sc=Math.min(1,max/Math.max(img.width,img.height));
+      const cv=document.createElement('canvas');cv.width=img.width*sc;cv.height=img.height*sc;
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      const rec={id:uid(),src:cv.toDataURL('image/jpeg',.78),name:file.name,cardId:null,createdAt:Date.now()};
+      let note='';
+      const hit=meta?autoClaimByMeta(rec,meta):null;
+      if(hit){
+        rec.cardId=hit.card.id;
+        const c=p.cards.find(x=>x.id===hit.card.id);if(c&&c.state==='used')c.state='imaged';
+        note=`元数据命中「${hit.card.title}」(${(hit.score*100).toFixed(0)}%)`;
+      }else{
+        const g=guessByTime(rec);
+        note=meta?`元数据有提示词但未匹配，按时间猜测「${g?g.title:'无'}」`:'无元数据，按时间就近猜测';
+      }
+      rec.reflowNote=note;
+      p.images.push(rec);save();renderAll();
+      reflowLog(`新图 ${file.name}：${note}`);
+    };
+    img.src=e.target.result;
+  };
+  r.readAsDataURL(file);
+}
+// ---------- 回流控制器 ----------
+let reflowTimer=null,reflowDirHandle=null,reflowSeen=new Set(),reflowCount=0;
+function reflowLog(msg){
+  const el=document.getElementById('reflowLog');if(!el)return;
+  el.innerHTML+=`<div>· ${esc(msg)}</div>`;el.scrollTop=el.scrollHeight;
+}
+function setReflowUI(live){
+  document.getElementById('reflowDot').classList.toggle('live',live);
+  document.getElementById('reflowStatus').textContent=live?'监听中':'未启动';
+  document.getElementById('reflowStart').textContent=live?'📂 换文件夹':'📂 选文件夹并监听';
+  document.getElementById('reflowPause').disabled=!live;
+}
+async function reflowScan(){
+  if(!reflowDirHandle)return;
+  try{
+    for await(const [name,handle] of reflowDirHandle.entries()){
+      if(handle.kind!=='file'||!/\.(png|jpe?g|webp)$/i.test(name))continue;
+      if(reflowSeen.has(name))continue;
+      const f=await handle.getFile();
+      // P0-3：先查修改时间，通过后才标记已见。
+      // 旧逻辑先标记已见再查时间，导致"攒一批图才打开页面"时，超时文件被标记后永不入库。
+      if(Date.now()-f.lastModified>5*60*1000)continue; // 只收最近5分钟的新图
+      reflowSeen.add(name);
+      reflowCount++;
+      ingestReflowFile(f);
+    }
+  }catch(e){reflowLog('扫描失败：'+e.message)}
+}
+async function startReflow(){
+  if(!window.showDirectoryPicker){toast('当前浏览器不支持文件夹监听（需 Chrome/Edge）');return}
+  try{
+    reflowDirHandle=await window.showDirectoryPicker({mode:'read'});
+    reflowSeen.clear();
+    // 首次扫描：把现有文件记为已见，不导入（只监听之后的新图）
+    for await(const [name,h] of reflowDirHandle.entries()){
+      if(h.kind==='file'&&/\.(png|jpe?g|webp)$/i.test(name))reflowSeen.add(name);
+    }
+    clearInterval(reflowTimer);
+    reflowTimer=setInterval(reflowScan,3000);
+    setReflowUI(true);
+    reflowLog(`已监听文件夹「${reflowDirHandle.name}」，每 3 秒检查一次新图`);
+    toast('回流段已启动：只读监听中');
+  }catch(e){if(e.name!=='AbortError')toast('无法访问文件夹：'+e.message)}
+}
+function stopReflow(){
+  clearInterval(reflowTimer);reflowTimer=null;reflowDirHandle=null;
+  setReflowUI(false);reflowLog('监听已暂停');toast('回流段已暂停');
+}
+document.getElementById('reflowStart').onclick=startReflow;
+document.getElementById('reflowPause').onclick=stopReflow;
+
+function claimImage(imgId,cardId){
+  const p=P(),im=p.images.find(x=>x.id===imgId);if(!im)return;
+  // 解除该卡原有图片
+  p.images.forEach(x=>{if(x.cardId===cardId)x.cardId=null});
+  im.cardId=cardId;
+  const c=p.cards.find(x=>x.id===cardId);
+  if(c&&c.state==='used') c.state='imaged';
+  save();renderAll();toast('已认领 → 已出图');
+}
+
+// ---------- Review ----------
+// 复盘 API 配置：复用写提示词组，或用独立配置
+function rvCfg(){
+  const reuse=!!S.rvReuse;
+  return {
+    base:(reuse?S.apiBase:S.rvBase)||DEFAULT.apiBase,
+    key:reuse?S.apiKey:S.rvKey,
+    model:(reuse?S.apiModel:S.rvModel)||DEFAULT.apiModel
+  };
+}
+function startReview(){
+  const c=P().cards.find(x=>x.id===ui.selected);
+  if(!c){toast('先选中一张概念卡');return}
+  const imgs=P().images.filter(x=>x.cardId===c.id);
+  if(!imgs.length){toast('这张卡还没有认领的图片');return}
+  // 换卡复盘：清空上一张的采纳/修订/对比，避免串味
+  if(ui.reviewOf!==c.id){ui.adopted=[];ui.revisedProse=null;ui.compare=null}
+  ui.reviewOf=c.id;
+  const rc=rvCfg();
+  if(S.mode==='api'&&rc.key){
+    ui.reviewData=null; renderReview(); apiReview(c,rc);
+  }else{
+    ui.reviewData=demoReview(c); renderReview();
+  }
+  document.getElementById('reviewSection').classList.remove('hidden');
+}
+function demoReview(c){
+  return {
+    good:[`「${DIMS[0]}」基本落到了画面里`,'整体氛围与概念方向一致'],
+    bad:[`「${DIMS[4]}」与描述的略有出入`,'构图比概念里更居中了一些'],
+    gem:['画面角落出现了一处概念里没写的细节，意外地更有故事感——建议锁定进下一轮','光线的质感比预设更冷，反而强化了疏离感']
+  };
+}
+async function apiReview(c,rc){
+  rc=rc||rvCfg();
+  const im=P().images.find(x=>x.cardId===c.id);
+  try{
+    const res=await fetch(rc.base.replace(/\/$/,'')+'/chat/completions',{
+      method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+rc.key},
+      body:JSON.stringify({model:rc.model,messages:[{role:'system',content:REVIEW_PROMPT + (detectDialect(rc.model)==='gemini'?' 你擅长多模态，请仔细看图中的细节光影。':'')},
+        {role:'user',content:`概念卡：${c.prose}\n图片数据：${im.src}`}],...extraChatParams(rc.model)})
+    });
+    const data=await res.json();
+    ui.reviewData=JSON.parse(data.choices[0].message.content.replace(/```json|```/g,''));
+    renderReview();
+  }catch(e){toast('复盘失败：'+e.message); ui.reviewData=demoReview(c);renderReview()}
+}
+function adoptReview(kind,i){
+  const c=P().cards.find(x=>x.id===ui.reviewOf);if(!c)return;
+  const txt=(ui.reviewData&&ui.reviewData[kind]&&ui.reviewData[kind][i])||'';
+  // 记录采纳项（bad / gem 进修订，good 只标记已读）；同一条不重复
+  if(kind!=='good'){
+    const key=kind+':'+txt;
+    if(!ui.adopted.some(a=>a.key===key))ui.adopted.push({kind,text:txt,key});
+  }
+  if(kind==='gem'){ // 锁定意外之好进下一轮
+    toast('已锁定「意外之好」到修订版，并记入记忆草稿');
+    const p=P(); p.memory+=`\n- 意外之好：${txt}`; save(); renderGovernance();
+  }
+  c.state='reviewed'; save();
+  // 采纳后即时重算修订提示词（异步），完成后局部刷新
+  genRevisedProse(c).finally(()=>renderReview());
+  toast(kind==='good'?'已标记为对上的':'已采纳 → 修订提示词已更新，可重出一张');
+}
+// 依据采纳项生成修订版 prose：一次只改一处。API 用写提示词组整段重写；demo 拼软指令
+async function genRevisedProse(c){
+  const notes=ui.adopted.map(a=>a.text);
+  if(!notes.length){ui.revisedProse=null;return null}
+  if(S.mode==='api'&&S.apiKey){
+    try{
+      const user=`下面是一张概念卡，以及复盘时用户采纳的点评。请据此重写概念卡为修订版：一次只改一处（选最关键的一条点评），其余句子保持原样，仍是三四句连贯 prose，不要解释、不要加标题。\n原概念卡：${c.prose}\n采纳的点评：\n${notes.map((n,i)=>`${i+1}. ${n}`).join('\n')}`;
+      const res=await fetch(S.apiBase.replace(/\/$/,'')+'/chat/completions',{
+        method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.apiKey},
+        body:JSON.stringify({model:S.apiModel,messages:[{role:'system',content:systemPrompt()},{role:'user',content:user}],...extraChatParams(S.apiModel)})
+      });
+      if(!res.ok)throw new Error(res.status);
+      const data=await res.json();
+      ui.revisedProse=(data.choices[0].message.content||'').trim();
+    }catch(e){ui.revisedProse=demoRevised(c,notes);toast('修订生成失败，已用本地草稿：'+e.message)}
+  }else{
+    ui.revisedProse=demoRevised(c,notes);
+  }
+  return ui.revisedProse;
+}
+function demoRevised(c,notes){
+  // demo：取最关键一条点评，作为"这一处"的微调后缀，其余原样
+  const pick1=notes.find(n=>/光|色|构图|机位|氛围|瞬间/.test(n))||notes[0];
+  return c.prose+'（这一处调整：'+pick1.slice(0,24)+'）';
+}
+function revisedPrompt(){
+  const c=P().cards.find(x=>x.id===ui.reviewOf);if(!c)return;
+  const text=ui.revisedProse||c.prose;
+  navigator.clipboard?.writeText(text).catch(()=>{});
+  toast('修订提示词已复制');
+}
+// 循环刹车：沿 parentId 往上数这是第几轮重出（原卡算第 0 轮）
+function chainDepth(c){
+  const all=P().cards, byId={};all.forEach(x=>byId[x.id]=x);
+  let d=0,cur=c,guard=0;
+  while(cur&&cur.parentId&&byId[cur.parentId]&&guard++<100){d++;cur=byId[cur.parentId]}
+  return d;
+}
+// 重出一张并排比：用修订提示词生成子卡 + 子图，回到分支树成为新节点
+async function reoutCard(){
+  const c=P().cards.find(x=>x.id===ui.reviewOf);if(!c)return;
+  if(!S.features.generate){toast('出图段未开启：去治理面板打开「出图段」');return}
+  const depth=chainDepth(c);
+  if(depth>=S.maxRounds){toast(`循环刹车：已到 ${S.maxRounds} 轮上限（当前第 ${depth} 轮），如要继续去「治理 → 开关」调高上限`);return}
+  // 确保有修订提示词
+  if(!ui.revisedProse)await genRevisedProse(c);
+  const prose=ui.revisedProse||c.prose;
+  const btn=document.getElementById('revReout');
+  if(btn){btn.disabled=true;btn.textContent='⏳ 重出中'}
+  try{
+    const child=createVariantCard(c,'reout',depth+1,prose);
+    // 出图：复用生图链路，把新图认领到子卡
+    if(S.mode==='api'&&S.imgKey){
+      await apiGenImage(child);
+    }else{
+      demoGenImage(child);
+    }
+    // 并排对比累积（原图为基准，可再加图生图/局部重绘变体）
+    pushCompare(c,child,'重出'+(depth+1));
+    save();renderAll();
+    toast(`已重出第 ${depth+1} 轮 → 新卡成为分支子节点，可并排比对`);
+  }catch(e){
+    toast('重出失败：'+e.message);
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='重出一张并排比'}
+  }
+}
+
+// ---------- 改图循环：文生图重出 / 图生图 / 局部重绘 ----------
+const METHOD_LABEL={reout:'重出',img2img:'图生图',inpaint:'局部重绘'};
+// 统一创建改图子卡：parentId 指向原卡 → 成为分支节点；meta 标注改图方式与来源
+function createVariantCard(c,method,round,prose){
+  const p=P(),newId=uid();
+  const clean=c.title.replace(/ · (重出|图生图|局部重绘).*$/,'');
+  const child={id:newId,title:clean+' · '+METHOD_LABEL[method]+round,prose,batchId:c.batchId,
+    slot:c.slot,meta:{...(c.meta||{}),revised:true,fromCard:c.id,editMethod:method},state:'used',locks:[...c.locks],
+    parentId:c.id,imageIds:[],review:null,createdAt:Date.now()};
+  p.cards.push(child);save();
+  return child;
+}
+// 取原卡已认领的图（data URL），作为图生图/inpaint 的输入底图
+function baseImageSrc(c){
+  const im=P().images.find(x=>x.cardId===c.id&&/^data:image\//.test(x.src));
+  return im?im.src:null;
+}
+// data URL → Blob（供 FormData 上传）
+function dataUrlToBlob(dataUrl){
+  const [head,b64]=dataUrl.split(',');
+  const mime=(head.match(/:(.*?);/)||[])[1]||'image/png';
+  const bin=atob(b64),arr=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+  return new Blob([arr],{type:mime});
+}
+// OpenAI 兼容 /images/edits：图生图(image+prompt)，局部重绘(image+mask+prompt)
+async function apiEditImage(card,method,maskDataUrl){
+  const src=baseImageSrc(P().cards.find(x=>x.id===card.parentId)||card);
+  if(!src)throw new Error('原卡没有可用底图');
+  const base=S.imgBase.replace(/\/$/,'');
+  const fd=new FormData();
+  fd.append('image',dataUrlToBlob(src),'source.png');
+  fd.append('prompt',card.prose);
+  fd.append('model',S.imgModel);
+  fd.append('n','1');
+  fd.append('size',S.imgSize);
+  if(method==='inpaint'){
+    if(!maskDataUrl)throw new Error('局部重绘需要先涂抹要改的区域');
+    fd.append('mask',dataUrlToBlob(maskDataUrl),'mask.png');
+  }
+  const res=await fetch(base+'/images/edits',{method:'POST',headers:{'Authorization':'Bearer '+S.imgKey},body:fd});
+  if(!res.ok){const t=await res.text();throw new Error(`${res.status} ${t.slice(0,120)}`)}
+  const data=await res.json();
+  const item=data.data&&data.data[0];if(!item)throw new Error('响应中没有图片');
+  const out=item.b64_json?('data:image/png;base64,'+item.b64_json):(item.url||'');
+  if(!out)throw new Error('响应中没有 b64_json 或 url');
+  await commitGeneratedImage(out,card,'改图 · '+(card.title||''),`${METHOD_LABEL[method]}（${S.imgModel}）`,'api');
+}
+// 演示改图：基于原图做可感知的变化（图生图换调色 + 叠文字；局部重绘在遮罩区涂半透明色块）
+function demoEditImage(card,method,maskDataUrl){
+  return new Promise((resolve)=>{
+    const src=baseImageSrc(P().cards.find(x=>x.id===card.parentId)||card);
+    const cv=document.createElement('canvas');cv.width=1024;cv.height=1024;
+    const x=cv.getContext('2d');
+    const draw=()=>{
+      if(src&&method==='inpaint'&&maskDataUrl){x.drawImage(demoImg,0,0,1024,1024);x.drawImage(demoMask,0,0,1024,1024)}
+      else if(src){x.drawImage(demoImg,0,0,1024,1024);x.fillStyle='rgba(120,90,240,.22)';x.fillRect(0,0,1024,1024)}
+      else{x.fillStyle='#4a3f8f';x.fillRect(0,0,1024,1024)}
+      x.fillStyle='rgba(0,0,0,.42)';x.fillRect(0,900,1024,124);
+      x.fillStyle='#fff';x.font='bold 34px sans-serif';x.textAlign='left';
+      x.fillText(METHOD_LABEL[method]+' · '+(card.title||'').slice(0,14),24,978);
+      resolve(commitGeneratedImage(cv.toDataURL('image/png'),card,'演示改图 · '+(card.title||''),`演示${METHOD_LABEL[method]}（未调用生图 API）`,'demo'));
+    };
+    let pending=0;
+    const demoImg=new Image();
+    if(src){pending++;demoImg.onload=()=>{if(--pending===0)draw()};demoImg.onerror=()=>{if(--pending===0)draw()};demoImg.src=src}
+    let demoMask=null;
+    if(method==='inpaint'&&maskDataUrl){pending++;demoMask=new Image();demoMask.onload=()=>{if(--pending===0)draw()};demoMask.onerror=()=>{if(--pending===0)draw()};demoMask.src=maskDataUrl}
+    if(pending===0)draw();
+  });
+}
+// 统一入口：循环刹车 → 建子卡 → 按方式与模式出图 → 累积并排对比
+async function editVariant(method){
+  const c=P().cards.find(x=>x.id===ui.reviewOf);if(!c)return;
+  if(!S.features.generate){toast('出图段未开启：去治理面板打开「出图段」');return}
+  const depth=chainDepth(c);
+  if(depth>=S.maxRounds){toast(`循环刹车：已到 ${S.maxRounds} 轮上限（当前第 ${depth} 轮）`);return}
+  if(!ui.revisedProse)await genRevisedProse(c);
+  const prose=ui.revisedProse||c.prose;
+  let maskDataUrl=null;
+  if(method==='inpaint'){
+    if(!ui.maskStrokes||!ui.maskStrokes.length){toast('请先在底图上涂抹要改的区域');return}
+    maskDataUrl=makeMaskPng();
+  }
+  const child=createVariantCard(c,method,depth+1,prose);
+  const btn=document.querySelector(`[data-edit="${method}"]`);
+  if(btn){btn.disabled=true;btn.textContent='⏳ 生成中'}
+  try{
+    if(S.mode==='api'&&S.imgKey)await apiEditImage(child,method,maskDataUrl);
+    else await demoEditImage(child,method,maskDataUrl);
+    pushCompare(c,child,METHOD_LABEL[method]+(depth+1));
+    save();renderAll();
+    if(method!=='inpaint')ui.maskStrokes=[];
+    toast(`已${METHOD_LABEL[method]} → 新卡成为分支子节点，可在并排对比中查看`);
+  }catch(e){
+    toast(METHOD_LABEL[method]+'失败：'+e.message);
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent=METHOD_LABEL[method]}
+  }
+}
+// 把用户的笔刷轨迹画成黑白遮罩 PNG：白=要改的区域（inpaint 通用约定）
+function makeMaskPng(){
+  const cv=document.createElement('canvas');cv.width=1024;cv.height=1024;
+  const x=cv.getContext('2d');
+  x.fillStyle='#000';x.fillRect(0,0,1024,1024);
+  x.fillStyle='#fff';x.strokeStyle='#fff';x.lineCap='round';x.lineJoin='round';
+  (ui.maskStrokes||[]).forEach(s=>{
+    x.lineWidth=s.w||80;
+    if(s.pts&&s.pts.length>1){
+      x.beginPath();x.moveTo(s.pts[0].x,s.pts[0].y);
+      for(let i=1;i<s.pts.length;i++)x.lineTo(s.pts[i].x,s.pts[i].y);
+      x.stroke();
+    }else if(s.pts&&s.pts.length===1){
+      x.beginPath();x.arc(s.pts[0].x,s.pts[0].y,(s.w||80)/2,0,7);x.fill();
+    }
+  });
+  return cv.toDataURL('image/png');
+}
+
+// ---------- Governance ----------
+function maybePropose(seed){
+  const p=P();
+  const key=seed.split(/[，,、。\s]+/).filter(Boolean)[0];
+  if(!key)return;
+  const exists=p.prefs.some(x=>x.name.includes(key));
+  if(exists)return;
+  const now=Date.now();
+  const pr={id:uid(),name:`常画「${key}」`,src:'提议学习',on:false,strength:50,baseStrength:50,permanent:false,createdAt:now,lastHitAt:now,faded:false,expired:false,proposed:true};
+  p.prefs.push(pr);save();renderGovernance();
+}
+function addPref(){
+  const name=prompt('偏好名称（例如：偏爱夜景 / 低机位）');if(!name)return;
+  const now=Date.now();
+  P().prefs.push({id:uid(),name,src:'手动设置',on:true,strength:50,baseStrength:50,permanent:true,createdAt:now,lastHitAt:now,faded:false,expired:false,proposed:false});
+  save();renderGovernance();toast('已添加偏好');
+}
+// ---------- 失败记忆（绑定模型，模型变更后待复核）----------
+function currentModels(){return [S.imgModel,S.apiModel].filter(Boolean)}
+function addMemFail(){
+  const text=document.getElementById('memFailText').value.trim();if(!text){toast('先写失败现象');return}
+  const model=document.getElementById('memFailModel').value.trim()||S.imgModel||'未指定模型';
+  P().memFails.push({id:uid(),text,model,createdAt:Date.now(),review:false});
+  document.getElementById('memFailText').value='';
+  save();renderGovernance();toast('已记入失败记忆（绑定 '+model+'）');
+}
+function recheckMemFails(){
+  const models=currentModels();let changed=false;
+  P().memFails.forEach(x=>{
+    if(x.review)return; // 已待复核的不重复标
+    // 绑定模型已不在当前使用的模型列表里 → 视为模型升级，标灰待复核
+    if(x.model&&x.model!=='未指定模型'&&models.length&&!models.includes(x.model)){x.review=true;changed=true}
+  });
+  if(changed){save();toast('有失败记忆因模型变更已标灰待复核');}
+  return changed;
+}
+function memFailKeep(id){
+  const x=P().memFails.find(y=>y.id===id);if(!x)return;
+  x.model=S.imgModel||x.model;x.review=false;x.createdAt=Date.now();
+  save();renderGovernance();toast('已确认仍有效，重新绑定到当前生图模型');
+}
+function memFailDel(id){const p=P();p.memFails=p.memFails.filter(x=>x.id!==id);save();renderGovernance()}
+function logBadAsMemFail(i){
+  const txt=ui.reviewData&&ui.reviewData.bad&&ui.reviewData.bad[i];if(!txt)return;
+  const model=S.imgModel||S.apiModel||'未指定模型';
+  P().memFails.push({id:uid(),text:txt,model,createdAt:Date.now(),review:false});
+  save();toast('已记入失败记忆（绑定 '+model+'）→ 可在治理 → 记忆里查看');
+}
+function togglePref(id){const x=P().prefs.find(p=>p.id===id);if(x){x.on=!x.on;save();renderGovernance()}}
+function setStrength(id,v){const x=P().prefs.find(p=>p.id===id);if(x){
+  x.strength=+v;x.baseStrength=+v;x.lastHitAt=Date.now();x.faded=false;x.expired=false; // 手动调强度 = 重新确认，重置老化
+  save();renderGovernance();
+}}
+function renewPref(id){const x=P().prefs.find(p=>p.id===id);if(x){x.on=true;x.strength=x.baseStrength;x.lastHitAt=Date.now();x.faded=false;x.expired=false;save();renderGovernance();toast('已恢复这条偏好')}}
+function acceptProposal(id){const x=P().prefs.find(p=>p.id===id);if(x){x.proposed=false;x.on=true;x.lastHitAt=Date.now();x.baseStrength=x.strength;x.faded=false;x.expired=false;save();renderGovernance();toast('已钉成偏好')}}
+function delPref(id){const p=P();p.prefs=p.prefs.filter(x=>x.id!==id);save();renderGovernance()}
+function renderGovernance(){
+  const p=P();
+  // proposals
+  const props=p.prefs.filter(x=>x.proposed);
+  document.getElementById('proposals').innerHTML=props.length?props.map(x=>
+    `<div class="proposal">🤔 你最近常往「${esc(x.name.replace('常画「','').replace('」',''))}」方向走，要钉成偏好吗？<br><button class="mini" data-act="accept" data-id="${x.id}">钉住</button> <button class="mini" data-act="del" data-id="${x.id}">忽略</button></div>`).join(''):'';
+  // prefs
+  const active=p.prefs.filter(x=>!x.proposed);
+  document.getElementById('prefList').innerHTML=active.length?active.map(x=>{
+    const days=Math.floor((Date.now()-(x.lastHitAt||x.createdAt))/86400000);
+    const status=x.expired?'<span class="pref-src" style="color:var(--accent2)">已过期·待复核</span>'
+      :x.faded?'<span class="pref-src" style="color:var(--accent2)">褪色中</span>':'';
+    const renew=(x.faded||x.expired)?`<button class="mini" data-act="renew" data-id="${x.id}" style="margin-top:8px">↺ 恢复这条</button>`:'';
+    return `<div class="pref-item" style="${x.expired?'opacity:.6':''}"><div class="pref-head"><span class="pt">${esc(x.name)}</span><span class="pref-src">${x.src}</span>${status}<label class="switch"><input type="checkbox" ${x.on?'checked':''} data-act="toggle" data-id="${x.id}"><span class="track"></span></label><button class="mini-del" data-act="del" data-id="${x.id}">✕</button></div>
+    <div class="strength"><span>倾向强度</span><input type="range" min="0" max="100" value="${x.strength}" data-act="strength" data-id="${x.id}"><span>${x.strength}%</span></div>
+    <div class="note" style="margin-top:6px">${x.permanent?'手动设置 · 长期有效':`学到的偏好 · ${days} 天未被选中${x.faded?'（已褪色，长期不用会自动关闭）':''}`}</div>${renew}</div>`;
+  }).join(''):'<div class="note">还没有偏好。可以手动添加，或让系统提议。</div>';
+  document.getElementById('memory').value=p.memory||'';
+  // 失败记忆列表
+  document.getElementById('memFailList').innerHTML=(p.memFails||[]).length?p.memFails.map(x=>
+    `<div class="pref-item" style="${x.review?'opacity:.55;border-style:dashed':''}"><div style="font-size:12px;line-height:1.5">${esc(x.text)}</div>
+    <div class="note" style="margin-top:4px">绑定：${esc(x.model)} · ${new Date(x.createdAt).toLocaleDateString('zh-CN')}</div>
+    ${x.review?'<div class="note" style="color:var(--accent2);margin-top:4px">⚠ 模型已变更，这条还成立吗？</div><div style="margin-top:6px"><button class="mini" data-act="mfkeep" data-id="${x.id}">仍有效</button> <button class="mini" data-act="mfdel" data-id="${x.id}">已失效·删除</button></div>':'<button class="mini" data-act="mfdel" data-id="${x.id}" style="margin-top:6px">删除</button>'}</div>`).join(''):'<div class="note">还没有失败记忆。可在复盘采纳跑偏点评，或在上面手动记入。</div>';
+  document.getElementById('whitespace').checked=S.whitespace;
+  document.getElementById('exploreFloor').value=S.exploreFloor;
+  document.getElementById('floorVal').textContent=S.exploreFloor+'%';
+  document.getElementById('maxRounds').value=S.maxRounds;
+  document.getElementById('roundsVal').textContent=S.maxRounds+' 轮';
+  const FT=[['language','语言段（底盘）'],['reflow','回流段（文件夹监听）'],['generate','出图段（直出）'],['review','复盘段（多模态点评）']];
+  document.getElementById('featureToggles').innerHTML=FT.map(([k,label])=>{
+    const note=k==='reflow'?'（纯本地·只读）':'';
+    return `<div class="pref-head" style="margin-bottom:8px"><span class="pt" style="font-size:12.5px">${label}${note}</span><label class="switch"><input type="checkbox" ${S.features[k]?'checked':''} data-act="feature" data-key="${k}"><span class="track"></span></label></div>`;
+  }).join('');
+  // 回流段面板随开关显隐
+  document.getElementById('reflowPanel').classList.toggle('hidden',!S.features.reflow);
+  if(!S.features.reflow&&reflowTimer)stopReflow();
+}
+document.getElementById('addPref').onclick=addPref;
+document.getElementById('saveMem').onclick=()=>{P().memory=document.getElementById('memory').value;save();toast('记忆已保存')};
+document.getElementById('addMemFail').onclick=addMemFail;
+document.getElementById('memFailList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{act,id}=b.dataset;act==='mfkeep'?memFailKeep(id):act==='mfdel'?memFailDel(id):null});
+document.getElementById('whitespace').onchange=e=>{S.whitespace=e.target.checked;save();toast(S.whitespace?'已进白纸模式':'已恢复上下文')};
+document.getElementById('exploreFloor').oninput=e=>{S.exploreFloor=+e.target.value;document.getElementById('floorVal').textContent=S.exploreFloor+'%';save()};
+document.getElementById('maxRounds').oninput=e=>{S.maxRounds=+e.target.value;document.getElementById('roundsVal').textContent=S.maxRounds+' 轮';save();if(ui.reviewOf)renderReview()};
+document.getElementById('proposals').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{act,id}=b.dataset;act==='accept'?acceptProposal(id):delPref(id)});
+document.getElementById('prefList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{act,id}=b.dataset;act==='del'?delPref(id):act==='renew'?renewPref(id):null});
+document.getElementById('prefList').addEventListener('change',e=>{if(e.target.dataset.act==='toggle')togglePref(e.target.dataset.id)});
+document.getElementById('prefList').addEventListener('input',e=>{if(e.target.dataset.act==='strength')setStrength(e.target.dataset.id,e.target.value)});
+document.getElementById('featureToggles').addEventListener('change',e=>{
+  const k=e.target.dataset.key;if(!k)return;
+  S.features[k]=e.target.checked;save();
+  if(k==='reflow'){
+    document.getElementById('reflowPanel').classList.toggle('hidden',!S.features.reflow);
+    if(!S.features.reflow&&reflowTimer)stopReflow();
+    toast(S.features.reflow?'回流段已开启：去图片入口选文件夹':'回流段已关闭');
+  }else toast('能力开关已更新');
+});
+
+// ---------- Drawer / Modal wiring ----------
+const drawer=document.getElementById('drawer');
+document.getElementById('govBtn').onclick=()=>{renderGovernance();drawer.classList.add('open')};
+document.getElementById('drawerClose').onclick=()=>drawer.classList.remove('open');
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+  ['pref','mem','ctl'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
+});
+document.getElementById('anchorToggle').onclick=()=>{ui.anchorOn=!ui.anchorOn;document.getElementById('anchorBox').classList.toggle('hidden',!ui.anchorOn);document.getElementById('anchorToggle').classList.toggle('active',ui.anchorOn)};
+document.getElementById('anchorClear').onclick=()=>{document.getElementById('anchorInput').value='';ui.anchorOn=false;document.getElementById('anchorBox').classList.add('hidden');document.getElementById('anchorToggle').classList.remove('active')};
+document.getElementById('genBtn').onclick=generate;
+document.getElementById('reviewBtn').onclick=startReview;
+
+// theme
+function applyTheme(){
+  const light=S.theme!=='dark';
+  document.documentElement.setAttribute('data-theme',light?'light':'dark');
+  document.getElementById('themeBtn').textContent=light?'☀ 亮色':'☾ 暗色';
+}
+document.getElementById('themeBtn').onclick=()=>{
+  S.theme=S.theme==='dark'?'light':'dark';save();applyTheme();
+  toast(S.theme==='light'?'已切到亮色主题':'已切到暗色主题');
+};
+
+// settings
+const setModal=document.getElementById('setModal');
+document.getElementById('setBtn').onclick=()=>{
+  document.getElementById('projName').value=P().name;
+  // 写提示词组
+  document.getElementById('apiBase').value=S.apiBase;
+  document.getElementById('apiKey').value=S.apiKey;
+  document.getElementById('apiModel').value=S.apiModel;
+  document.getElementById('dialectSel').value=S.dialectOverride||'auto';
+  // 生图组
+  document.getElementById('imgBase').value=S.imgBase;
+  document.getElementById('imgKey').value=S.imgKey;
+  document.getElementById('imgModel').value=S.imgModel;
+  document.getElementById('imgSize').value=S.imgSize;
+  // 复盘组
+  document.getElementById('rvReuse').checked=!!S.rvReuse;
+  document.getElementById('rvBase').value=S.rvBase;
+  document.getElementById('rvKey').value=S.rvKey;
+  document.getElementById('rvModel').value=S.rvModel;
+  document.getElementById('rvFields').classList.toggle('hidden',!!S.rvReuse);
+  updateDialectHint();
+  document.querySelectorAll('.mode-pill button').forEach(b=>b.classList.toggle('active',b.dataset.mode===S.mode));
+  const used=bytesUsed();
+  document.getElementById('storageStat').innerHTML=`本地占用：<b>${fmtBytes(used)}</b>（浏览器上限通常 5–10 MB）。图片以 dataURL 存储，图多时易占满；占满后请在上方「数据备份与恢复」导出后清理旧图。`;
+  setModal.classList.add('open');
+};
+function updateDialectHint(){
+  const sel=document.getElementById('dialectSel').value;
+  const detected=detectDialect(document.getElementById('apiModel').value);
+  const names={gpt:'GPT 系',claude:'Claude 系',seedream:'Seedream 系',qwen:'通义系',gemini:'Gemini 系',deepseek:'DeepSeek 系',generic:'通用'};
+  const hint=document.getElementById('dialectHint');
+  if(sel==='auto') hint.innerHTML=`当前按模型名识别为 <b style="color:var(--accent2)">${names[detected]}</b>，使用对应方言注脚。可在下方手动覆盖。`;
+  else hint.innerHTML=`已手动指定 <b style="color:var(--accent)">${names[sel]}</b> 方言（覆盖自动识别）。`;
+}
+document.getElementById('apiModel').addEventListener('input',updateDialectHint);
+document.getElementById('dialectSel').addEventListener('change',updateDialectHint);
+document.getElementById('rvReuse').addEventListener('change',e=>{
+  document.getElementById('rvFields').classList.toggle('hidden',e.target.checked);
+});
+document.querySelectorAll('.mode-pill button').forEach(b=>b.onclick=()=>{
+  S.mode=b.dataset.mode;save();
+  document.querySelectorAll('.mode-pill button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+});
+document.getElementById('saveSet').onclick=()=>{
+  // 写提示词组
+  S.apiBase=document.getElementById('apiBase').value||DEFAULT.apiBase;
+  S.apiKey=document.getElementById('apiKey').value;
+  S.apiModel=document.getElementById('apiModel').value||DEFAULT.apiModel;
+  const dv=document.getElementById('dialectSel').value;S.dialectOverride=(dv==='auto'?'':dv);
+  // 生图组
+  S.imgBase=document.getElementById('imgBase').value||DEFAULT.imgBase;
+  S.imgKey=document.getElementById('imgKey').value;
+  S.imgModel=document.getElementById('imgModel').value||DEFAULT.imgModel;
+  S.imgSize=document.getElementById('imgSize').value||DEFAULT.imgSize;
+  // 复盘组
+  S.rvReuse=document.getElementById('rvReuse').checked;
+  S.rvBase=document.getElementById('rvBase').value||DEFAULT.rvBase;
+  S.rvKey=document.getElementById('rvKey').value;
+  S.rvModel=document.getElementById('rvModel').value||DEFAULT.rvModel;
+  const n=document.getElementById('projName').value.trim();if(n)P().name=n;
+  recheckMemFails(); // 模型名可能变了，重新结算失败记忆的待复核状态
+  save();setModal.classList.remove('open');renderAll();toast('设置已保存（三组 API 分别生效）');
+};
+document.getElementById('resetProj').onclick=()=>{
+  if(!confirm('清空当前项目的全部卡片、图片与治理数据？此操作不可撤销。'))return;
+  S.projects[S.current]=newProject(P().name);save();setModal.classList.remove('open');renderAll();toast('项目已清空');
+};
+
+// ---------- 全量备份 / 恢复（P1）----------
+function downloadText(name,text,type){const b=new Blob([text],{type:type||'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+document.getElementById('backupExport').onclick=()=>{
+  const d=JSON.parse(JSON.stringify(S));
+  // 安全默认：导出剥离所有 API Key，换设备导入后仍用本机 Key
+  delete d.apiKey;delete d.imgKey;delete d.rvKey;
+  d.__backup={app:'aigenlab',ver:1,exportedAt:new Date().toISOString()};
+  downloadText('生图探索台_全量备份.json',JSON.stringify(d,null,2));
+  toast('已导出全量备份（不含 API Key）');
+};
+document.getElementById('backupImportBtn').onclick=()=>document.getElementById('backupFile').click();
+document.getElementById('backupFile').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const fr=new FileReader();
+  fr.onload=()=>{
+    let d;
+    try{d=JSON.parse(fr.result)}catch(err){toast('文件不是合法 JSON');return}
+    const bk=d&&d.__backup;
+    if(!bk||bk.app!=='aigenlab'||!Array.isArray(d.projects)){toast('无法识别的备份文件');return}
+    // 保留当前浏览器里的三把 Key
+    const keys={apiKey:S.apiKey,imgKey:S.imgKey,rvKey:S.rvKey};
+    const overwrite=confirm('确定 = 覆盖当前全部数据；取消 = 只把备份里的项目追加进来（保留当前项目与设置）。');
+    let next;
+    if(overwrite){
+      d.apiKey=keys.apiKey;d.imgKey=keys.imgKey;d.rvKey=keys.rvKey;next=d;
+    }else{
+      next=JSON.parse(JSON.stringify(S));
+      const ids=new Set(next.projects.map(p=>p.id));
+      (d.projects||[]).forEach(p=>{if(!ids.has(p.id)){next.projects.push(p);ids.add(p.id)}});
+      next.current=0;
+    }
+    // 复用 load 的字段补齐逻辑：写回后重新 load
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(next));
+    S=load();
+    decayPrefs();recheckMemFails();
+    document.getElementById('projName').value=P().name;
+    setModal.classList.remove('open');
+    renderAll();renderGovernance();
+    toast(overwrite?'备份已恢复（覆盖）':'项目已追加');
+  };
+  fr.readAsText(f);e.target.value='';
+};
+
+// package
+const pkgModal=document.getElementById('pkgModal');
+document.getElementById('pkgBtn').onclick=()=>{
+  const p=P();
+  const finals=p.cards.filter(c=>c.state==='final');
+  const dirN=p.cards.filter(c=>c.meta&&c.meta.directed).length;
+  document.getElementById('pkgPreview').innerHTML=`项目：${esc(p.name)}<br>概念卡：${p.cards.length} 张（探索 ${p.cards.length-dirN} · 定向 ${dirN}）· 定案：${finals.length} 张 · 图片：${p.images.length} 张<br>偏好：${p.prefs.filter(x=>x.on).length} 条 · 记忆：${p.memory.trim()?p.memory.trim().split('\n').length+' 行':'空'}`;
+  pkgModal.classList.add('open');
+};
+document.getElementById('pkgClose').onclick=()=>pkgModal.classList.remove('open');
+document.getElementById('pkgDownload').onclick=downloadPackage;
+function downloadPackage(){
+  const p=P();
+  const claimed=p.images.filter(i=>i.cardId);
+  // 机器可读快照：定案卡 + 已认领成图 + 偏好 + 记忆，供再次导入作锚点（__pkg 标记用于校验来源）
+  const snap={__pkg:{app:'aigenlab',ver:1,name:p.name,exportedAt:Date.now()},
+    cards:p.cards.filter(c=>c.state==='final'||claimed.some(i=>i.cardId===c.id)).map(c=>({id:c.id,title:c.title,prose:c.prose,slot:c.slot,meta:c.meta||null,state:c.state})),
+    images:claimed.map(i=>({src:i.src,name:i.name,cardId:i.cardId,origin:i.origin||'api',reflowNote:i.reflowNote||''})),
+    prefs:p.prefs.filter(x=>x.on).map(x=>({name:x.name,strength:x.strength})),
+    memory:p.memory||''};
+  const html=`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>作品包 · ${esc(p.name)}</title>
+  <style>body{font-family:system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;color:#222;line-height:1.7}
+  h1{font-size:22px}.card{border:1px solid #ddd;border-radius:12px;padding:16px;margin:14px 0}
+  img{max-width:100%;border-radius:8px}.meta{color:#777;font-size:12px}pre{white-space:pre-wrap;background:#f5f5f7;padding:12px;border-radius:8px}</style></head><body>
+  <h1>作品包 · ${esc(p.name)}</h1><p class="meta">导出于 ${new Date().toLocaleString('zh-CN')} · 可导入本探索台作下一批锚点</p>
+  ${claimed.map(im=>{const c=p.cards.find(x=>x.id===im.cardId);
+    const mode=c&&c.meta&&c.meta.directed?'<span style="background:#eef0ff;color:#5a4fd6;padding:2px 8px;border-radius:6px;font-size:11px">◎ 定向变体</span>':'<span style="background:#fff3e8;color:#b8702a;padding:2px 8px;border-radius:6px;font-size:11px">✦ 探索发散</span>';
+    const slot=c?({comfort:'舒适位',explore:'探索位',surprise:'惊喜位'}[c.slot]||c.slot):'';
+    return `<div class="card"><img src="${im.src}"><h3>${esc(c?c.title:'未认领')} ${mode} <span class="meta">${slot}</span></h3><pre>${esc(c?c.prose:'')}</pre><p class="meta">图片：${esc(im.name)}</p></div>`}).join('')}
+  <h2>生效偏好</h2><pre>${esc(p.prefs.filter(x=>x.on).map(x=>x.name+' '+x.strength+'%'+(x.faded?'（褪色中）':'')).join('\n')||'无')}</pre>
+  <h2>记忆</h2><pre>${esc(p.memory||'无')}</pre>
+  <h2>失败记忆（绑定模型）</h2><pre>${esc((p.memFails||[]).map(x=>`[${x.review?'待复核':'有效'}] ${x.text}（${x.model}）`).join('\n')||'无')}</pre>
+  <script id="pkgData" type="application/json">${JSON.stringify(snap).replace(/</g,'\\u003c')}<\/script></body></html>`;
+  const blob=new Blob([html],{type:'text/html'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`作品包_${p.name}_${Date.now()}.html`;a.click();
+  URL.revokeObjectURL(a.href);
+  toast('作品包已导出（含可回流的锚点数据）');
+}
+function importPackage(text){
+  const m=text.match(/<script id="pkgData" type="application\/json">([\s\S]*?)<\/script>/);
+  if(!m){toast('不是本应用导出的作品包（缺少数据）');return}
+  let d;try{d=JSON.parse(m[1])}catch(e){toast('作品包数据损坏');return}
+  if(!d.__pkg||d.__pkg.app!=='aigenlab'||!Array.isArray(d.cards)){toast('无法识别的作品包');return}
+  const overwrite=confirm('确定 = 把锚点读进当前项目；取消 = 新建一个项目存放（推荐，保留现有内容）。');
+  let p;
+  if(overwrite){p=P()}
+  else{const np=newProject((d.__pkg.name||'导入')+' · 锚点');S.projects.push(np);S.current=S.projects.length-1;p=np}
+  // 卡片：保留原文与定案态，作为下一批的锚点素材
+  const idMap={};
+  (d.cards||[]).forEach(c=>{
+    const nid=uid();idMap[c.id]=nid;
+    p.cards.push({id:nid,title:c.title,prose:c.prose,batchId:null,slot:c.slot||'comfort',meta:c.meta||null,
+      state:c.state==='final'?'final':'used',locks:[],parentId:null,imageIds:[],review:null,createdAt:Date.now()});
+  });
+  // 图片：重新认领到对应新卡 id
+  (d.images||[]).forEach(i=>{
+    p.images.push({id:uid(),src:i.src,name:i.name,cardId:idMap[i.cardId]||null,createdAt:Date.now(),origin:i.origin||'api',reflowNote:i.reflowNote||''});
+  });
+  // 偏好：合并同名则不重复添加，标为手动长期有效（来自已确认的作品包）
+  (d.prefs||[]).forEach(x=>{
+    if(!x||!x.name)return;
+    if(p.prefs.some(pr=>pr.name===x.name))return;
+    p.prefs.push({id:uid(),name:x.name,src:'作品包导入',on:true,strength:x.strength||50,baseStrength:x.strength||50,permanent:true,createdAt:Date.now(),lastHitAt:Date.now(),faded:false,expired:false});
+  });
+  if(d.memory&&d.memory.trim()&&d.memory!=='无')p.memory=(p.memory?p.memory+'\n':'')+'【作品包记忆】'+d.memory;
+  save();renderAll();renderGovernance();
+  document.getElementById('projName').value=p.name;
+  toast(`已导入 ${(d.cards||[]).length} 张锚点卡 / ${(d.images||[]).length} 张图`);
+}
+document.getElementById('pkgImportBtn').onclick=()=>document.getElementById('pkgImportFile').click();
+document.getElementById('pkgImportFile').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const fr=new FileReader();fr.onload=()=>importPackage(fr.result);fr.readAsText(f);e.target.value='';
+};
+
+// file / drop
+document.getElementById('fileInput').onchange=e=>handleFiles(e.target.files);
+const dz=document.getElementById('dropzone');
+dz.onclick=e=>{if(e.target.tagName!=='LABEL')document.getElementById('fileInput').click()};
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('drag')};
+dz.ondragleave=()=>dz.classList.remove('drag');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('drag');handleFiles(e.dataTransfer.files)};
+
+// ---------- Render ----------
+// P1-5：按流水线状态显隐空阶段——没卡不露图片入口，没图不露复盘，新用户只看到当前该用的部分
+function applyStageVisibility(){
+  const p=P();
+  const hasCards=p.cards.some(c=>c.state!=='discarded');
+  const hasImages=p.images.length>0;
+  const img=document.getElementById('imageSection'),rv=document.getElementById('reviewSection');
+  if(img)img.classList.toggle('hidden',!hasCards&&!hasImages);
+  if(rv)rv.classList.toggle('hidden',!hasImages);
+}
+function renderAll(){renderCards();renderImages();renderStats();renderReview();renderBranch();applyStageVisibility()}
+
+function renderStats(){
+  const p=P();
+  const used=p.cards.filter(c=>c.state==='used').length;
+  const imaged=p.cards.filter(c=>c.state==='imaged').length;
+  document.getElementById('statRow').innerHTML=
+    `<span class="stat">概念 ${p.cards.length}</span><span class="stat">已取用 ${used}</span><span class="stat">已出图 ${imaged}</span>`;
+  document.getElementById('batchBadge').textContent=p.cards.length+' 张';
+}
+function metaChips(m){
+  if(!m)return '';
+  const out=[];
+  // P0-2：API 模式解析失败、用本地模板补位的卡，必须醒目声明，绝不伪装成模型真实产出
+  if(m.fallback)out.push('<span class="meta-chip" style="background:rgba(217,75,85,.14);color:#c0392b;border-color:rgba(217,75,85,.4);font-weight:700">⚠ 本地兜底·非模型产出</span>');
+  if(m.directed)out.push('<span class="meta-chip anchor">◎ 定向·严格保留</span>');
+  if(m.immune)out.push('<span class="meta-chip immune">✦ 惊喜位·免疫偏好</span>');
+  else if(m.tuned)out.push('<span class="meta-chip">✧ 定向微调·不放飞</span>');
+  else if(m.swapped)out.push('<span class="meta-chip">↻ 只换一个维度</span>');
+  if(m.pref!=null)out.push(`<span class="meta-chip pref">◈ 偏好注入 ${m.pref}%</span>`);
+  if(m.anchor)out.push('<span class="meta-chip anchor">⚓ 锚点已钉入</span>');
+  if(m.div!=null)out.push(`<span class="meta-chip">发散度 ${m.div}</span>`);
+  if(m.preset)out.push(`<span class="meta-chip">▸ 入口·${esc(m.preset)}</span>`);
+  if(m.relTune)out.push(`<span class="meta-chip rtune">↗ 相对调·${esc(m.relLabel||m.relTune)}</span>`);
+  if(m.dims&&m.dims.length)out.push(`<span class="meta-chip">🎛 维度 ${m.dims.map(esc).join(' · ')}</span>`);
+  if(m.locked&&m.locked.length)out.push(`<span class="meta-chip anchor">🔒 锁 ${m.locked.join('·')}</span>`);
+  return out.join('');
+}
+function renderCards(){
+  const p=P();
+  const active=p.cards.filter(c=>c.state!=='discarded').slice().reverse();
+  const el=document.getElementById('cards');
+  if(!active.length){el.innerHTML='<div class="empty">还没有概念卡。在上方丢进半句话，点「给我一批」。</div>';return}
+  el.innerHTML=active.map(c=>`
+    <div class="concept-card ${c.slot==='surprise'?'surprise':''} ${ui.selected===c.id?'sel':''}" data-card="${c.id}" style="${ui.selected===c.id?'border-color:var(--accent)':''}">
+      ${c.parentId?'<span class="cc-arrow">↳ 变体</span>':''}
+      <div class="cc-top">
+        <span class="slot-tag slot-${c.slot}">${SLOT_LABEL[c.slot]}</span>
+        <span class="state-tag">${STATE_LABEL[c.state]}</span>
+      </div>
+      <h3 class="cc-title">${esc(c.title)}</h3>
+      <p class="cc-prose">${esc(c.prose)}</p>
+      <div class="cc-meta">${metaChips(c.meta)}</div>
+      <div class="cc-locks">${DIMS.map(d=>`<span class="lock-chip ${c.locks.includes(d)?'locked':''}" data-act="lock" data-id="${c.id}" data-dim="${d}">${d}${c.locks.includes(d)?'🔒':''}</span>`).join('')}</div>
+      <div class="cc-actions">
+        <button class="mini primary-act" data-act="copy" data-id="${c.id}">⧉ 复制提示词</button>
+        <button class="mini primary-act" data-act="gen" data-id="${c.id}">🎨 生图</button>
+        <button class="mini" data-act="select" data-id="${c.id}">${ui.selected===c.id?'✓ 正在用这张':'◎ 拿这张继续'}</button>
+        <button class="mini" data-act="more" data-id="${c.id}" style="margin-left:auto">⋯ 更多</button>
+        <div class="cc-more">
+          <button class="mini" data-act="reroll" data-id="${c.id}">↻ 锁余重随</button>
+          ${c.state!=='final'&&c.state!=='discarded'?`<button class="mini" data-act="final" data-id="${c.id}">✓ 定案</button>`:''}
+          <button class="mini danger" data-act="discard" data-id="${c.id}">废弃</button>
+          <div class="rel-tune-row" data-id="${c.id}">
+            <span class="rel-tune-label">更 X 一点 →</span>
+            ${REL_TUNES.map(t=>`<button class="mini rel-tune" data-act="rtune" data-id="${c.id}" data-key="${t.key}">${t.label}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+document.getElementById('cards').addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;
+  const{act,id,dim}=t.dataset;
+  if(act==='lock')toggleLock(id,dim);
+  else if(act==='more'){const el=t.closest('.concept-card');el.classList.toggle('more-open')}
+  else if(act==='copy')copyPrompt(id);
+  else if(act==='gen')genImage(id);
+  else if(act==='reroll')reroll(id);
+  else if(act==='rtune')relativeTune(id,t.dataset.key);
+  else if(act==='select'){ui.selected=id;renderCards();toast('已设为当前这张，可去出图或复盘')}
+  else if(act==='discard')discard(id);
+  else if(act==='final'){const c=P().cards.find(x=>x.id===id);if(c){c.state='final';save();renderAll();toast('已定案 → 可导出作品包')}}
+});
+
+function renderImages(){
+  const p=P();
+  const el=document.getElementById('tray');
+  const un=p.images.filter(i=>!i.cardId);
+  if(!p.images.length){el.innerHTML='';return}
+  el.innerHTML=p.images.map(i=>{
+    const c=p.cards.find(x=>x.id===i.cardId);
+    return `<div class="thumb ${i.cardId?'claimed':''}"><img src="${i.src}"><div class="tlabel">${esc(i.name)}</div>
+      ${i.reflowNote?`<div class="tclaim" style="opacity:1;font-size:10px">${esc(i.reflowNote)}</div>`:''}
+      ${i.cardId?`<div class="tclaim" style="opacity:1">→ ${esc(c?c.title:'')}</div>`:''}
+      <div class="tclaim">认领到选中卡</div></div>`;
+  }).join('');
+  // click to claim unclaimed to selected
+  el.querySelectorAll('.thumb').forEach((th,idx)=>{
+    const im=p.images[idx];
+    th.onclick=()=>{
+      if(im.cardId){toast('已认领到：'+esc(P().cards.find(x=>x.id===im.cardId)?.title||''));return}
+      if(!ui.selected){toast('先在概念卡上点「选中」');return}
+      claimImage(im.id,ui.selected);
+    };
+  });
+}
+function renderReview(){
+  const sec=document.getElementById('reviewSection');
+  const c=P().cards.find(x=>x.id===ui.reviewOf);
+  const content=document.getElementById('reviewContent');
+  const empty=document.getElementById('reviewEmpty');
+  if(!c||!S.features.review){
+    content.classList.add('hidden'); empty.classList.remove('hidden');
+    if(!S.features.review) empty.textContent='复盘段当前关闭。在「治理 → 开关」里打开复盘段。';
+    return;
+  }
+  empty.classList.add('hidden'); content.classList.remove('hidden');
+  if(!ui.reviewData){content.innerHTML='<div class="empty">复盘需要多模态 API，正在请求…</div>';return}
+  const d=ui.reviewData;
+  const isAdopted=(kind,txt)=>ui.adopted.some(a=>a.key===kind+':'+txt)?' on':'';
+  // 修订提示词对比区
+  const revise=ui.revisedProse?`
+    <div class="revise-box">
+      <div class="rb-title">✎ 修订版提示词 <span style="font-weight:400;color:var(--faint)">· 一次只改一处，据你采纳的点评</span></div>
+      <div class="revise-cmp">
+        <div class="rc-col"><h5>原版</h5><p>${esc(c.prose)}</p></div>
+        <div class="rc-col new"><h5>修订版</h5><p>${esc(ui.revisedProse)}</p></div>
+      </div>
+    </div>`:'<div class="note" style="margin-top:12px">点「跑偏的」或「意外好的」里的采纳按钮，系统会据此生成修订版提示词。</div>';
+  // 并排对比区（原图为基准，累积多个改图变体）
+  let compareHtml='';
+  if(ui.compare){
+    const p=P();
+    const baseIm=p.images.find(x=>x.cardId===ui.compare.baseId);
+    const cells=[];
+    if(baseIm)cells.push(`<div class="cmp"><span class="cmp-tag">原 · ${esc(ui.compare.baseTitle)}</span><img src="${baseIm.src}" alt="原图"></div>`);
+    (ui.compare.variants||[]).forEach(v=>{
+      const vi=p.images.find(x=>x.cardId===v.id);
+      if(vi)cells.push(`<div class="cmp new"><span class="cmp-tag">${esc(v.label)}</span><img src="${vi.src}" alt="${esc(v.label)}"></div>`);
+    });
+    if(cells.length>1)compareHtml=`
+      <div class="rb-title" style="margin-top:16px">⚖ 改图并排比 <span style="font-weight:400;color:var(--faint)">· 每张新图都是分支子节点，原图未被覆盖</span></div>
+      <div class="compare-row${cells.length>2?' multi':''}">${cells.join('')}</div>`;
+  }
+  const depth=chainDepth(c);
+  const brake=depth>=S.maxRounds;
+  const method=ui.editMethod||'reout';
+  const methodHint={
+    reout:'抛开原图，用修订提示词从头重出一张——改动彻底，适合大方向不对。',
+    img2img:'以原图为底图，让模型在保留构图的前提下改写——适合整体氛围/风格微调。',
+    inpaint:'在原图上涂抹要改的区域，只重绘那一块——适合改手、改物件、改局部光色。'
+  }[method];
+  // 局部重绘：遮罩笔刷画布
+  let maskHtml='';
+  if(method==='inpaint'){
+    const bsrc=baseImageSrc(c);
+    maskHtml=`<div class="mask-stage" id="maskStage">
+      ${bsrc?`<canvas id="maskCanvas" width="1024" height="1024"></canvas>`:'<div class="note" style="padding:16px">这张卡还没有底图，请先「🎨 生图」出一张，再做局部重绘。</div>'}
+    </div>
+    ${bsrc?`<div class="mask-tools">
+      <span>笔刷</span><input type="range" id="maskBrush" min="30" max="220" value="110">
+      <button class="mini" id="maskUndo">撤销一笔</button>
+      <button class="mini" id="maskClear">清空</button>
+      <span style="color:var(--accent2)">白色区域 = 要改的地方</span>
+    </div>`:''}`;
+  }
+  content.innerHTML=`
+    <div style="margin-bottom:14px;font-size:12px;color:var(--muted)">针对：<b style="color:var(--text)">${esc(c.title)}</b> · 已改图 ${depth}/${S.maxRounds} 轮</div>
+    <div class="review-grid">
+      <div class="rev-col good"><h4>✓ 对上的</h4><ul>${d.good.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="rev-col bad"><h4>✕ 跑偏的</h4><ul>${d.bad.map((x,i)=>`<li>${esc(x)} <button class="adopt${isAdopted('bad',x)}" data-adopt="bad" data-i="${i}" style="padding:2px 6px">采纳</button> <button class="adopt" data-logfail="${i}" style="padding:2px 6px" title="记为失败记忆，绑定当前模型">记失败</button></li>`).join('')}</ul></div>
+      <div class="rev-col gem"><h4>✦ 意外好的</h4><ul>${d.gem.map((x,i)=>`<li>${esc(x)} <button class="adopt${isAdopted('gem',x)}" data-adopt="gem" data-i="${i}" style="padding:2px 6px">锁定进下一轮</button></li>`).join('')}</ul></div>
+    </div>
+    ${revise}
+    <div class="rb-title" style="margin-top:16px">🛠 改图方式 <span style="font-weight:400;color:var(--faint)">· 一次只改一处，可多种方式各出一张并排比</span></div>
+    <div class="edit-methods">
+      <button data-method="reout" class="${method==='reout'?'active':''}">🎨 文生图重出</button>
+      <button data-method="img2img" class="${method==='img2img'?'active':''}">🖼 图生图</button>
+      <button data-method="inpaint" class="${method==='inpaint'?'active':''}">✏️ 局部重绘</button>
+    </div>
+    <div class="note" style="margin-top:8px">${methodHint}</div>
+    ${maskHtml}
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="mini" id="revCopy">⧉ 复制修订版提示词</button>
+      <button class="primary" data-edit="${method}" ${brake?'disabled title="已到循环刹车上限"':''} style="padding:8px 16px">${method==='reout'?'🎨 重出一张':method==='img2img'?'🖼 图生图一张':'✏️ 局部重绘一张'}</button>
+    </div>
+    ${brake?'<div class="note" style="color:var(--accent2)">已到循环刹车上限（'+S.maxRounds+' 轮）。在「治理 → 开关」可调高。</div>':''}
+    ${compareHtml}`;
+  content.querySelectorAll('[data-adopt]').forEach(b=>b.onclick=()=>adoptReview(b.dataset.adopt,+b.dataset.i||0));
+  content.querySelectorAll('[data-logfail]').forEach(b=>b.onclick=()=>logBadAsMemFail(+b.dataset.logfail));
+  content.querySelectorAll('[data-method]').forEach(b=>b.onclick=()=>{ui.editMethod=b.dataset.method;ui.maskStrokes=[];renderReview()});
+  content.querySelector('[data-edit]').onclick=()=>editVariant(method);
+  document.getElementById('revCopy').onclick=revisedPrompt;
+  if(method==='inpaint'&&document.getElementById('maskCanvas'))setupMaskBrush();
+}
+// 局部重绘遮罩笔刷：在底图上叠加半透明白色笔迹，轨迹存入 ui.maskStrokes（1024 坐标系）
+function setupMaskBrush(){
+  const cv=document.getElementById('maskCanvas');if(!cv)return;
+  const src=baseImageSrc(P().cards.find(x=>x.id===ui.reviewOf));
+  const x=cv.getContext('2d');
+  const paint=(showMask)=>{
+    x.clearRect(0,0,1024,1024);
+    if(showMask&&src){const im=new Image();im.onload=()=>x.drawImage(im,0,0,1024,1024);im.src=src}
+    else{x.fillStyle='rgba(20,18,30,.92)';x.fillRect(0,0,1024,1024)}
+    // 画已有笔迹（半透明白）
+    x.fillStyle='rgba(255,255,255,.55)';x.strokeStyle='rgba(255,255,255,.55)';x.lineCap='round';x.lineJoin='round';
+    (ui.maskStrokes||[]).forEach(s=>{
+      x.lineWidth=s.w;
+      if(s.pts.length>1){x.beginPath();x.moveTo(s.pts[0].x,s.pts[0].y);for(let i=1;i<s.pts.length;i++)x.lineTo(s.pts[i].x,s.pts[i].y);x.stroke()}
+      else{x.beginPath();x.arc(s.pts[0].x,s.pts[0].y,s.w/2,0,7);x.fill()}
+    });
+  };
+  paint(true);
+  let drawing=false,cur=null;
+  const pos=(e)=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*1024,y:(e.clientY-r.top)/r.height*1024}};
+  cv.addEventListener('pointerdown',e=>{
+    drawing=true;cv.setPointerCapture(e.pointerId);
+    cur={w:+(document.getElementById('maskBrush')?.value||110),pts:[pos(e)]};
+    ui.maskStrokes.push(cur);paint(true);e.preventDefault();
+  });
+  cv.addEventListener('pointermove',e=>{if(drawing&&cur){cur.pts.push(pos(e));paint(true);e.preventDefault()}});
+  cv.addEventListener('pointerup',()=>{drawing=false;cur=null});
+  cv.addEventListener('pointercancel',()=>{drawing=false;cur=null});
+  document.getElementById('maskUndo')?.addEventListener('click',()=>{ui.maskStrokes.pop();paint(true)});
+  document.getElementById('maskClear')?.addEventListener('click',()=>{ui.maskStrokes=[];paint(true)});
+}
+function renderBranch(){
+  // 折叠区：在分支按钮点击时用 alert-like drawer? 用简单控制台面板
+}
+document.getElementById('branchBtn').onclick=()=>{
+  const p=P();
+  const roots=p.cards.filter(c=>!c.parentId&&c.state!=='discarded');
+  let out='<div style="font-size:12px;color:var(--muted);margin-bottom:12px">每张卡记录从哪张变来，可回溯、并排比。</div>';
+  roots.forEach(r=>{
+    out+=`<div class="branch-node"><span class="dot"></span><span class="bn-title">${esc(r.title)}</span><span class="bn-state">${SLOT_LABEL[r.slot]}</span></div>`;
+    p.cards.filter(c=>c.parentId===r.id).forEach(c=>{
+      out+=`<div class="branch-node child"><span class="dot"></span><span class="bn-title">${esc(c.title)}</span><span class="bn-state">${STATE_LABEL[c.state]}</span></div>`;
+    });
+  });
+  const m=document.getElementById('setModal');
+  // 复用一个简单 modal：直接 toast 内容不够，动态造一个
+  let bm=document.getElementById('branchModal');
+  if(!bm){bm=document.createElement('div');bm.className='modal-back';bm.id='branchModal';bm.innerHTML=`<div class="modal"><h3>分支树</h3><p class="mdsub">概念卡的派生关系</p><div id="branchBody"></div><div class="modal-foot"><button class="mini" id="branchClose">关闭</button></div></div>`;document.body.appendChild(bm);document.getElementById('branchClose').onclick=()=>bm.classList.remove('open')}
+  document.getElementById('branchBody').innerHTML=out;
+  bm.classList.add('open');
+};
+
+// ---------- 成功指标看板 ----------
+function metricStats(){
+  const m=S.metrics,gen=SLOT_KEYS.reduce((s,k)=>s+(m.gen[k]||0),0),used=SLOT_KEYS.reduce((s,k)=>s+(m.used[k]||0),0);
+  const useRate=gen?Math.round(used/gen*100):0;
+  const surpriseGen=m.gen.surprise||0,surpriseUsed=m.used.surprise||0;
+  // 惊喜位被选率：被取用的卡里惊喜位占比；对比它在生成里的占比，看是否真的"更常被选"
+  const surpriseShareUsed=used?Math.round(surpriseUsed/used*100):0;
+  const surpriseShareGen=gen?Math.round(surpriseGen/gen*100):0;
+  const lift=gen&&used&&surpriseShareGen?((surpriseShareUsed/surpriseShareGen-1)*100):null;
+  const medSec=median(m.firstUseMs);
+  return {gen,used,useRate,surpriseGen,surpriseUsed,surpriseShareUsed,surpriseShareGen,lift,medSec,sessions:m.sessions||0,firstUseN:m.firstUseMs.length};
+}
+function renderMetrics(){
+  const s=metricStats();
+  const liftTxt=s.lift===null?'—':`${s.lift>=0?'+':''}${Math.round(s.lift)}%`;
+  const low=sampleN=>sampleN<10?'<small>样本少，仅供参考</small>':'';
+  const out=`
+    <div class="metric-row"><span class="mk">累计会话</span><span class="mv">${s.sessions} <small>次打开</small></span></div>
+    <div class="metric-row"><span class="mk">生成概念卡</span><span class="mv">${s.gen} <small>张</small></span></div>
+    <div class="metric-row">
+      <span class="mk">取用率 <small>被复制 / 已生成</small></span>
+      <span class="mv">${s.useRate}% <small>${s.used}/${s.gen}</small></span>
+      <div class="mbar" style="width:100%"><i style="width:${s.useRate}%"></i></div>
+    </div>
+    <div class="metric-row">
+      <span class="mk">惊喜位被选占比 ${low(s.used)}</span>
+      <span class="mv">${s.surpriseShareUsed}% <small>生成占比 ${s.surpriseShareGen}% · 偏差 ${liftTxt}</small></span>
+      <div class="mbar" style="width:100%"><i style="width:${s.surpriseShareUsed}%;background:var(--warm)"></i></div>
+    </div>
+    <div class="metric-row"><span class="mk">打开到首次取用 · 中位 ${low(s.firstUseN)}</span><span class="mv">${s.medSec===null?'—':s.medSec+' <small>秒</small>'}</span></div>
+    <p class="mdsub" style="margin:16px 0 0;font-size:11px;line-height:1.7">
+      这些数字来自你本机真实点击，只存在浏览器里，不上传。<br>
+      <b>取用率</b>=复制过的卡 / 生成的卡；<b>惊喜位被选占比</b>越高、且高于生成占比，说明惊喜位越被偏爱；<b>偏差</b>为正表示惊喜位被选得比它出现得更频繁。<br>
+      样本太少时数字波动大，攒够 10 次以上再看。这是产品定义里"取用率 / 惊喜位被选率 / 打开到取用的中位时间"三项成功指标的自测版。
+    </p>`;
+  let mm=document.getElementById('metricsModal');
+  if(!mm){
+    mm=document.createElement('div');mm.className='modal-back';mm.id='metricsModal';
+    mm.innerHTML=`<div class="modal"><h3>📊 成功指标看板</h3><p class="mdsub">真实使用自动沉淀 · 本地 · 可清空</p><div id="metricsBody"></div>
+      <div class="modal-foot"><button class="mini" id="metricsExport">⧉ 导出 JSON</button><button class="mini danger" id="metricsClear">清空数据</button><button class="mini" id="metricsClose">关闭</button></div></div>`;
+    document.body.appendChild(mm);
+    document.getElementById('metricsClose').onclick=()=>mm.classList.remove('open');
+    document.getElementById('metricsExport').onclick=()=>{
+      const blob=new Blob([JSON.stringify(S.metrics,null,2)],{type:'application/json'});
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='成功指标.json';a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000); toast('已导出指标 JSON');
+    };
+    document.getElementById('metricsClear').onclick=()=>{
+      if(!confirm('清空本机所有指标数据？不可恢复。'))return;
+      S.metrics={gen:{comfort:0,explore:0,surprise:0},used:{comfort:0,explore:0,surprise:0},firstUseMs:[],sessions:0};
+      firstUseDone=false;save();renderMetrics();toast('指标已清空');
+    };
+  }
+  document.getElementById('metricsBody').innerHTML=out;
+  mm.classList.add('open');
+}
+document.getElementById('metricsBtn').onclick=renderMetrics;
+
+// ---------- P2: 快速开始引导 + 高级选项折叠 ----------
+const QS_KEY='aigenlab_quickstart_seen';
+(function(){
+  const qs=document.getElementById('quickstart');
+  try{if(localStorage.getItem(QS_KEY)==='1')qs.classList.add('hidden')}catch(e){}
+  document.getElementById('qsClose').onclick=()=>{qs.classList.add('hidden');try{localStorage.setItem(QS_KEY,'1')}catch(e){}};
+  const adv=document.getElementById('advancedBox'),tog=document.getElementById('advToggle');
+  let open=false;
+  tog.onclick=()=>{open=!open;adv.classList.toggle('hidden',!open);tog.textContent=(open?'−':'＋')+' 高级选项（套餐 · 维度 · 发散度 · 锚点）'};
+})();
+
+// ---------- Init ----------
+initMetrics();
+decayPrefs(); // v2.4：启动时结算偏好褪色与过期
+recheckMemFails(); // v2.4：模型变更后把旧失败记忆标灰待复核
+applyPresetUI();
+syncDimUI();
+document.getElementById('divergence').value=S.divergence;
+document.getElementById('divLabel').textContent=`稳 ↔ 野 · ${divText(S.divergence)}`;
+if(!S.projects.length)S.projects.push(newProject('我的探索')),save();
+document.getElementById('projName').value=P().name;
+applyTheme();
+applyEntryMode();
+document.getElementById('reflowPanel').classList.toggle('hidden',!S.features.reflow);
+renderAll();renderGovernance();
+</script>
+</body>
+</html>
