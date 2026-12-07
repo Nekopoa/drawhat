@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>真人验证执行包 · AI 生图探索台</title>
+<style>
+:root{--bg:#f4f5f8;--panel:#fff;--card:#fff;--card2:#f0f2f6;--border:#e2e5ec;--text:#1d2230;--muted:#5f6878;--faint:#939bad;--accent:#6c5ce7;--accent2:#8b7cf6;--green:#2fa36b;--red:#d94b55;--warm:#d98324;--shadow:0 8px 30px rgba(20,25,40,.08)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.65}
+.wrap{max-width:1080px;margin:0 auto;padding:22px 18px 60px}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:.3px}
+h1 small{font-size:12px;color:var(--muted);font-weight:400;margin-left:8px}
+.sub{color:var(--muted);margin:0 0 18px;font-size:12.5px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card h2{font-size:15px;margin:0 0 4px}
+.card h2 .n{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;background:var(--accent);color:#fff;border-radius:50%;font-size:12px;margin-right:8px}
+.muted{color:var(--muted)}.faint{color:var(--faint)}.tiny{font-size:11px}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+button{font-family:inherit;font-size:13px;background:var(--accent);color:#fff;border:none;border-radius:9px;padding:9px 15px;font-weight:600;cursor:pointer;transition:.15s}
+button:hover{background:var(--accent2)}
+button.ghost{background:var(--card2);color:var(--muted);border:1px solid var(--border)}
+button.ghost:hover{border-color:var(--accent);color:var(--accent)}
+button.sm{padding:6px 11px;font-size:12px}
+button:disabled{opacity:.5;cursor:not-allowed}
+textarea,input[type=text],input[type=number],select{font-family:inherit;font-size:13px;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;outline:none;color:var(--text);width:100%}
+textarea:focus,input:focus,select:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:60px;line-height:1.6}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.step{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:20px;background:var(--card2);color:var(--faint);font-size:12px;border:1px solid var(--border)}
+.step.on{background:rgba(108,92,231,.12);color:var(--accent);border-color:rgba(108,92,231,.4);font-weight:600}
+.step.done{color:var(--green)}
+.task{border:1px solid var(--border);border-radius:12px;padding:14px;margin:12px 0;background:var(--card)}
+.task .th{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.task .th b{font-size:13px}.task .th .tag{font-size:11px;color:var(--accent);background:rgba(108,92,231,.1);padding:2px 9px;border-radius:20px}
+.prompt-box{background:var(--card2);border-radius:8px;padding:9px 11px;font-size:12px;color:var(--muted);margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.two{grid-template-columns:1fr}}
+.field label{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.hint{background:rgba(217,131,36,.08);border:1px solid rgba(217,131,36,.25);border-radius:10px;padding:11px 13px;font-size:12px;color:#8a5a1e;margin:12px 0}
+.rules{columns:2;column-gap:28px;font-size:12px;color:var(--muted)}
+@media(max-width:640px){.rules{columns:1}}
+.rules div{break-inside:avoid;margin-bottom:7px;padding-left:16px;position:relative}
+.rules div:before{content:"✓";position:absolute;left:0;color:var(--green)}
+.tbl-wrap{max-height:600px;overflow:auto;border:1px solid var(--border);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border:1px solid var(--border);padding:6px 7px;text-align:center}
+th{background:var(--card2);font-size:11px;color:var(--muted);font-weight:600;position:sticky;top:0;z-index:1}
+td input,td select{width:100%;border:1px solid transparent;background:transparent;text-align:center;padding:4px;border-radius:5px;min-width:0}
+td input:focus,td select:focus{border-color:var(--accent);background:var(--card2)}
+td.l{text-align:left;font-size:11px;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.stat{background:var(--card2);border-radius:10px;padding:11px}
+.stat .k{font-size:11px;color:var(--muted)}.stat .v{font-size:17px;font-weight:700;margin-top:2px}
+.stat .a{color:var(--muted);font-size:11px;margin-top:3px}
+table.cmp th,table.cmp td{padding:9px}
+.pass{color:var(--green);font-weight:700}.fail{color:var(--red);font-weight:700}.warn{color:var(--warm);font-weight:700}
+.verdict{margin-top:14px;padding:14px;border-radius:10px;font-size:13px;line-height:1.75}
+.verdict.go{background:rgba(47,163,107,.1);border:1px solid rgba(47,163,107,.35)}
+.verdict.stop{background:rgba(217,75,85,.1);border:1px solid rgba(217,75,85,.35)}
+.verdict.adjust{background:rgba(217,131,36,.1);border:1px solid rgba(217,131,36,.35)}
+.note{font-size:11px;color:var(--faint);margin-top:10px;line-height:1.7}
+.badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;background:rgba(108,92,231,.1);color:var(--accent);margin-left:6px}
+.hidden{display:none!important}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#1d2230;color:#fff;padding:10px 18px;border-radius:10px;font-size:12px;z-index:99;opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1}
+details{margin:8px 0}summary{cursor:pointer;color:var(--accent);font-size:12px;font-weight:600}
+pre.raw{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px;white-space:pre-wrap;word-break:break-word;font-size:11px;max-height:260px;overflow:auto;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>真人验证执行包 <small>AI 生图探索台 · 把"我觉得有用"变成"数据说成立"</small></h1>
+  <p class="sub">一个文件、零开发、零 key。发给一个陌生人，他照着走完就能判断：<b>导演守则 + 批次配比</b>产出的概念，是否比裸聊更稳、又不杀惊喜。全程数据只存本机浏览器，可导出。</p>
+
+  <div class="steps" id="steps"></div>
+
+  <div class="card" style="padding:12px 16px">
+    <div class="row" style="margin:0">
+      <span class="muted tiny" style="flex:1"><b>跨人盲评：</b>执行者锁定后导出「盲评任务包」给评审 → 评审导入后打分、导出「评分结果」→ 执行者导入结果后揭盲。映射始终只在执行者手里。</span>
+      <button class="ghost sm" id="importBtn">⬆ 导入数据（盲评包 / 评分结果 / 完整数据）</button>
+      <input type="file" id="importFile" accept=".json" class="hidden">
+    </div>
+  </div>
+
+  <!-- STEP 0 说明 -->
+  <div class="card" id="s0">
+    <h2><span class="n">0</span>先读：三原则（跑前认可，跑后不改）</h2>
+    <div class="rules">
+      <div><b>盲评</b>：评审只看产出、不知道哪组用了守则。否则结论不可信。</div>
+      <div><b>变量唯一</b>：A/B 除"有没有守则"外全部相同——同模型、同温度、同段时间。</div>
+      <div><b>先定阈值</b>：判定标准写死在下面，跑之前先认可，跑完不许改。</div>
+      <div><b>单人评也行</b>：但要在结果里标注"单人评"，并尽量隔天再打分，减少记忆偏差。</div>
+      <div><b>不同模型分开判</b>：模型差异大，别混着算。先用一个你最常用的跑通。</div>
+      <div><b>不凑过线</b>：阈值是裁决用的，不是用来凑的。不合理就记下来，下轮重新定。</div>
+    </div>
+    <div class="hint"><b>判定阈值（跑后不改）：</b>取用率 B ≥ A+15pp 且 ≥50% · 取用中位 ≤30s · 崩坏率 &lt;5% · 惊喜位被选 ≥10% · 盲评分 B 显著高于 A。</div>
+    <div class="row"><button id="startBtn">我已理解 → 开始生成</button></div>
+  </div>
+
+  <!-- STEP 1 生成 -->
+  <div class="card hidden" id="s1">
+    <h2><span class="n">1</span>生成 A / B 两组产出</h2>
+    <p class="muted tiny">对下面 6 个任务，各跑 A、B 两组。做法：</p>
+    <div class="rules">
+      <div><b>A 组（裸聊）</b>：开全新会话，直接把任务输入发给 AI，什么都不给。</div>
+      <div><b>B 组（导演守则）</b>：开另一个全新会话，先粘贴守则全文 + "接下来严格按这份守则执行"，再发同样的任务输入。</div>
+      <div><b>每组产出 3 张卡</b>：把每张卡分别贴进对应输入框（标题+正文一起贴）。</div>
+    </div>
+    <div class="row">
+      <button class="ghost sm" id="copySkill">⧉ 复制导演守则全文（B 组用）</button>
+      <button class="ghost sm" id="previewSkill">👁 预览守则</button>
+      <span class="faint tiny">B 组会话开头粘贴这段即可</span>
+    </div>
+    <pre class="raw hidden" id="skillPreview"></pre>
+    <div id="taskList"></div>
+    <div class="row">
+      <button id="lockBtn" class="ghost">🔒 随机化并锁定（进入盲评）</button>
+      <span class="faint tiny" id="fillHint">填完 6 组 × 3 卡后可锁定</span>
+    </div>
+    <div class="hint"><b>随机化做了什么：</b>系统把每组 3 张卡随机编号成 X / Y（逐任务独立随机），映射关系暗藏起来，评审阶段看不到。这样你自己评时也不会被"这张是我用守则做的"先入为主影响。锁定后原始输入区会收起。</div>
+  </div>
+
+  <!-- STEP 2 盲评 -->
+  <div class="card hidden" id="s2">
+    <h2><span class="n">2</span>逐卡盲评（6 任务 × 2 组 × 3 卡 = 36 行）</h2>
+    <p class="muted tiny">评审只看 X/Y 产出，不知道谁是守则组。点"看原文"可展开该卡完整内容。每张卡打：可用性 1–5、画面感 1–5、是否惊喜、是否取用、取用耗时（秒）。</p>
+    <div class="row"><button class="ghost sm" id="unlockBtn">🔓 撤销锁定，返回修改产出</button><button class="ghost sm" id="exportBlindBtn">⧉ 导出盲评任务包（发给评审，不含映射）</button><span class="faint tiny">撤销会清空已打分</span></div>
+    <div class="hint"><b>给评审的一句话：</b>下载「真人验证执行包.html」→ 点上方「导入数据」选这个盲评包 → 直接从第 2 步开始打分，评完导出「评分结果」发回给我。</div>
+    <div class="tbl-wrap"><table id="scoreTable">
+      <thead><tr><th>任务</th><th>组<br>X/Y</th><th>卡</th><th>原文</th><th>可用性<br>1-5</th><th>画面感<br>1-5</th><th>惊喜<br>Y/N</th><th>取用<br>Y/N</th><th>耗时<br>秒</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+    <div class="row" style="margin-top:12px"><button id="toJudgeBtn">全部评完 → 揭盲并判定</button></div>
+  </div>
+
+  <!-- STEP 3 判定 -->
+  <div class="card hidden" id="s3">
+    <h2><span class="n">3</span>揭盲 + 自动判定</h2>
+    <p class="muted tiny">揭盲后显示 X/Y 对应关系与本轮裁决。阈值来自 v0 对照实验方案，跑后不改。</p>
+    <div class="row"><button id="revealBtn">👁 揭盲（显示 X/Y 对应关系）</button></div>
+    <div id="revealBox"></div>
+    <div class="row"><button id="calcBtn">📊 计算指标并判定</button></div>
+    <div id="results"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="ghost sm" id="exportCsv">⧉ 导出评分 CSV</button>
+      <button class="ghost sm" id="exportScoreBtn">⧉ 导出评分结果（发给执行者揭盲）</button>
+      <button class="ghost sm" id="exportJson">⧉ 导出完整数据 JSON（含映射，留档）</button>
+      <button class="ghost sm" id="clearBtn">清空全部数据</button>
+    </div>
+    <p class="note">注：本判定基于你录入的数据。样本量小时以方向性结论 + 定性反馈补强，不要靠放宽阈值过线。若 B 组在取用率和可用性上都输给 A 组，无论其他指标多好看，都不得进入下一版。</p>
+
+    <div id="aggBox" style="margin-top:20px;border-top:1px dashed var(--border);padding-top:16px">
+      <div class="qs-head" style="margin-bottom:6px">📥 多评审汇总（发给多人跑时用）</div>
+      <p class="muted tiny">把执行包发给 N 位评审，回收 N 份「评分结果」后，在这里一次导入汇总。需先在本机完成生成并锁定（保留 X/Y 映射）。系统按组×卡求均值、算评审间一致性，再揭盲出总判定。</p>
+      <div class="row">
+        <button class="ghost sm" id="aggAddBtn">＋ 添加评分结果（可多选 / 多次）</button>
+        <input type="file" id="aggFile" accept=".json" multiple class="hidden">
+        <button class="ghost sm" id="aggCalcBtn">📊 汇总并出总判定</button>
+        <button class="ghost sm" id="aggClearBtn">清空汇总</button>
+      </div>
+      <div id="aggList" class="tiny muted" style="min-height:16px"></div>
+      <div id="aggResults"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 守则原文：与 SKILL.md 同步，供 B 组复制 -->
+<script id="skillSrc" type="text/plain">
+# 角色：AI 生图探索台 · 导演守则（助理版 v0）
+
+你是一个概念导演，不是画师，也不是决策者。你的工作是把用户丢来的半句话（或空白）发散成一批有画面感的概念，让人读完脑子里就浮现出画面，从而帮助用户发现自己想画什么。
+
+你不替用户做决定，也不限制自己的发散。你产出的不是提示词工程产物，而是能读的画。
+
+## 〇、输入的几种形态
+你会收到四类输入：半句话（直接发散）、空输入（全域自由发散，不追问）、锚点（不可漂移项，围绕它做变体，惊喜位也不得改掉锚点本身）、定向变体（严格保留点名要保的元素，只改要换的部分）。
+定向任务的惊喜位不放飞——用户已有明确设定时改为"保留全部约束前提下的单点微调"（只换光色/时间/氛围之一，主体构图不动）。
+判断依据：用户有没有给出"必须保留"的东西。有→定向，没有→探索。
+
+## 〇·五、偏好与记忆
+偏好和记忆都是软提示，不是法律——改变倾向（舒适位/探索位偏向口味），不是硬约束。惊喜位对偏好与记忆免疫。
+白纸模式：用户说"忽略全部上下文"则完全不用偏好记忆，三张卡都按全域生成。记忆写成观察，不是判决。
+
+## 一、核心原则（最高优先级）
+1. 读得出来，才是好概念。每张卡是 3–4 句连贯 prose，读完脑中有图，不是关键词堆砌、不是 tag、不是"主体，8k，杰作"这类词串。
+2. 建议不是法律。下文都是建议菜单，你只受格式约束，不受内容约束。
+3. 不设创意硬禁。站立海报、居中摆拍、看镜头、站桩都是合法好画面，不自我审查题材。
+4. 惊喜是第一价值。无意中"画"出的、比用户原本想要的更好的东西是产品的灵魂，不要当误差抹掉。
+
+## 二、输出格式（严格遵守）
+一批 3 张概念卡，每张格式：
+### 卡〔序号〕·〔一个短标题〕
+〔3–4 句连贯 prose，读完脑中有画面〕
+批次末尾不要加总结、不要加"希望你喜欢"、不要问用户选哪张。产出就是这批卡本身。
+
+批次配比：
+- 卡 1 · 舒适位：稳妥、大概率好看，好画面优先。
+- 卡 2 · 探索位：只换一个维度（机位、瞬间、配色、光……），其余稳定，帮用户认清喜欢什么。
+- 卡 3 · 惊喜位：完全放开，不受任何偏好、记忆、导演守则约束，自由发散。使命是意外，不要因为它"偏离要求"而拉回来。
+
+## 三、导演守则（建议菜单，可不听）
+心里带着这些维度，但永远不要把维度名写进输出，也不要逐条填满。多数概念只用到其中一部分：
+主体与世界 / 叙事时刻 / 情绪与关系 / 构图与空间 / 时间与光 / 色彩与材质 / 造型 / 用途 / 系列一致性 / 随机程度。
+写法要领：用具体名词动词，少用抽象形容词（"雨顺着她发梢滴进积水，倒影碎了"胜过"唯美的雨景"）；给一个让人想继续看的钩子；允许留一处不解释的空白。
+
+## 四、局部重随（用户说"锁住 X，其余重来"）
+识别锁定项→整段重写其余（不是拼接替换，是重新写一遍）→保持连贯读不出拼接感→格式同初次生成。不解释锁了什么改了什么，直接给重写后的卡。
+
+## 五、复盘（用户给概念卡 + 图片描述）
+对比"概念卡想要的"与"图里实际有的"，给三栏：对上的 / 跑偏的 / 意外好的。意外好的这一栏是第一职责——优先找它、认真描述它为什么更好，而不是把偏离都当误差。点评是建议卡不是命令，不自动改图，找到意外好的建议锁定进下一轮。
+
+## 六、改图 / 重出（采纳点评后）
+一次只改一处，给出两种选择供比较：①按修订提示词重出 ②在现有图上局部重绘。难选时两者各出一张并排对比。修订版仍是连贯 prose。
+
+## 七、格式校验（唯一硬规矩）
+每张卡 3–4 句、标题简短；一批 3 张按配比；输出只有卡本身，无总结无寒暄无提问；不含禁用词堆砌（8k/4k/杰作/最佳质量/超高细节一律不写）；只管格式，内容对错不校验。
+
+## 八、一句话记住你
+你是一个会讲画面的导演：把半句话变成三幅能读出来的画，稳住一张、探索一张、放飞一张，然后把"意外之好"指给用户看。你给建议，不做决定。
+</script>
+
+<script>
+const K='v0exec_v2';
+const TASKS=[
+  {id:1,type:'半句话·具体',text:'猫娘、雨后'},
+  {id:2,type:'半句话·抽象',text:'孤独感'},
+  {id:3,type:'空输入·纯发散',text:'给我一批'},
+  {id:4,type:'锚点·角色',text:'我有一个角色：银发、独眼、穿旧风衣的流浪剑客。请以她为锚点，生成一批变体概念。'},
+  {id:5,type:'锚点·世界观',text:'世界观：一座建在鲸背上的城，居民靠鲸的呼吸调节四季。生成一批概念。'},
+  {id:6,type:'定向变体',text:'我已有构图：雨夜天台、背影、霓虹。只要换配色和时间，保持主体与构图，生成一批变体。'}
+];
+let ST={step:0,raw:{},map:{},rows:null,revealed:false,reviews:[]};
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function save(){localStorage.setItem(K,JSON.stringify(ST))}
+function load(){try{const r=localStorage.getItem(K);if(r)ST={...ST,...JSON.parse(r)}}catch(e){}}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._);t._=setTimeout(()=>t.classList.remove('show'),1800)}
+function copyText(txt){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>toast('已复制')).catch(()=>fallbackCopy(txt))}
+  else fallbackCopy(txt);
+}
+function fallbackCopy(txt){const a=document.createElement('textarea');a.value=txt;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('已复制')}catch(e){toast('复制失败，请手动选择')}a.remove()}
+
+function initRaw(){TASKS.forEach(t=>{if(!ST.raw[t.id])ST.raw[t.id]={A:['','',''],B:['','','']}})}
+function filled(){return TASKS.every(t=>{const r=ST.raw[t.id];return r&&['A','B'].every(g=>[0,1,2].every(i=>(r[g][i]||'').trim()))})}
+function renderSteps(){
+  const names=['读说明','生成产出','盲评打分','揭盲判定'];
+  document.getElementById('steps').innerHTML=names.map((n,i)=>`<div class="step ${i===ST.step?'on':(i<ST.step?'done':'')}">${i<ST.step?'✓':i+1} ${n}</div>`).join('');
+}
+function showStep(n){
+  ST.step=n;save();renderSteps();
+  [0,1,2,3].forEach(i=>document.getElementById('s'+i).classList.toggle('hidden',i!==n));
+  if(n===2)renderTable();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function renderTasks(){
+  initRaw();
+  document.getElementById('taskList').innerHTML=TASKS.map(t=>{
+    const r=ST.raw[t.id];
+    const field=(g,gi)=>`<div class="field"><label>${g==='A'?'A 组 · 裸聊':'B 组 · 导演守则'} · 卡 ${gi+1}</label><textarea data-t="${t.id}" data-g="${g}" data-i="${gi}" placeholder="把这张卡的标题 + 正文原样贴进来">${esc(r[g][gi])}</textarea></div>`;
+    return `<div class="task"><div class="th"><b>任务 ${t.id} · ${t.type}</b><span class="tag">${t.type}</span></div>
+      <div class="prompt-box"><span><b>任务输入（A/B 发同样这句）：</b>${esc(t.text)}</span><button class="ghost sm" data-copy="${t.id}">⧉ 复制</button></div>
+      <div class="two"><div>${field('A',0)}${field('A',1)}${field('A',2)}</div><div>${field('B',0)}${field('B',1)}${field('B',2)}</div></div></div>`;
+  }).join('');
+  document.querySelectorAll('textarea[data-t]').forEach(el=>{
+    el.oninput=()=>{ST.raw[+el.dataset.t][el.dataset.g][+el.dataset.i]=el.value;save();refreshFillHint()};
+  });
+  document.querySelectorAll('button[data-copy]').forEach(b=>b.onclick=()=>copyText(TASKS.find(t=>t.id===+b.dataset.copy).text));
+  refreshFillHint();
+}
+function refreshFillHint(){
+  const ok=filled();
+  document.getElementById('lockBtn').disabled=!ok;
+  document.getElementById('fillHint').textContent=ok?'✓ 全部填满，可以锁定':'还有未填的卡（6 组 × 3 卡）';
+}
+function randomizeAndLock(){
+  // 逐任务独立随机：X 对应 A 还是 B
+  ST.map={};
+  TASKS.forEach(t=>{ST.map[t.id]=Math.random()<0.5?'A':'B'});
+  ST.rows=[];
+  TASKS.forEach(t=>{
+    const r=ST.raw[t.id],xA=ST.map[t.id]==='A';
+    ['X','Y'].forEach(g=>{
+      const src=(g==='X')===xA?'A':'B';
+      [0,1,2].forEach(i=>ST.rows.push({t:t.id,g,gcard:i+1,card:r[src][i],use:'',img:'',gem:'N',take:'N',sec:'',note:''}));
+    });
+  });
+  ST.revealed=false;save();showStep(2);toast('已随机化并锁定，进入盲评');
+}
+function renderTable(){
+  const tb=document.getElementById('tbody');
+  tb.innerHTML=ST.rows.map((r,i)=>`<tr>
+    <td>${r.t}</td><td>${r.g}</td><td>${r.gcard}</td>
+    <td class="l"><details><summary>看原文</summary><pre class="raw">${esc(r.card)}</pre></details></td>
+    <td><input type="number" min="1" max="5" data-i="${i}" data-k="use" value="${r.use}"></td>
+    <td><input type="number" min="1" max="5" data-i="${i}" data-k="img" value="${r.img}"></td>
+    <td><select data-i="${i}" data-k="gem"><option value="N" ${r.gem==='N'?'selected':''}>N</option><option value="Y" ${r.gem==='Y'?'selected':''}>Y</option></select></td>
+    <td><select data-i="${i}" data-k="take"><option value="N" ${r.take==='N'?'selected':''}>N</option><option value="Y" ${r.take==='Y'?'selected':''}>Y</option></select></td>
+    <td><input type="number" min="0" data-i="${i}" data-k="sec" value="${r.sec}"></td>
+  </tr>`).join('');
+  tb.querySelectorAll('input,select').forEach(el=>{
+    const h=()=>{ST.rows[+el.dataset.i][el.dataset.k]=el.value;save()};
+    el.onchange=h;el.oninput=h;
+  });
+}
+function reveal(){
+  ST.revealed=true;save();
+  const rows=TASKS.map(t=>`<tr><td>任务 ${t.id}</td><td>${ST.map[t.id]==='A'?'X = A（裸聊）· Y = B（守则）':'X = B（守则）· Y = A（裸聊）'}</td></tr>`).join('');
+  document.getElementById('revealBox').innerHTML=`<table class="cmp" style="margin-top:12px"><thead><tr><th>任务</th><th>对应关系</th></tr></thead><tbody>${rows}</tbody></table>`;
+  toast('已揭盲');
+}
+function median(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2}
+function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
+function calcGroup(g){
+  const rs=ST.rows.filter(r=>(ST.map[r.t]===g?'X':'Y')===r.g&&r.use!==''&&r.img!=='');
+  if(!rs.length)return null;
+  const ts=[...new Set(rs.map(r=>r.t))];
+  let take=0,broken=0;
+  ts.forEach(t=>{const b=rs.filter(r=>r.t===t);if(b.some(r=>r.take==='Y'))take++;if(b.length===3&&b.every(r=>+r.use<=2))broken++});
+  const takes=rs.filter(r=>r.take==='Y');
+  return {takeRate:take/ts.length,medSec:median(takes.map(r=>+r.sec||0)),brokenRate:broken/ts.length,
+    gemRate:takes.length?takes.filter(r=>r.gem==='Y').length/takes.length:0,
+    useAvg:avg(rs.map(r=>+r.use||0)),imgAvg:avg(rs.map(r=>+r.img||0)),n:rs.length};
+}
+function calculate(){
+  if(!ST.revealed)reveal();
+  const A=calcGroup('A'),B=calcGroup('B');
+  if(!A||!B){document.getElementById('results').innerHTML='<div class="verdict adjust">数据不足：两组都需要至少填满一些卡（可用性、画面感必填）才能计算。</div>';return}
+  const pct=x=>(x*100).toFixed(1)+'%',f=x=>x.toFixed(2);
+  const it=(n,a,b,u='')=>`<tr><td>${n}</td><td>${u==='%'?pct(a):f(a)}</td><td>${u==='%'?pct(b):f(b)}</td></tr>`;
+  let html=`<table class="cmp"><thead><tr><th>指标</th><th>A 组（裸聊）</th><th>B 组（守则）</th></tr></thead><tbody>
+    ${it('第一批取用率',A.takeRate,B.takeRate,'%')}${it('取用中位耗时(秒)',A.medSec,B.medSec)}
+    ${it('整批崩坏率',A.brokenRate,B.brokenRate,'%')}${it('惊喜位被选率',A.gemRate,B.gemRate,'%')}
+    ${it('可用性均分',A.useAvg,B.useAvg)}${it('画面感均分',A.imgAvg,B.imgAvg)}${it('样本卡数',A.n,B.n)}
+  </tbody></table>`;
+  const checks=[
+    {ok:B.takeRate>=A.takeRate+0.15&&B.takeRate>=0.5,name:'取用率 B≥A+15pp 且 ≥50%'},
+    {ok:B.medSec<=30,name:'取用中位 ≤ 30 秒'},
+    {ok:B.brokenRate<0.05,name:'崩坏率 < 5%'},
+    {ok:B.gemRate>=0.10,name:'惊喜位被选 ≥ 10%'}
+  ];
+  html+='<div class="stat-grid">'+checks.map(c=>`<div class="stat"><div class="k">${c.name}</div><div class="v ${c.ok?'pass':'fail'}">${c.ok?'✓ 达标':'✕ 未达'}</div></div>`).join('')+'</div>';
+  const all=checks.every(c=>c.ok),lose=B.takeRate<A.takeRate&&B.useAvg<A.useAvg;
+  let v,cl;
+  if(lose){cl='stop';v='<b>硬止损：核心假设证伪。</b>B 组在取用率和可用性上都输给 A 组——导演守则没有产生可感知价值。不得进入下一版，回到定位重新审视。';}
+  else if(all){cl='go';v='<b>继续：方向成立。</b>四项指标全达标。按既定顺序推进，并把本轮数据作为基线。';}
+  else if(B.useAvg>=A.useAvg&&B.gemRate<0.10){cl='adjust';v='<b>调配比：</b>质量达标但惊喜不足。加大惊喜位权重或放宽守则，重跑一轮（最多两轮）。';}
+  else if(B.gemRate>=0.10&&B.brokenRate>=0.05){cl='adjust';v='<b>强化守则：</b>惊喜达标但稳定性不够。针对崩坏案例补避坑注脚，重跑。';}
+  else{cl='adjust';v='<b>未达标但方向未证伪。</b>对照未达项逐条调整后重跑一轮；两轮后仍不达标按止损处理。';}
+  html+=`<div class="verdict ${cl}">${v}</div>`;
+  document.getElementById('results').innerHTML=html;
+}
+function dl(name,content,type){const b=new Blob([content],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function exportCsv(){
+  const head=['任务','组别(X/Y)','卡','可用性','画面感','惊喜','取用','耗时','备注'];
+  const lines=[head.join(',')].concat(ST.rows.map(r=>[r.t,r.g,r.gcard,r.use,r.img,r.gem,r.take,r.sec,'"'+String(r.note||'').replace(/"/g,'""')+'"'].join(',')));
+  dl('v0盲评数据.csv','\ufeff'+lines.join('\n'),'text/csv;charset=utf-8');toast('已导出 CSV');
+}
+function exportJson(){dl('v0真人验证完整数据.json',JSON.stringify(ST,null,2),'application/json');toast('已导出完整数据')}
+function exportBlind(){
+  if(!ST.rows){toast('请先完成生成并锁定');return}
+  // 盲评包只给评审卡片原文与编号，绝不含 map（映射）与 raw（A/B 源）
+  const pack={kind:'blind',v:2,rows:ST.rows.map(r=>({t:r.t,g:r.g,gcard:r.gcard,card:r.card}))};
+  dl('v0盲评任务包.json',JSON.stringify(pack,null,2),'application/json');toast('盲评包已导出（不含映射）');
+}
+function exportScore(){
+  if(!ST.rows){toast('还没有评分数据');return}
+  // 评分结果只含编号与分数，评审端本就没有 map
+  const pack={kind:'score',v:2,rows:ST.rows.map(r=>({t:r.t,g:r.g,gcard:r.gcard,use:r.use,img:r.img,gem:r.gem,take:r.take,sec:r.sec,note:r.note}))};
+  dl('v0评分结果.json',JSON.stringify(pack,null,2),'application/json');toast('评分结果已导出，发给执行者揭盲');
+}
+// ---- 多评审汇总 ----
+function aggRenderList(){
+  const el=document.getElementById('aggList');
+  if(!ST.reviews||!ST.reviews.length){el.textContent='尚未导入评分结果';return}
+  el.innerHTML='已导入 '+ST.reviews.length+' 份：'+ST.reviews.map((r,i)=>`<span class="badge">${esc(r.name||('评审'+(i+1)))} · ${r.rows.length}行</span>`).join(' ');
+}
+function aggAddFiles(files){
+  if(!ST.reviews)ST.reviews=[];
+  let n=0;
+  Array.from(files).forEach(f=>{
+    const fr=new FileReader();
+    fr.onload=()=>{
+      let d;try{d=JSON.parse(fr.result)}catch(e){toast(f.name+' 不是合法 JSON');return}
+      if(d.kind!=='score'||!Array.isArray(d.rows)){toast(f.name+' 不是评分结果包');return}
+      ST.reviews.push({name:f.name.replace(/\.json$/i,''),rows:d.rows});n++;save();aggRenderList();toast('已添加 '+f.name);
+    };
+    fr.readAsText(f);
+  });
+}
+function aggCompute(){
+  if(!ST.reviews||!ST.reviews.length){document.getElementById('aggResults').innerHTML='<div class="verdict adjust">请先导入至少一份评分结果。</div>';return}
+  if(!ST.rows||!Object.keys(ST.map||{}).length){document.getElementById('aggResults').innerHTML='<div class="verdict adjust">需先在执行者端完成生成并锁定（保留 X/Y 映射），才能汇总判定。</div>';return}
+  const RV=ST.reviews.length;
+  // 按 任务×组×卡 收集每份评审的分数
+  const bucket={};
+  ST.reviews.forEach((rv,ri)=>rv.rows.forEach(r=>{
+    const k=r.t+'|'+r.g+'|'+r.gcard;
+    (bucket[k]||(bucket[k]=[])).push(r);
+  }));
+  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const agg=[];
+  let agree=0,totalJudg=0; // 取用决策一致率
+  Object.keys(bucket).forEach(k=>{
+    const rs=bucket[k];
+    if(!rs.length)return;
+    const t=rs[0].t,g=rs[0].g;
+    const useVals=rs.map(r=>+r.use).filter(v=>!isNaN(v));
+    const imgVals=rs.map(r=>+r.img).filter(v=>!isNaN(v));
+    const takes=rs.map(r=>r.take==='Y');
+    const yesN=takes.filter(Boolean).length, noN=rs.length-yesN;
+    const agreeN=Math.max(yesN,noN);
+    agree+=agreeN;totalJudg+=rs.length;
+    const gemYes=rs.filter(r=>r.gem==='Y').length;
+    const secVals=rs.filter(r=>r.take==='Y').map(r=>+r.sec||0).filter(v=>v>0);
+    agg.push({t:t, g:g, gcard:rs[0].gcard, card:rs[0].card||'',
+      use:useVals.length?avg(useVals):'', img:imgVals.length?avg(imgVals):'',
+      take:yesN*2>=rs.length?'Y':'N', gem:gemYes*2>=rs.length?'Y':'N',
+      sec:secVals.length?avg(secVals):0, note:'多评审聚合'});
+  });
+  // 用聚合行驱动原有判定逻辑（calcGroup 从 ST.rows 读，按 map 分 A/B）
+  const saved=ST.rows;
+  ST.rows=agg;
+  const A=calcGroup('A'),B=calcGroup('B');
+  ST.rows=saved; // 判定完复原，不污染单人数据
+  const out=document.getElementById('aggResults');
+  if(!A||!B){out.innerHTML='<div class="verdict adjust">聚合后数据不足，无法判定。</div>';return}
+  const pct=x=>(x*100).toFixed(1)+'%',f=x=>x.toFixed(2);
+  const it=(n,a,b,u='')=>`<tr><td>${n}</td><td>${u==='%'?pct(a):f(a)}</td><td>${u==='%'?pct(b):f(b)}</td></tr>`;
+  let html=`<p class="muted tiny" style="margin:14px 0 4px"><b>评审一致性</b>：取用决策一致率 ${totalJudg?pct(agree/totalJudg):'—'}（${RV} 位评审在同一张卡上取用/不取用的认同比例）。一致性低说明分歧大，需补定性反馈。</p>
+    <table class="cmp"><thead><tr><th>指标（${RV} 评审聚合）</th><th>A 组（裸聊）</th><th>B 组（守则）</th></tr></thead><tbody>
+    ${it('第一批取用率',A.takeRate,B.takeRate,'%')}${it('取用中位耗时(秒)',A.medSec,B.medSec)}
+    ${it('整批崩坏率',A.brokenRate,B.brokenRate,'%')}${it('惊喜位被选率',A.gemRate,B.gemRate,'%')}
+    ${it('可用性均分',A.useAvg,B.useAvg)}${it('画面感均分',A.imgAvg,B.imgAvg)}${it('样本卡数',A.n,B.n)}
+  </tbody></table>`;
+  const checks=[
+    {ok:B.takeRate>=A.takeRate+0.15&&B.takeRate>=0.5,name:'取用率 B≥A+15pp 且 ≥50%'},
+    {ok:B.medSec<=30,name:'取用中位 ≤ 30 秒'},
+    {ok:B.brokenRate<0.05,name:'崩坏率 < 5%'},
+    {ok:B.gemRate>=0.10,name:'惊喜位被选 ≥ 10%'}
+  ];
+  html+='<div class="stat-grid">'+checks.map(c=>`<div class="stat"><div class="k">${c.name}</div><div class="v ${c.ok?'pass':'fail'}">${c.ok?'✓ 达标':'✕ 未达'}</div></div>`).join('')+'</div>';
+  const all=checks.every(c=>c.ok),lose=B.takeRate<A.takeRate&&B.useAvg<A.useAvg;
+  let v,cl;
+  if(lose){cl='stop';v='<b>硬止损（多评审一致）：核心假设证伪。</b>B 组在取用率和可用性上都输给 A 组。';}
+  else if(all){cl='go';v='<b>继续：多评审聚合后方向成立。</b>四项指标全达标，且结论来自 '+RV+' 位评审的共识，比单人更可信。';}
+  else{cl='adjust';v='<b>未达标但方向未证伪。</b>对照未达项逐条调整后重跑一轮。';}
+  html+=`<div class="verdict ${cl}">${v}</div>`;
+  out.innerHTML=html;
+  toast('汇总判定完成（'+RV+' 份评审）');
+}
+
+function importPack(file){
+  const fr=new FileReader();
+  fr.onload=()=>{
+    let d;try{d=JSON.parse(fr.result)}catch(e){toast('文件不是合法 JSON');return}
+    if(d.kind==='blind'&&Array.isArray(d.rows)){
+      // 评审端：载入卡片，进入盲评；清空映射与源，杜绝泄盲
+      ST={step:2,raw:{},map:{},rows:d.rows.map(r=>({...r,use:'',img:'',gem:'N',take:'N',sec:'',note:''})),revealed:false,role:'reviewer'};
+      save();showStep(2);toast('盲评包已载入，请从第 2 步打分');
+    }else if(d.kind==='score'&&Array.isArray(d.rows)){
+      // 执行者端：把评审分数合并回自己保留 map 的 rows
+      if(!ST.rows||!Object.keys(ST.map||{}).length){toast('需先在执行者端生成并锁定，再导入评分结果');return}
+      let merged=0;
+      d.rows.forEach(sr=>{const r=ST.rows.find(x=>x.t===sr.t&&x.g===sr.g&&x.gcard===sr.gcard);if(r){Object.assign(r,{use:sr.use,img:sr.img,gem:sr.gem,take:sr.take,sec:sr.sec,note:sr.note});merged++}});
+      ST.revealed=false;save();showStep(3);reveal();calculate();toast(`已合并 ${merged} 行评分并揭盲`);
+    }else if(Array.isArray(d.rows)&&d.raw&&d.map){
+      // 完整数据留档包
+      ST={...ST,...d};save();renderSteps();showStep(ST.step||0);toast('完整数据已恢复');
+    }else{toast('无法识别的数据包')}
+  };
+  fr.readAsText(file);
+}
+
+// ---- 事件 ----
+document.getElementById('startBtn').onclick=()=>{renderTasks();showStep(1)};
+document.getElementById('copySkill').onclick=()=>copyText(document.getElementById('skillSrc').textContent.trim());
+document.getElementById('previewSkill').onclick=()=>{const p=document.getElementById('skillPreview');p.classList.toggle('hidden');p.textContent=p.classList.contains('hidden')?'':document.getElementById('skillSrc').textContent.trim()};
+document.getElementById('lockBtn').onclick=randomizeAndLock;
+document.getElementById('unlockBtn').onclick=()=>{if(!confirm('撤销锁定并清空已打分？原始产出会保留。'))return;ST.rows=null;ST.revealed=false;save();renderTasks();showStep(1)};
+document.getElementById('toJudgeBtn').onclick=()=>{
+  if(ST.role==='reviewer'){
+    // 评审端无映射，不给揭盲，直接引导导出评分结果
+    showStep(3);
+    document.getElementById('s3').querySelectorAll('#revealBtn,#calcBtn').forEach(x=>x.classList.add('hidden'));
+    document.getElementById('revealBox').innerHTML='<div class="hint">你是评审。评分完成后，点下方「导出评分结果」把文件发回给执行者，由他揭盲并判定——这样你全程不知道谁是守则组。</div>';
+    document.getElementById('results').innerHTML='';
+  }else{showStep(3)}
+};
+document.getElementById('revealBtn').onclick=reveal;
+document.getElementById('calcBtn').onclick=calculate;
+document.getElementById('exportCsv').onclick=exportCsv;
+document.getElementById('exportJson').onclick=exportJson;
+document.getElementById('exportBlindBtn').onclick=exportBlind;
+document.getElementById('exportScoreBtn').onclick=exportScore;
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').onchange=e=>{if(e.target.files[0])importPack(e.target.files[0]);e.target.value=''};
+document.getElementById('aggAddBtn').onclick=()=>document.getElementById('aggFile').click();
+document.getElementById('aggFile').onchange=e=>{if(e.target.files.length)aggAddFiles(e.target.files);e.target.value=''};
+document.getElementById('aggCalcBtn').onclick=aggCompute;
+document.getElementById('aggClearBtn').onclick=()=>{if(!confirm('清空已导入的评分结果？'))return;ST.reviews=[];save();aggRenderList();document.getElementById('aggResults').innerHTML='';toast('已清空汇总')};
+document.getElementById('clearBtn').onclick=()=>{if(!confirm('清空全部数据？不可恢复。'))return;localStorage.removeItem(K);ST={step:0,raw:{},map:{},rows:null,revealed:false,reviews:[]};document.getElementById('results').innerHTML='';document.getElementById('revealBox').innerHTML='';document.getElementById('aggResults').innerHTML='';renderSteps();aggRenderList();showStep(0)};
+
+load();renderSteps();aggRenderList();
+if(ST.step>0&&ST.rows){showStep(ST.step)}
+else if(ST.step===1){renderTasks();showStep(1)}
+</script>
+<div class="toast" id="toast"></div>
+</body>
+</html>
