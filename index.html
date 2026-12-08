@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DrawHat v3.9.1 · 不知道画什么，从帽子里抽一批</title>
+<title>DrawHat v3.10.1 · 不知道画什么，从帽子里抽一批</title>
 <style>
 :root{
   --bg:#0e1014; --panel:#15181f; --card:#1b1f28; --card2:#222734;
@@ -320,6 +320,11 @@ img.anchor-thumb{width:34px;height:34px;object-fit:cover;border-radius:5px;borde
 .target-bar select{background:var(--card2);color:var(--text);border:1px solid var(--border2);border-radius:7px;padding:5px 8px;font-size:12px;outline:none;max-width:210px}
 .target-bar .tb-hint{font-size:10.5px;color:var(--faint);margin-left:auto}
 .target-bar .tb-built{font-size:10px;color:var(--muted)}
+/* v3.10：输入建议框（纯本地即时层，单行横滑，不撑高输入区） */
+.suggest-bar{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding:6px 0 2px;scrollbar-width:thin}
+.suggest-chip{flex:none;font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--border2);background:var(--card2);color:var(--muted);cursor:pointer}
+.suggest-chip:hover{border-color:var(--accent2);color:var(--text)}
+.suggest-chip b{font-weight:600;color:var(--accent)}
 /* 原文段展示 */
 .orig-block{margin-top:8px;padding:8px 10px;border-left:2px solid var(--accent2);background:var(--card2);border-radius:0 8px 8px 0}
 .orig-block .orig-label{font-size:9.5px;color:var(--accent2);font-weight:700;margin-bottom:3px}
@@ -733,7 +738,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
   <header class="top">
     <div class="brand">
       <div class="logo">✦</div>
-      <span>DrawHat</span><small>v3.9.1</small>
+      <span>DrawHat</span><small>v3.10.1</small>
     </div>
     <span class="proj-chip" id="curProjName" title="当前项目">我的探索</span>
     <span class="proj-chip hidden" id="curPresetChip" title="当前套用的角色预设"></span>
@@ -773,6 +778,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <div class="input-main">
         <label>灵感输入（可留空，纯发散）</label>
         <textarea id="seed" placeholder="例如：猫娘、雨后　／　孤独感　／　留空给我一批…"></textarea>
+        <div id="suggestBar" class="suggest-bar hidden"></div>
       </div>
       <button class="primary" id="genBtn">给我一批 ✦</button>
     </div>
@@ -921,6 +927,10 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <button data-tab="fav">收藏夹</button>
       <button data-tab="insp">灵感库</button>
       <button data-tab="tired">腻了</button>
+      <button data-tab="log">输入流水</button>
+      <button data-tab="prop">提案箱</button>
+      <button data-tab="tag">标签</button>
+      <button data-tab="search">语义检索</button>
       <button data-tab="role">角色预设</button>
       <button data-tab="bin">回收站</button>
       <button data-tab="img">图片</button>
@@ -980,6 +990,39 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <button class="mini" id="tiredClearExpired" style="margin-top:8px">清除已过期</button>
       <div id="tiredList" style="margin-top:12px"></div>
     </div>
+    <!-- v3.10：输入流水（只记录不注入；梳理才发一次请求） -->
+    <div id="tab-log" class="hidden">
+      <div class="note" style="margin-bottom:10px">每批输入原文、相对调指令、复盘意见各留一份，跨项目可见。这里<b>只记录、不自动喂给生成</b>。想从流水里提炼偏好/雷点，点「梳理一下」才发一次请求；梳理过的会打标，不重复发送。复制前手改默认不收，要在「开关」里显式打开才记。</div>
+      <div class="row" style="margin-bottom:10px;flex-wrap:wrap">
+        <button class="mini" id="logReviewBtn">🧪 梳理一下</button>
+        <button class="mini danger" id="logClearBtn">🗑 清空流水</button>
+      </div>
+      <div id="logInfo" class="note" style="margin-bottom:8px"></div>
+      <div id="logList"></div>
+    </div>
+    <!-- v3.10：提案箱（未采纳不生效；采纳才写入） -->
+    <div id="tab-prop" class="hidden">
+      <div class="note" style="margin-bottom:10px">梳理产出的候选，每条都附<b>逐字出处</b>。你看过再决定：采纳按建议落点写入、改字后采纳、忽略。没采纳的一条都不会生效，更不会进生成请求。与现有条目冲突的会标出来，由你决定保留哪边。</div>
+      <div id="propList"></div>
+      <button class="mini" id="propClearIgnored" style="margin-top:10px">清空已忽略</button>
+    </div>
+    <!-- v3.10：标签（全库批量改名/合并） -->
+    <div id="tab-tag" class="hidden">
+      <div class="note" style="margin-bottom:10px">tag 由卡的槽位、目标模型、比例、画面词自动派生（不额外发请求），图随卡共享。改名对<b>全库所有卡</b>生效；两个 tag 可手动合并（选保留名，被合并的全部替换）。检索回写来的 tag 标了来源，可区分、可删。</div>
+      <div id="tagList"></div>
+    </div>
+    <!-- v3.10：语义检索（第一层本地、第二层手动请求）+ 智能合集 -->
+    <div id="tab-search" class="hidden">
+      <div class="note" style="margin-bottom:10px">第一层按 tag 本地筛选，立即出结果；第二层「AI 语义找」要你点一下才发请求，只查当前项目。命中的理由可一键「存为 tag」写进那张卡。查询可存成智能合集，打开时按存下的查询重跑（第二层仍需手动点）。</div>
+      <div class="form-row"><label>自然语言查询</label><input id="searchQ" placeholder="例：紫色服装、雨夜、机械感"></div>
+      <div class="row" style="margin-top:8px;flex-wrap:wrap">
+        <button class="mini" id="searchLocalBtn">本地筛选</button>
+        <button class="mini" id="searchAIBtn">🤖 AI 语义找</button>
+        <button class="mini" id="searchSaveBtn">＋ 存为智能合集</button>
+      </div>
+      <div id="searchResult" style="margin-top:12px"></div>
+      <div class="pref-item" style="margin-top:16px"><b style="font-size:13px">智能合集</b><div id="collectionList" style="margin-top:8px"></div></div>
+    </div>
     <div id="tab-role" class="hidden">
       <div class="note" style="margin-bottom:10px">角色预设 = 人设 + 角色图/风格图 + 备注，跟人不跟项目。套用时把内容复制进当前项目（不是引用），改预设不会自动改已套用的项目。</div>
       <div class="form-row"><label>预设名字</label><input id="presetNameIn" placeholder="给这个角色起个名"></div>
@@ -1025,6 +1068,16 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
         <b style="font-size:13px">能力开关</b>
         <div class="note">按流水线拼装：语言段（底盘）、出图段（直出）、复盘段（多模态点评）。默认开语言段；演示模式额外开了出图/复盘段以便跑通全流程。网页版不做文件夹自动回流。</div>
         <div id="featureToggles" style="margin-top:10px"></div>
+      </div>
+      <div class="pref-item">
+        <b style="font-size:13px">输入建议框</b>
+        <label class="switch" style="float:right"><input type="checkbox" id="suggestOn"><span class="track"></span></label>
+        <div class="note">输入时从灵感库/偏好/历史/维度词/tag 即时给候选，纯本地、不发请求。关掉后候选条彻底不出现。</div>
+      </div>
+      <div class="pref-item">
+        <b style="font-size:13px">记录复制前手改</b>
+        <label class="switch" style="float:right"><input type="checkbox" id="recordCopyEdit"><span class="track"></span></label>
+        <div class="note">默认关。开启后，复制前对手改过的提示词会把「原文→改后」摘要记进输入流水。不开启就不收。</div>
       </div>
       <div class="pref-item">
         <b style="font-size:13px">探索下限</b>
@@ -2499,6 +2552,8 @@ const DEFAULT = {
   features:{language:true, generate:true, review:true},
   genBias:'balanced', collision:false, collisionCount:1,
   inspiration:[], tiredList:[], // v3.9：灵感库与腻了清单（跨项目）
+  // v3.10：数据链（全局，跨项目）
+  inputLog:[], proposalBox:[], recordCopyEdit:false, suggestOn:true, collections:[],
   maxRounds:3, // 循环刹车：同一脉络最多重出轮数，到顶即停
   // v3.0：惊喜位模式（free=自由发散 / single=单维受控随机），机器面语言开关，套餐时机解锁标记
   surpriseMode:'free', machineLang:'auto', presetsUnlocked:false,
@@ -2649,6 +2704,18 @@ function load(){
     // v3.9：灵感库与腻了清单跨项目保存在顶层；旧数据里的回流设置静默忽略（不提示、不报错）
     if(!Array.isArray(merged.inspiration))merged.inspiration=[];
     if(!Array.isArray(merged.tiredList))merged.tiredList=[];
+    // v3.10：数据链全局字段兼容旧存档
+    if(!Array.isArray(merged.inputLog))merged.inputLog=[];
+    if(!Array.isArray(merged.proposalBox))merged.proposalBox=[];
+    if(!Array.isArray(merged.collections))merged.collections=[];
+    if(typeof merged.recordCopyEdit!=='boolean')merged.recordCopyEdit=false;
+    if(typeof merged.suggestOn!=='boolean')merged.suggestOn=true;
+    (merged.projects||[]).forEach(pr=>(pr.cards||[]).forEach(c=>{if(!Array.isArray(c.tags))c.tags=[]}));
+    // v3.10.1：存量 tag 名同口径清洗（剥 / ／ 、 , ， ; ； 残渣），就地改名并全库同步，不留新旧两份；清洗后为空的删除；同卡去重
+    (merged.projects||[]).forEach(pr=>(pr.cards||[]).forEach(c=>{
+      const seen=new Set();
+      c.tags=(c.tags||[]).map(t=>{let n=cleanTagName(cleanTagName(t&&t.name).slice(0,24));if(!n||seen.has(n))return null;seen.add(n);t.name=n;return t}).filter(Boolean);
+    }));
     if(!['balanced','persona','outfit'].includes(merged.genBias))merged.genBias='balanced';
     if(typeof merged.collision!=='boolean')merged.collision=false;
     if(![1,2].includes(+merged.collisionCount))merged.collisionCount=1;
@@ -3151,6 +3218,97 @@ function tiredCandidate(c){
   const m=c.machine||{},s=String(m.subject||'').trim(),sp=String(m.space||'').trim();
   return (s&&sp)?(s+' × '+sp):String(s||c.title||'').slice(0,30);
 }
+
+// ============ v3.10：数据链（输入流水 → 提案箱 → 建议框/检索）============
+// 网页轻量原则：流水只记录不注入；梳理/语义第二层须手动点击才发一次请求；建议框与打 tag 全本地零请求。
+// ① 输入流水：跨项目全局一份，三类来源分开标注；只记录、不用作静默注入。
+function logInput(type,text,extra){
+  if(!text||!String(text).trim())return;
+  const t=String(text).trim();
+  S.inputLog=S.inputLog||[];
+  S.inputLog.push({id:uid(),type,text:t.slice(0,400),at:Date.now(),projectId:(P()||{}).id||null,projectName:(P()||{}).name||'',reviewed:false,...(extra||{})});
+  if(S.inputLog.length>300)S.inputLog=S.inputLog.slice(-300); // 有上限，防无限膨胀
+  save();
+  if(typeof renderInputLog==='function')renderInputLog();
+}
+// 复制前手改 diff：默认关（S.recordCopyEdit=false）；开启且确实手改过才记「原文→改后」摘要
+function logCopyEdit(before,after){
+  if(!S.recordCopyEdit)return;
+  const b=String(before||'').trim(),a=String(after||'').trim();
+  if(!b||!a||b===a)return;
+  logInput('手改','原文：'+b.slice(0,120)+' → 改后：'+a.slice(0,120));
+}
+// ② Tag 派生：生成/导入时自动，纯本地零请求。来源=槽位标签/目标模型/比例/画面句关键词。
+const TAG_SOURCE_CN={slot:'槽位',model:'模型',ar:'比例',kw:'画面词',search:'检索回写',manual:'手动'};
+function deriveTags(c){
+  const out=[],m=c.machine||{},img=(c.layers&&c.layers.image)||'';
+  // v3.10.1：剥掉槽位值尾随的 / ／ 、 , ， ; ； 等分隔残渣；清洗后为空的不生成
+  const add=(t,src)=>{t=cleanTagName(cleanTagName(t).slice(0,24));if(t&&!out.some(x=>x.name===t))out.push({name:t,src})};
+  // 槽位标签：机器槽位里已有的主体/场景/服装/风格值
+  ['subject','space','style','light','color'].forEach(k=>{if(m[k])add(m[k],'slot')});
+  // 目标模型（出生目标）与比例
+  const born=c.promptTarget||c.bornTarget||c.meta&&c.meta.target;
+  if(born&&born!=='generic'){const card=typeof resolveDialectCard==='function'?resolveDialectCard(born):null;add(card?card.model:born,'model')}
+  const ar=(c.meta&&c.meta.ar)||(c.meta&&c.meta.copyAr)||null;if(ar)add(ar,'ar');
+  // 画面句关键词：对照维度词池标签匹配（纯本地），最多取 3 个
+  let kwn=0;
+  for(const g in DIM_GROUPS){for(const it of DIM_GROUPS[g]){if(img.includes(it.label)){add(it.label,'kw');if(++kwn>=3)break}}if(kwn>=3)break}
+  return out;
+}
+// 全库 tag 计数（按项目隔离展示入口，但计数走当前项目；改名/合并按全局所有卡）
+function allTags(){
+  const map={};
+  (S.projects||[]).forEach(pr=>(pr.cards||[]).forEach(c=>(c.tags||[]).forEach(t=>{
+    const n=t.name;if(!map[n])map[n]={name:n,count:0,srcs:{}};map[n].count++;map[n].srcs[t.src||'manual']=(map[n].srcs[t.src||'manual']||0)+1;
+  })));
+  return Object.values(map).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'zh'));
+}
+// 建议框候选池：灵感库元素/偏好/历史流水片段/维度词/tag，纯本地构造，NO fetch
+function suggestPool(){
+  const out=[];
+  (S.inspiration||[]).forEach(x=>out.push({text:x.text,src:'灵感库'}));
+  (P().prefs||[]).filter(x=>!x.proposed&&x.on).forEach(x=>out.push({text:x.name,src:'偏好'}));
+  (S.inputLog||[]).slice(-60).forEach(x=>out.push({text:x.text.slice(0,40),src:'历史输入'}));
+  for(const g in DIM_GROUPS)(DIM_GROUPS[g]||[]).forEach(it=>out.push({text:it.label,src:'维度词'}));
+  allTags().forEach(t=>out.push({text:t.name,src:'标签'}));
+  return out;
+}
+// 前缀优先+包含匹配；排序规则：先前缀命中、再包含命中，同源内短的在前；上限 12
+function suggestMatch(q){
+  q=String(q||'').trim();if(!q)return [];
+  const pool=suggestPool(),pre=[],inc=[];
+  pool.forEach(x=>{const t=x.text||'';if(t.startsWith(q))pre.push(x);else if(t.includes(q))inc.push(x)});
+  const uniq=a=>{const seen=new Set();return a.filter(x=>{if(seen.has(x.text))return false;seen.add(x.text);return true})};
+  return uniq(pre).sort((a,b)=>a.text.length-b.text.length).concat(uniq(inc).sort((a,b)=>a.text.length-b.text.length)).slice(0,12);
+}
+// ③ 语义检索第一层：本地 tag 精确/包含筛选（NO fetch）
+function localTagSearch(q){
+  q=String(q||'').trim().toLowerCase();if(!q)return [];
+  const p=P();return (p.cards||[]).filter(c=>c.state!=='discarded'&&(c.tags||[]).some(t=>t.name.toLowerCase().includes(q)));
+}
+// v3.10.1：tag 名清洗——剥首尾空白与 / ／ 、 , ， ; ； 等分隔残渣；清洗后为空返回 ''
+function cleanTagName(t){
+  return String(t==null?'':t).replace(/^[\s\/／、,，;；]+/,'').replace(/[\s\/／、,，;；]+$/,'').trim();
+}
+// 提案冲突检测：候选文本与已有偏好/全局雷点/腻了清单/已采纳提案明显矛盾（同一指代 + 反向词）
+// v3.10.1：比对范围从「提案箱内已采纳」扩到四处；命中返回冲突对象原文，供 UI 标注。
+function proposalConflict(cand){
+  const neg=/不要|避免|别|禁用|去掉|不要有|不用|禁止/;
+  const core=t=>String(t||'').replace(neg,'').trim().slice(0,10);
+  const target=core(cand.text||'');
+  if(!target)return null;
+  const isNeg=neg.test(cand.text||'');
+  const p=P(),src=[];
+  (p.prefs||[]).forEach(x=>{if(x&&x.name)src.push({text:x.name,neg:false})});        // 偏好区：正向「要」
+  (S.globalAvoid||[]).forEach(x=>{if(x)src.push({text:String(x),neg:true})});        // 全局雷点：反向「不要」
+  (typeof tiredItems==='function'?tiredItems():[]).forEach(x=>{if(x&&x.text)src.push({text:x.text,neg:true})}); // 腻了清单：反向
+  (S.proposalBox||[]).forEach(x=>{if(x.status==='accepted'&&x.id!==cand.id&&x.text)src.push({text:x.text,neg:neg.test(x.text)})});
+  for(const s of src){
+    const c=core(s.text);
+    if(c&&(c.includes(target)||target.includes(c))&&s.neg!==isNeg)return s.text.slice(0,30);
+  }
+  return null;
+}
 // 维度选择：运行时状态，不入 localStorage 持久化（刷新页面即重置），不写偏好层；生成后保留，直到手动清空
 ui.batchDims={};
 function dimPhrases(){const out=[];for(const g in ui.batchDims){const it=DIM_GROUPS[g]?.find(x=>x.label===ui.batchDims[g]);if(it)out.push(it.phrase)}return out}
@@ -3265,6 +3423,8 @@ document.querySelectorAll('.entry-pill').forEach(b=>b.onclick=()=>{
 // ---------- Generate ----------
 async function generate(){
   const seed=document.getElementById('seed').value.trim();
+  // v3.10：每批用户输入原文进流水（只记录、不注入；相对调/复盘意见另记）
+  if(seed)logInput('输入原文',seed);
   const anchor=anchorText();
   const anchors=hasAnchors()?anchorSnap():null; // v3.0：文字锚点之外的参考图锚点
   const btn=document.getElementById('genBtn');
@@ -3291,6 +3451,8 @@ async function generate(){
       // 快照：demo 走 composeCard 已带 preset/dims；API 模式在此兜底，保证两种模式机制可见且一致
       let meta=c.meta?{...c.meta}:null;
       if(!meta)meta={};
+      // v3.10：出生比例写入 meta，供 tag 派生（来源=比例）
+      if(ui.copyAr&&!meta.ar)meta.ar=ui.copyAr;
       if(S.preset&&PRESETS[S.preset])meta.preset=PRESETS[S.preset].name;
       // 维度快照：惊喜位免疫，不标记 dims；其余卡记录本批维度
       if(dimLabels.length&&normSlots[i]!=='surprise')meta.dims=dimLabels;
@@ -3312,6 +3474,7 @@ async function generate(){
         versions:[{text:promptText,target:promptTarget,source:'原始出卡',at:Date.now(),note:'本批生成'}],bornTarget:promptTarget,
         slot:normSlots[i],
         meta:Object.keys(meta).length?meta:null,
+        tags:deriveTags({machine,layers,promptText,promptTarget,slot:normSlots[i],meta}), // v3.10：生成即派生 tag（纯本地）
         state:'concept',locks:[],parentId:null,imageIds:[],review:null,createdAt:Date.now()
       });
     });
@@ -4083,6 +4246,8 @@ function recordVersion(c,source,note){
 function applyRewrite(id){
   const rp=ui.rewritePreview;if(!rp||rp.id!==id)return;
   const c=P().cards.find(x=>x.id===id);if(!c)return;
+  // v3.10：复制前若要改提示词，用户确认替换时记「原文→改后」摘要（默认关，开关开启才记）
+  logCopyEdit(c.promptText,rp.text);
   // 原原文进历史（可撤销一次）
   ui.undoOriginal={id,text:c.promptText,target:c.promptTarget,at:Date.now()};
   recordVersion(c,'按目标重写','按 '+rp.model+' 重写原文');
@@ -4207,6 +4372,7 @@ async function apiRerollSync(c){
 async function relativeTune(id,key){
   const c=P().cards.find(x=>x.id===id); if(!c)return;
   const tune=REL_TUNES.find(t=>t.key===key); if(!tune)return;
+  logInput('相对调',tune.label+(c.title?'（'+c.title+'）':''));
   let prose;
   if(S.mode==='api'&&S.apiKey){
     const user=`这是一张概念卡。请把它整段重写成新版，只做下面这一处"相对"调整，其余句子、主体和意象尽量保持不变，仍是三四句连贯 prose，不要解释、不要加标题。\n相对调整：比原来${tune.api}。\n原概念卡：${c.prose}`;
@@ -4522,6 +4688,8 @@ function adoptReview(kind,i){
 async function genRevisedProse(c){
   const notes=ui.adopted.map(a=>a.text);
   if(!notes.length){ui.revisedProse=null;return null}
+  // v3.10：复盘时用户采纳/填写的意见进流水（只记录、不回灌生成）
+  logInput('复盘意见',notes.join('；')+(c.title?'（'+c.title+'）':''));
   if(S.mode==='api'&&S.apiKey){
     try{
       const user=`下面是一张概念卡，以及复盘时用户采纳的点评。请据此重写概念卡为修订版：一次只改一处（选最关键的一条点评），其余句子保持原样，仍是三四句连贯 prose，不要解释、不要加标题。\n原概念卡：${c.prose}\n采纳的点评：\n${notes.map((n,i)=>`${i+1}. ${n}`).join('\n')}`;
@@ -4758,7 +4926,7 @@ function setStrength(id,v){const x=P().prefs.find(p=>p.id===id);if(x){
   save();renderGovernance();
 }}
 function renewPref(id){const x=P().prefs.find(p=>p.id===id);if(x){x.on=true;x.strength=x.baseStrength;x.lastHitAt=Date.now();x.faded=false;x.expired=false;save();renderGovernance();toast('已恢复这条偏好')}}
-function acceptProposal(id){const x=P().prefs.find(p=>p.id===id);if(x){x.proposed=false;x.on=true;x.lastHitAt=Date.now();x.baseStrength=x.strength;x.faded=false;x.expired=false;save();renderGovernance();toast('已钉成偏好')}}
+function acceptOldProposal(id){const x=P().prefs.find(p=>p.id===id);if(x){x.proposed=false;x.on=true;x.lastHitAt=Date.now();x.baseStrength=x.strength;x.faded=false;x.expired=false;save();renderGovernance();toast('已钉成偏好')}}
 function delPref(id){const p=P();p.prefs=p.prefs.filter(x=>x.id!==id);save();renderGovernance()}
 // 上下文预算条渲染
 function ctxMeterHTML(approx,budget,memLen,activeN,prefN,over){
@@ -4966,6 +5134,9 @@ function renderGovernance(){
     al.innerHTML=arcs.map(archiveItemHTML).join('')}
   renderCompressProposal();
   document.getElementById('whitespace').checked=S.whitespace;
+  // v3.10：两个新开关回填
+  const sugEl=document.getElementById('suggestOn');if(sugEl)sugEl.checked=S.suggestOn!==false;
+  const rceEl=document.getElementById('recordCopyEdit');if(rceEl)rceEl.checked=!!S.recordCopyEdit;
   document.getElementById('exploreFloor').value=S.exploreFloor;
   document.getElementById('floorVal').textContent=S.exploreFloor+'%';
   document.getElementById('maxRounds').value=S.maxRounds;
@@ -4985,9 +5156,13 @@ document.getElementById('memFailList').addEventListener('click',e=>{const b=e.ta
 document.getElementById('memArchiveList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{act,id}=b.dataset;act==='archive-view'?viewArchive(id):act==='archive-restore'?restoreArchive(id):null});
 document.getElementById('compressBtn').onclick=()=>startCompress();
 document.getElementById('whitespace').onchange=e=>{S.whitespace=e.target.checked;save();toast(S.whitespace?'已进白纸模式':'已恢复上下文')};
+const suggestOnEl=document.getElementById('suggestOn');
+if(suggestOnEl)suggestOnEl.onchange=e=>{S.suggestOn=e.target.checked;save();if(!S.suggestOn)hideSuggest();toast(S.suggestOn?'输入建议已开':'输入建议已关，候选条不再出现')};
+const rceEl2=document.getElementById('recordCopyEdit');
+if(rceEl2)rceEl2.onchange=e=>{S.recordCopyEdit=e.target.checked;save();toast(S.recordCopyEdit?'已开启记录复制前手改':'已关闭记录复制前手改')};
 document.getElementById('exploreFloor').oninput=e=>{S.exploreFloor=+e.target.value;document.getElementById('floorVal').textContent=S.exploreFloor+'%';save()};
 document.getElementById('maxRounds').oninput=e=>{S.maxRounds=+e.target.value;document.getElementById('roundsVal').textContent=S.maxRounds+' 轮';save();if(ui.reviewOf)renderReview()};
-document.getElementById('proposals').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{act,id}=b.dataset;act==='accept'?acceptProposal(id):delPref(id)});
+document.getElementById('proposals').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{act,id}=b.dataset;act==='accept'?acceptOldProposal(id):delPref(id)});
 document.getElementById('prefList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{act,id}=b.dataset;act==='del'?delPref(id):act==='renew'?renewPref(id):null});
 document.getElementById('prefList').addEventListener('change',e=>{if(e.target.dataset.act==='toggle')togglePref(e.target.dataset.id)});
 document.getElementById('prefList').addEventListener('input',e=>{if(e.target.dataset.act==='strength')setStrength(e.target.dataset.id,e.target.value)});
@@ -5372,13 +5547,17 @@ document.getElementById('presetImportFile').onchange=e=>{
 const drawer=document.getElementById('drawer');
 document.getElementById('govBtn').onclick=()=>{renderGovernance();drawer.classList.add('open')};
 document.getElementById('drawerClose').onclick=()=>drawer.classList.remove('open');
-const DRAWER_TABS=['pref','mem','fav','insp','tired','role','bin','img','ctl'];
+const DRAWER_TABS=['pref','mem','fav','insp','tired','log','prop','tag','search','role','bin','img','ctl'];
 function switchDrawerTab(tab){
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
   DRAWER_TABS.forEach(t=>{const el=document.getElementById('tab-'+t);if(el)el.classList.toggle('hidden',t!==tab)});
   if(tab==='fav')renderFavorites();
   if(tab==='insp')renderInspiration();
   if(tab==='tired')renderTired();
+  if(tab==='log')renderInputLog();
+  if(tab==='prop')renderProposals();
+  if(tab==='tag')renderTagPool();
+  if(tab==='search')renderSearch();
   if(tab==='role')renderPresets();
   if(tab==='bin')renderBin();
   if(tab==='img'){renderImages();renderClaimHint()}
@@ -5456,6 +5635,254 @@ if(tiredListEl)tiredListEl.addEventListener('click',e=>{
     const x=tiredItems().find(y=>y.id===id);if(x){x.term='temp';x.expiresAt=Date.now();save();renderTired();toast('已提前解除：这条不再注入')}
   }
 });
+// ======== v3.10：输入流水的治理界面 ========
+function renderInputLog(){
+  const box=document.getElementById('logList');if(!box)return;
+  const list=(S.inputLog||[]).slice().reverse();
+  const pending=(S.inputLog||[]).filter(x=>!x.reviewed).length;
+  const info=document.getElementById('logInfo');
+  if(info)info.textContent=`共 ${(S.inputLog||[]).length} 条，其中 ${pending} 条未梳理。`;
+  box.innerHTML=list.length?list.map(x=>{
+    const type=x.type||'输入原文',when=new Date(x.at||Date.now()).toLocaleString('zh-CN');
+    return `<div class="pref-item"><div class="pref-head"><span class="pref-src">${esc(type)}</span><span class="pref-src">${esc(x.projectName||'—')} · ${when}</span>${x.reviewed?'<span class="pref-src">已梳理</span>':''}<button class="mini-del" data-act="log-del" data-id="${x.id}">✕</button></div>
+      <div style="font-size:12px;white-space:pre-wrap">${esc(x.text)}</div></div>`;
+  }).join(''):'<div class="note">还没有流水。抽卡、相对调、复盘意见会自动留痕。</div>';
+}
+const logClearBtn=document.getElementById('logClearBtn');
+if(logClearBtn)logClearBtn.onclick=()=>{
+  if(!(S.inputLog||[]).length){toast('流水是空的');return}
+  if(!confirm('清空全部输入流水？（提案箱里已采纳的候选不受影响）'))return;
+  S.inputLog=[];save();renderInputLog();toast('已清空流水');
+};
+const logListEl=document.getElementById('logList');
+if(logListEl)logListEl.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act="log-del"]');if(!b)return;
+  S.inputLog=(S.inputLog||[]).filter(x=>x.id!==b.dataset.id);save();renderInputLog();toast('已删除一条');
+});
+// 梳理：手动点一次才发一次请求；只发未梳理条目；用语言段配置；结构化候选写入提案箱
+const LOG_REVIEW_PROMPT=`你是偏好提炼助手。下面给用户的一批输入流水（原文/相对调/复盘意见）。请只输出严格 JSON 数组，不要解释。每项格式：
+{"type":"pref|globalAvoid|modelAvoid|tired","text":"候选内容","quote":"触发它的原输入句（必须逐字引用流水中的一句）","target":"建议落点：pref=空；globalAvoid=空；modelAvoid=填模型名；tired=空","term":"pref 专用：long 或 batch","confidence":"high|mid"}
+规则：
+- pref：同类倾向在流水中出现≥2次才提，标 term（长期 long / 仅本批语境 batch）。
+- globalAvoid：用户明确表达"不要/避免"的通用项。
+- modelAvoid：明确带模型名的雷点，target 必须是该模型名（来自流水提到或该批所用模型）。
+- tired：同一组合反复出现且伴随负面表达时才提。
+- 每条 quote 必须是下面某条输入的逐字原文片段；没有出处就不要出这条候选。
+只基于给出的流水，不要臆测、不要扩写。`;
+async function doLogReview(){
+  const pending=(S.inputLog||[]).filter(x=>!x.reviewed);
+  if(!pending.length){toast('没有未梳理的流水');return}
+  if(!(S.mode==='api'&&S.apiKey)){toast('梳理要发一次请求：请先在设置里配好语言段并切到 API 模式');return}
+  const btn=document.getElementById('logReviewBtn');if(btn){btn.disabled=true;btn.textContent='梳理中…'}
+  try{
+    const lines=pending.map((x,i)=>`${i+1}. [${x.type}] ${x.text}`).join('\n');
+    const {data}=await routeChat(model=>({
+      model,messages:[{role:'system',content:plainSystemBody(LOG_REVIEW_PROMPT,model)},
+        {role:'user',content:'输入流水：\n'+lines}],...extraChatParams(model)
+    }));
+    let arr;try{arr=JSON.parse(String(data.choices[0].message.content||'').replace(/```json|```/g,'').trim())}catch(e){arr=null}
+    if(!Array.isArray(arr))throw new Error('模型没返回合法的候选 JSON');
+    const TYPES={pref:1,globalAvoid:1,modelAvoid:1,tired:1};
+    let added=0;
+    arr.forEach(c=>{
+      if(!c||!TYPES[c.type]||!c.text||!c.quote)return;
+      // 出处必须是流水里逐字出现过的一句（防伪造出处）
+      const hasQuote=(S.inputLog||[]).some(x=>x.text.includes(String(c.quote)));
+      if(!hasQuote)return;
+      S.proposalBox.push({id:uid(),type:c.type,text:String(c.text).slice(0,120),quote:String(c.quote).slice(0,200),
+        target:c.type==='modelAvoid'?String(c.target||'未指定模型').slice(0,60):'',term:c.term==='batch'?'batch':'long',
+        status:'pending',at:Date.now()});
+      added++;
+    });
+    pending.forEach(x=>x.reviewed=true); // 打标：梳理过的不再重发
+    save();renderInputLog();renderProposals();
+    toast(`梳理完成：新增 ${added} 条候选（出处不明的不采纳）；去「提案箱」逐条决定`);
+  }catch(e){toast('梳理失败：'+(e.message||e))}
+  finally{if(btn){btn.disabled=false;btn.textContent='🧪 梳理一下'}}
+}
+const logReviewBtn=document.getElementById('logReviewBtn');
+if(logReviewBtn)logReviewBtn.onclick=doLogReview;
+
+// ======== v3.10：提案箱（未采纳不生效）=======
+function renderProposals(){
+  const box=document.getElementById('propList');if(!box)return;
+  const CN={pref:'正向偏好',globalAvoid:'通用雷点',modelAvoid:'模型专属雷点',tired:'腻了组合'};
+  const list=(S.proposalBox||[]).slice().reverse();
+  box.innerHTML=list.length?list.map(x=>{
+    const conflict=x.status==='pending'?proposalConflict(x):null;
+    const conf=conflict?`<div class="note" style="color:var(--accent2)">⚠ 与现有条目冲突：${esc(conflict)}（采纳时选保留哪边）</div>`:'';
+    const target=x.type==='modelAvoid'?`落点：${esc(x.target||'未指定模型')}档案弱项`:x.type==='pref'?`建议期限：${x.term==='batch'?'仅本批语境':'长期'}`:x.type==='tired'?'落点：腻了清单':'落点：全局雷点';
+    const statusTag=x.status==='accepted'?'<span class="pref-src">已采纳</span>':x.status==='ignored'?'<span class="pref-src">已忽略</span>':'';
+    return `<div class="pref-item" style="${x.status==='ignored'?'opacity:.55':''}">
+      <div class="pref-head"><span class="pref-src">${CN[x.type]||x.type}</span>${statusTag}<span class="pref-src">${esc(target)}</span></div>
+      <div style="font-size:13px">${esc(x.text)}</div>
+      ${conf}
+      <div class="note" style="margin-top:6px">出处（逐字）：「${esc(x.quote)}」</div>
+      ${x.status==='pending'?`<div style="margin-top:8px">
+        <button class="mini primary-act" data-act="prop-accept" data-id="${x.id}">采纳</button>
+        <button class="mini" data-act="prop-edit" data-id="${x.id}">改字后采纳</button>
+        <button class="mini" data-act="prop-ignore" data-id="${x.id}">忽略</button>
+      </div><div id="propEdit-${x.id}" class="hidden" style="margin-top:6px"><input class="prop-edit-input" data-id="${x.id}" value="${escAttrVal(x.text)}" style="width:100%"><button class="mini" data-act="prop-edit-ok" data-id="${x.id}">确认采纳</button></div>`:''}
+    </div>`;
+  }).join(''):'<div class="note">提案箱是空的。去「输入流水」点「梳理一下」产出候选。</div>';
+}
+function acceptProposal(id,text,keepBoth){
+  const x=(S.proposalBox||[]).find(y=>y.id===id);if(!x||x.status!=='pending')return;
+  text=String(text||x.text).trim();if(!text)return;
+  const p=P();
+  if(x.type==='pref'){
+    // 与现有偏好冲突时：替换 or 并存（用户裁决），绝不静默双留
+    const conflict=proposalConflict(x);
+    const newPref=()=>p.prefs.push({id:uid(),name:text,src:'提案采纳',on:true,strength:50,baseStrength:50,permanent:x.term!=='batch',createdAt:Date.now(),lastHitAt:Date.now(),faded:false,expired:false,proposed:false,term:x.term});
+    if(conflict&&!keepBoth){
+      const old=p.prefs.find(pr=>pr.name===conflict);
+      // v3.10.1：冲突文本对不上偏好区条目时不静默丢失——按"替换"语义写入新条目（等价于改名），再标 accepted
+      if(old){old.name=text;old.src='提案采纳';save();renderGovernance()}
+      else newPref();
+    }else{
+      newPref();
+    }
+  }else if(x.type==='globalAvoid'){
+    S.globalAvoid=S.globalAvoid||[];if(!S.globalAvoid.includes(text))S.globalAvoid.push(text);
+  }else if(x.type==='modelAvoid'){
+    // 落点：对应模型档案的弱项（与失败记录蒸馏同管线，结构化 weakness）
+    const name=x.target||'未指定模型';
+    let pf=(S.modelProfiles||[]).find(m=>m.model===name||(m.match||[]).some(k=>name.toLowerCase().includes(String(k).toLowerCase())));
+    if(!pf){pf={id:uid(),model:name,vendor:'',match:[name.toLowerCase()],family:'llm',weaknesses:[],profileVer:1,researchedBy:'提案采纳'};S.modelProfiles.push(pf);expandInherits(S.modelProfiles)}
+    pf.weaknesses=pf.weaknesses||[];
+    pf.weaknesses.push({claim:text,source:'提案采纳',confidence:'mid'});
+  }else if(x.type==='tired'){
+    addTired(text,'temp','global');
+  }
+  x.status='accepted';x.text=text;save();renderProposals();renderGovernance();
+  toast('已采纳，按建议落点写入；未采纳的候选不产生任何效果');
+}
+document.getElementById('propList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const id=b.dataset.id,act=b.dataset.act;
+  if(act==='prop-accept'){
+    const conflict=proposalConflict((S.proposalBox||[]).find(y=>y.id===id)||{});
+    if(conflict){
+      if(confirm(`这条与现有偏好「${conflict}」冲突。\n确定 = 替换旧条目；取消 = 两条并存。`))acceptProposal(id,null,false);
+      else acceptProposal(id,null,true);
+    }else acceptProposal(id,null,false);
+  }
+  else if(act==='prop-ignore'){const x=(S.proposalBox||[]).find(y=>y.id===id);if(x){x.status='ignored';save();renderProposals();toast('已忽略')}}
+  else if(act==='prop-edit'){const box=document.getElementById('propEdit-'+id);if(box)box.classList.remove('hidden')}
+  else if(act==='prop-edit-ok'){const inp=document.querySelector(`.prop-edit-input[data-id="${id}"]`);acceptProposal(id,inp?inp.value:null,false)}
+});
+const propClearBtn=document.getElementById('propClearIgnored');
+if(propClearBtn)propClearBtn.onclick=()=>{
+  const n=(S.proposalBox||[]).filter(x=>x.status==='ignored').length;
+  if(!n){toast('没有已忽略的候选');return}
+  S.proposalBox=(S.proposalBox||[]).filter(x=>x.status!=='ignored');save();renderProposals();toast(`已清空 ${n} 条忽略`);
+};
+
+// ======== v3.10：标签区（全库批量改名/合并）=======
+function renderTagPool(){
+  const box=document.getElementById('tagList');if(!box)return;
+  const tags=allTags();
+  box.innerHTML=tags.length?tags.map(t=>{
+    const srcs=Object.keys(t.srcs||{}).map(s=>TAG_SOURCE_CN[s]||s).join('/');
+    return `<div class="pref-item"><div class="pref-head"><span class="pt">${esc(t.name)}</span><span class="pref-src">${t.count} 张卡 · ${esc(srcs)}</span><button class="mini-del" data-act="tag-del" data-name="${escAttrVal(t.name)}">✕</button></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px"><input class="tag-rename" data-name="${escAttrVal(t.name)}" placeholder="新名字" style="width:140px"><button class="mini" data-act="tag-rename" data-name="${escAttrVal(t.name)}">改名（全库）</button></div></div>`;
+  }).join('')+`<div class="pref-item"><b style="font-size:13px">合并两个 tag</b><div class="note">选保留名，被合并方的全部替换成保留名。</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><input id="tagMergeFrom" placeholder="被合并的名字"><input id="tagMergeTo" placeholder="保留的名字"><button class="mini" id="tagMergeBtn">合并</button></div></div>`
+    :'<div class="note">还没有 tag。出卡时会自动派生（槽位/模型/比例/画面词）。</div>';
+  const mb=document.getElementById('tagMergeBtn');
+  if(mb)mb.onclick=()=>{
+    const from=document.getElementById('tagMergeFrom').value.trim(),to=document.getElementById('tagMergeTo').value.trim();
+    if(!from||!to||from===to){toast('填两个不同的 tag 名');return}
+    let n=0;(S.projects||[]).forEach(pr=>(pr.cards||[]).forEach(c=>(c.tags||[]).forEach(t=>{if(t.name===from){t.name=to;t.src='manual';n++}})));
+    save();renderTagPool();renderAll();toast(`已合并 ${n} 处：${from} → ${to}`);
+  };
+}
+document.getElementById('tagList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const name=b.dataset.name,act=b.dataset.act;
+  if(act==='tag-del'){
+    if(!confirm(`从全库所有卡删除 tag「${name}」？`))return;
+    (S.projects||[]).forEach(pr=>(pr.cards||[]).forEach(c=>c.tags=(c.tags||[]).filter(t=>t.name!==name)));
+    save();renderTagPool();renderAll();toast('已删除');
+  }else if(act==='tag-rename'){
+    const inp=document.querySelector(`.tag-rename[data-name="${CSS.escape?CSS.escape(name):name}"]`);
+    const nn=inp&&inp.value.trim();if(!nn){toast('先填新名字');return}
+    let n=0;(S.projects||[]).forEach(pr=>(pr.cards||[]).forEach(c=>(c.tags||[]).forEach(t=>{if(t.name===name){t.name=nn;t.src='manual';n++}})));
+    save();renderTagPool();renderAll();toast(`已把 ${n} 处「${name}」改名为「${nn}」`);
+  }
+});
+
+// ======== v3.10：语义检索（第一层本地 / 第二层手动请求）+ 智能合集 ========
+let searchHits=[];
+function renderSearch(){
+  const box=document.getElementById('searchResult');if(!box)return;
+  if(!searchHits.length){box.innerHTML='<div class="note">输入查询，点「本地筛选」或「AI 语义找」。第二层只查当前项目。</div>';renderCollections();return}
+  box.innerHTML=searchHits.map(h=>{
+    const c=P().cards.find(x=>x.id===h.id);if(!c)return '';
+    const tagExisting=(c.tags||[]).some(t=>t.name===h.tag);
+    return `<div class="pref-item"><div class="pref-head"><span class="pt">${esc(c.title)}</span><span class="pref-src">${h.layer==='local'?'本地命中':'AI 命中'}</span></div>
+      <div class="note">命中理由：${esc(h.reason)}</div>
+      ${h.tag&&!tagExisting?`<button class="mini" data-act="search-save-tag" data-id="${h.id}" data-tag="${escAttrVal(h.tag)}">＋ 存为 tag（检索回写）</button>`:''}
+      ${tagExisting?'<span class="pref-src">已存为 tag</span>':''}</div>`;
+  }).join('');
+  renderCollections();
+}
+const searchQEl=document.getElementById('searchQ');
+const searchLocalBtn=document.getElementById('searchLocalBtn');
+if(searchLocalBtn)searchLocalBtn.onclick=()=>{
+  const q=(searchQEl.value||'').trim();if(!q){toast('先输入查询');return}
+  searchHits=localTagSearch(q).map(c=>({id:c.id,reason:'tag 命中「'+q+'」',tag:'',layer:'local'}));
+  renderSearch();toast(`本地命中 ${searchHits.length} 张（零请求）`);
+};
+const searchAIBtn=document.getElementById('searchAIBtn');
+if(searchAIBtn)searchAIBtn.onclick=async()=>{
+  const q=(searchQEl.value||'').trim();if(!q){toast('先输入查询');return}
+  if(!(S.mode==='api'&&S.apiKey)){toast('AI 语义找要发一次请求：请先配好语言段并切到 API 模式');return}
+  searchAIBtn.disabled=true;searchAIBtn.textContent='找图中…';
+  try{
+    const p=P(),cards=(p.cards||[]).filter(c=>c.state!=='discarded');
+    const payload=cards.map(c=>({id:c.id,title:c.title,image:(c.layers&&c.layers.image)||'',original:c.promptText||c.prose||'',
+      slots:c.machine||{},tags:(c.tags||[]).map(t=>t.name)}));
+    const {data}=await routeChat(model=>({
+      model,messages:[{role:'system',content:plainSystemBody('你是语义检索助手。给定查询和一组卡，输出严格 JSON 数组：每项 {"id":"卡id","tag":"命中所依据的稳定描述（如 紫色服装）","reason":"一句话命中理由"}。只返回真正相关的卡，最多 8 张，不要解释。',model)},
+        {role:'user',content:'查询：'+q+'\n卡：'+JSON.stringify(payload)}],...extraChatParams(model)
+    }));
+    let arr;try{arr=JSON.parse(String(data.choices[0].message.content||'').replace(/```json|```/g,'').trim())}catch(e){arr=null}
+    if(!Array.isArray(arr))throw new Error('模型没返回合法 JSON');
+    const ids=new Set(cards.map(c=>c.id));
+    searchHits=arr.filter(x=>x&&ids.has(x.id)).map(x=>({id:x.id,tag:String(x.tag||'').slice(0,24),reason:String(x.reason||'语义相关').slice(0,120),layer:'ai'}));
+    renderSearch();toast(`AI 语义命中 ${searchHits.length} 张（本次项目范围内）`);
+  }catch(e){toast('语义检索失败：'+(e.message||e))}
+  finally{searchAIBtn.disabled=false;searchAIBtn.textContent='🤖 AI 语义找'}
+};
+document.getElementById('searchResult').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act="search-save-tag"]');if(!b)return;
+  const c=P().cards.find(x=>x.id===b.dataset.id),tag=b.dataset.tag;if(!c||!tag)return;
+  c.tags=c.tags||[];if(!c.tags.some(t=>t.name===tag))c.tags.push({name:tag,src:'search'});
+  save();renderSearch();renderAll();toast('已存为 tag（标注来源：检索回写），可去「标签」区删除');
+});
+function renderCollections(){
+  const box=document.getElementById('collectionList');if(!box)return;
+  const list=(S.collections||[]).slice().reverse();
+  box.innerHTML=list.length?list.map(x=>`<div class="pref-item"><div class="pref-head"><span class="pt">${esc(x.name)}</span><span class="pref-src">${x.layer==='ai'?'含AI层':'本地层'}</span><button class="mini-del" data-act="col-del" data-id="${x.id}">✕</button></div>
+    <div class="note">查询：「${esc(x.q)}」</div><div style="margin-top:6px"><button class="mini" data-act="col-open" data-id="${x.id}">打开（重跑）</button><button class="mini" data-act="col-rename" data-id="${x.id}">改名</button></div></div>`).join(''):'<div class="note">还没有智能合集。</div>';
+}
+const searchSaveBtn=document.getElementById('searchSaveBtn');
+if(searchSaveBtn)searchSaveBtn.onclick=()=>{
+  const q=(searchQEl.value||'').trim();if(!q){toast('先输入查询');return}
+  const name=prompt('给这个智能合集起个名',q.slice(0,16));if(!name)return;
+  S.collections=S.collections||[];
+  S.collections.push({id:uid(),name:name.slice(0,40),q,layer:searchHits.some(h=>h.layer==='ai')?'ai':'local',at:Date.now()});
+  save();renderCollections();toast('已存为智能合集');
+};
+document.getElementById('collectionList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const id=b.dataset.id,x=(S.collections||[]).find(y=>y.id===id);if(!x)return;
+  if(b.dataset.act==='col-del'){S.collections=S.collections.filter(y=>y.id!==id);save();renderCollections();toast('已删除合集')}
+  else if(b.dataset.act==='col-open'){searchQEl.value=x.q;searchHits=localTagSearch(x.q).map(c=>({id:c.id,reason:'tag 命中「'+x.q+'」',tag:'',layer:'local'}));renderSearch();toast('合集已按存下查询重跑：第一层已出，第二层点「AI 语义找」')}
+  else if(b.dataset.act==='col-rename'){const nn=prompt('新名字',x.name);if(nn){x.name=nn.slice(0,40);save();renderCollections()}}
+});
+
 // v3.8：清空回收站——全产品唯一保留一次确认的废弃操作
 const binClearBtn=document.getElementById('binClearBtn');
 if(binClearBtn)binClearBtn.onclick=()=>{
@@ -5543,6 +5970,32 @@ document.getElementById('anchorPick').onclick=()=>{
   m.classList.add('open');
 };
 document.getElementById('genBtn').onclick=generate;
+// ======== v3.10：输入建议框（纯本地即时层，零请求）============
+function hideSuggest(){
+  const bar=document.getElementById('suggestBar');if(bar){bar.classList.add('hidden');bar.innerHTML=''}
+}
+function showSuggest(){
+  const bar=document.getElementById('suggestBar'),seed=document.getElementById('seed');
+  if(!bar||!seed)return;
+  if(S.suggestOn===false){hideSuggest();return}
+  const q=seed.value.trim();
+  if(!q){hideSuggest();return}
+  const hits=suggestMatch(q);
+  if(!hits.length){hideSuggest();return}
+  bar.innerHTML=hits.map((x,i)=>`<span class="suggest-chip" data-i="${i}">${esc(x.text)} <b>· ${esc(x.src)}</b></span>`).join('');
+  bar.classList.remove('hidden');
+  bar.querySelectorAll('.suggest-chip').forEach(ch=>ch.onclick=()=>{
+    const hit=hits[+ch.dataset.i];if(!hit)return;
+    const cur=seed.value;
+    // 插入到光标处
+    const pos=seed.selectionStart??cur.length;
+    seed.value=cur.slice(0,pos)+hit.text+cur.slice(seed.selectionEnd??pos);
+    const np=pos+hit.text.length;seed.focus();seed.setSelectionRange(np,np);
+    showSuggest();
+  });
+}
+const seedEl=document.getElementById('seed');
+if(seedEl)seedEl.addEventListener('input',showSuggest);
 // v3.8：reviewBtn 已迁入工作台复盘区，动态生成时绑定（见 renderWorkbench）
 
 // theme
@@ -5920,7 +6373,7 @@ function downloadPackage(){
     series:p.seriesOn?{on:true,focusId:p.focusId,secondId:p.secondId,style:ensureSeriesStyle()}:null,
     // v3.5：导出目标（各卡最近一次复制的编译目标），回流时可追溯
     exportTargets:p.cards.filter(c=>c.lastCompile).map(c=>({cardId:c.id,target:c.lastCompile.target,ar:c.lastCompile.ar,labels:c.lastCompile.labels||[],at:c.lastCompile.at}))},
-    cards:p.cards.filter(c=>c.state==='final'||claimed.some(i=>i.cardId===c.id)).map(c=>({id:c.id,title:c.title,prose:c.prose,slot:c.slot,meta:c.meta||null,state:c.state,lastCompile:c.lastCompile||null})),
+    cards:p.cards.filter(c=>c.state==='final'||claimed.some(i=>i.cardId===c.id)).map(c=>({id:c.id,title:c.title,prose:c.prose,slot:c.slot,meta:c.meta||null,state:c.state,lastCompile:c.lastCompile||null,tags:c.tags||[]})), // v3.10：携带 tag
     images:claimed.map(i=>({src:i.src,name:i.name,cardId:i.cardId,origin:i.origin||'api',reflowNote:i.reflowNote||''})),
     // v3.0：参考图锚点进作品包，回流时可读回
     anchors:ensureAnchors(p),
@@ -5962,6 +6415,7 @@ async function importPackage(text){
   (d.cards||[]).forEach(c=>{
     const nid=uid();idMap[c.id]=nid;
     p.cards.push({id:nid,title:c.title,prose:c.prose,batchId:null,slot:c.slot||'comfort',meta:c.meta||null,
+      tags:Array.isArray(c.tags)?c.tags.slice():[], // v3.10：导入恢复 tag（含检索回写来的）
       state:c.state==='final'?'final':'used',locks:[],parentId:null,imageIds:[],review:null,createdAt:Date.now(),
       lastCompile:c.lastCompile||null}); // v3.5：读回导出目标
   });
