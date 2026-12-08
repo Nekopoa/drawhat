@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DrawHat v3.4.2 · 不知道画什么，从帽子里抽一批</title>
+<title>DrawHat v3.6 · 不知道画什么，从帽子里抽一批</title>
 <style>
 :root{
   --bg:#0e1014; --panel:#15181f; --card:#1b1f28; --card2:#222734;
@@ -351,6 +351,19 @@ img.anchor-thumb{width:34px;height:34px;object-fit:cover;border-radius:5px;borde
 .tabs{display:flex;gap:4px;background:var(--card2);border-radius:9px;padding:4px;margin-bottom:18px}
 .tabs button{flex:1;background:transparent;border:none;border-radius:7px;padding:7px;color:var(--muted);font-size:12px;font-weight:600}
 .tabs button.active{background:var(--panel);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tabs button{flex:1 1 0;min-width:0;padding:7px 3px;white-space:nowrap;font-size:11.5px}
+.preset-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
+.preset-item.applied{border-color:var(--accent)}
+.preset-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.preset-head .pn{font-weight:700;font-size:13px;flex:1;min-width:90px}
+.preset-meta{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+.preset-imgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.preset-imgs .anchor-img{width:46px;height:46px}
+.preset-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.cur-preset-line{background:var(--card);border:1px dashed var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:12px}
+.review-summary{background:rgba(242,166,90,.10);border:1px solid var(--warm);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:12px;line-height:1.6}
+.review-summary b{color:var(--warm)}
 .pref-item,.mem-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
 .pref-head{display:flex;align-items:center;gap:8px}
 .pref-head .pt{flex:1;font-size:13px;font-weight:600}
@@ -514,6 +527,24 @@ textarea#memory:focus{border-color:var(--accent)}
 code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
 .pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .stat{font-size:11px;color:var(--muted);background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:3px 10px}
+/* v3.5 编译说明常驻行 */
+.compile-note{display:none;font-size:11.5px;line-height:1.6;color:var(--accent2);background:rgba(139,124,246,.08);border:1px solid rgba(139,124,246,.28);border-radius:9px;padding:7px 11px;margin:0 0 12px}
+.compile-note.show{display:block}
+/* v3.5 复制目标面板（贴卡展开，不占首屏按钮预算） */
+.copy-panel{display:none;position:absolute;left:8px;right:8px;top:calc(100% + 6px);z-index:30;background:var(--card);border:1px solid var(--border2);border-radius:11px;padding:11px;box-shadow:var(--shadow)}
+.concept-card.copy-open{position:relative}
+.concept-card.copy-open .copy-panel{display:block}
+.concept-card:last-child .copy-panel{bottom:calc(100% + 6px);top:auto}
+.cp-hint{font-size:10.5px;color:var(--faint);margin:7px 0 5px}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap}
+.cp-chip{font-size:11px;padding:4px 9px;border-radius:16px;border:1px solid var(--border2);background:var(--panel);color:var(--muted);cursor:pointer;line-height:1.4}
+.cp-chip:hover{border-color:var(--accent)}
+.cp-chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.cp-chip.review::after{content:'建议复核';font-size:9px;margin-left:4px;opacity:.85}
+.copy-panel .cp-actions{margin-top:9px}
+.cp-other{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.cp-other input{flex:1;min-width:90px;font-size:11px;padding:5px 8px;border:1px solid var(--border);border-radius:7px;background:var(--panel);color:var(--text)}
+.cp-flash{animation:cardflash 1.8s ease}
 
 /* ---------- Top actions（桌面横排；窄屏可横向滚动） ---------- */
 .top-actions{display:flex;gap:8px;align-items:center;flex:none}
@@ -605,9 +636,10 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
   <header class="top">
     <div class="brand">
       <div class="logo">✦</div>
-      <span>DrawHat</span><small>v3.4.2</small>
+      <span>DrawHat</span><small>v3.6</small>
     </div>
     <span class="proj-chip" id="curProjName" title="当前项目">我的探索</span>
+    <span class="proj-chip hidden" id="curPresetChip" title="当前套用的角色预设"></span>
     <div class="spacer"></div>
     <div class="top-actions">
       <button class="icon-btn" id="themeBtn" title="切换亮色/暗色">☀ 亮色</button>
@@ -724,6 +756,8 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
     <span class="pill-row" id="seriesRow"></span>
   </div>
   <p class="preset-teaser hidden" id="presetTeaser">💡 有初稿了，想换个方向？<span class="pt-link" id="presetTeaserOpen">试试几个冷门倾向套餐</span> · 只在高级选项里，随时可忽略</p>
+  <div class="compile-note" id="compileNote"></div>
+  <div id="dialectProposal"></div>
   <div id="cards" class="cards"></div>
 
   <!-- Image intake -->
@@ -776,10 +810,12 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
     <button class="icon-btn" id="drawerClose">✕</button>
   </div>
   <div class="drawer-body">
+    <div id="reviewSummary" class="review-summary hidden"></div>
     <div class="tabs">
       <button data-tab="pref" class="active">偏好</button>
       <button data-tab="mem">记忆</button>
       <button data-tab="fav">收藏夹</button>
+      <button data-tab="role">角色预设</button>
       <button data-tab="ctl">开关</button>
     </div>
     <div id="tab-pref">
@@ -789,6 +825,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
     </div>
     <div id="tab-mem" class="hidden">
       <div class="note" style="margin-bottom:10px">一份你能改能删的 Markdown 笔记本。写法：观察，不是法律。</div>
+      <div class="note" style="margin-bottom:10px;color:var(--accent)">💡 固定人设请放「角色预设」，不要在下面记忆里写人设——放预设里逐字固定，命中模型缓存更稳。</div>
       <textarea id="memory" placeholder="失败原因：…&#10;成功配方：…&#10;一致性要点：…"></textarea>
       <button class="mini" id="saveMem" style="margin-top:10px">保存记忆</button>
       <div class="pref-item" style="margin-top:16px">
@@ -815,6 +852,21 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <div class="note" style="margin-bottom:10px">收藏跟人不跟项目：切到别的项目也能看到。收藏卡可作为下一批的参考方向。</div>
       <div id="favList"></div>
       <div id="favExportWrap" style="margin-top:12px"><button class="mini" id="favExport">⬇ 导出收藏为作品文件</button></div>
+    </div>
+    <div id="tab-role" class="hidden">
+      <div class="note" style="margin-bottom:10px">角色预设 = 人设 + 角色图/风格图 + 备注，跟人不跟项目。套用时把内容复制进当前项目（不是引用），改预设不会自动改已套用的项目。</div>
+      <div class="form-row"><label>预设名字</label><input id="presetNameIn" placeholder="给这个角色起个名"></div>
+      <div class="form-row"><label>固定人设（进系统提示固定位，逐字稳定）</label><textarea id="presetPersonaIn" placeholder="例：一只总在雨夜窗台等主人回来的猫娘，说话简短、不主动抬头…" style="min-height:72px"></textarea></div>
+      <div class="form-row"><label>偏好备注（可空，只给自己看，不发给模型）</label><textarea id="presetNotesIn" style="min-height:48px" placeholder="例：常画雨夜、冷蓝调；别给她加伞"></textarea></div>
+      <div class="note" style="margin:8px 0">图片可选：先在项目里钉好角色/风格参考图，再点「从当前项目带图建预设」；或在预设条目里单独加图。</div>
+      <div class="row" style="margin:8px 0;flex-wrap:wrap">
+        <button class="mini" id="presetCreate">＋ 新建预设</button>
+        <button class="mini" id="presetFromProject">从当前项目带图建预设</button>
+        <button class="mini" id="presetImportBtn">⬆ 导入角色包</button>
+        <input type="file" id="presetImportFile" accept=".json,application/json" class="hidden">
+      </div>
+      <div id="presetList"></div>
+      <div class="note" style="margin-top:12px">项目套用 / 更新预设 / 取消套用在下方「当前项目」一行操作；导出单个角色包在预设条目里。</div>
     </div>
     <div id="tab-ctl" class="hidden">
       <div class="whitespace-box">
@@ -958,6 +1010,8 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
         <button class="mini" id="img2FetchBtn" style="margin-bottom:8px">⇩ 拉取模型列表</button>
         <div class="note">三项填齐才启用；出图和改图都走同一条路，一次操作只换一次。</div>
       </details>
+      <label class="reuse-line" style="margin-top:12px"><input type="checkbox" id="sendCompress"> 发送参考图时自动压缩（省用量）</label>
+      <div class="note">打开时，发给多模态模型的参考图会先压到长边 1568 像素（质量 0.85）再发送；本机存的原图和界面显示都不变。图本来就小则不重复压缩。默认开。</div>
       <div class="form-row" style="margin-top:12px"><label>上下文预算（字）</label><input id="ctxBudget" type="number" min="200" max="4000" step="100" placeholder="800"></div>
       <div class="note">每次发给模型的「偏好 + 记忆 + 历史经验」合计上限，默认 800 字。超出的旧内容可在「我的偏好 → 记忆」里压缩。</div>
       <div class="form-row" style="margin-top:12px"><label>配图严格程度</label><input id="claimThreshold" type="number" min="0" max="1" step="0.01" placeholder="0.18"></div>
@@ -1170,7 +1224,7 @@ async function routeChat(makeBody){
   try{
     const res=await timedFetch(main.base.replace(/\/$/,'')+'/chat/completions',{
       method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+main.key},
-      body:JSON.stringify(makeBody(main.model))
+      body:JSON.stringify(makeBody(main.model,main.base))
     });
     const data=await res.json();
     recordModelUse('lang','main',main.model);
@@ -1187,7 +1241,7 @@ async function routeChat(makeBody){
   try{
     const res=await timedFetch(backup.base.replace(/\/$/,'')+'/chat/completions',{
       method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+backup.key},
-      body:JSON.stringify(makeBody(backup.model))
+      body:JSON.stringify(makeBody(backup.model,backup.base))
     });
     const data=await res.json();
     const usage=extractUsage(data);accumulateUsage('lang',backup.model,usage);
@@ -1222,18 +1276,44 @@ async function routeImage(kind,buildInit){
 }
 // 定向模式附加指令：来自 v0 真实实验的发现——守则的"惊喜位放飞"在定向任务下是干扰
 const DIRECTED_RULE = `\n\n【本次为定向模式】用户已有明确设定（构图/配色/主体）。\n- 把用户点名要保留的元素视为不可漂移项，每张卡都必须严格保留。\n- 惊喜位（本批最后一张）不要放飞：改为"在保留全部约束前提下的单点微调"（换光色/时间/氛围之一），不做超现实发散。这是为了不破坏用户已设定的东西。\n- 本批每张卡都应让用户认得出是同一个设定的变体。`;
-// 当前生效的系统提示词 = 核心守则 + 方言注脚（可被用户手动覆盖）+ 模式附加
-function systemPrompt(model){
+// v3.6：固定人设段（来自当前项目人设字段；套用预设时写入）。逐字稳定、位于上下文块之前。
+// 自由记忆里的人设类内容不自动搬家——只有 project.persona 进这段。
+function personaLine(){
+  const t=((P()||{}).persona||'').trim();
+  return t?('\n\n【固定人设 · 身份锚（全程不漂移，逐字固定）】：\n'+t):'';
+}
+// 系统提示分段：stable=慢变前缀（守则+方言+模式+人设+复杂度），fast=快变尾段（上下文块+免疫声明）。
+// 组装顺序（v3.6）：导演守则 + 写作方言 + 模式 + 人设段 + 复杂度 + 上下文块 + 免疫声明。
+function systemSegments(model){
   // v3.1：按“实际正在调用的模型”识别方言；主备切换后备模型用自己的注脚
   const actual=model||S.apiModel;
   const d = S.dialectOverride && DIALECTS[S.dialectOverride] ? S.dialectOverride : detectDialect(actual);
   const modeRule = S.entryMode==='directed' ? DIRECTED_RULE : '';
-  // v3.3：慢变内容（偏好/记忆/失败记录）放系统提示尾段，快变内容留在用户消息，以利前缀缓存。
+  const stable = DIRECTOR_PROMPT + '\n\n' + DIALECTS[d] + modeRule + personaLine() + complexityRuleLine();
+  // v3.3：慢变内容放前缀，快变内容（偏好/记忆/失败记录）放尾段，以利前缀缓存。
   // 惊喜位免疫语义在 DIRECTOR_PROMPT 与本段都保留，不得削弱。
   const ctx=buildContextBlock();
   const immune='\n\n【上下文适用范围】上述偏好/记忆/历史经验是软提示，仅作参考；惊喜位对其完全免疫，须按全域发散，不要让它受影响。';
-  const cxRule=complexityRuleLine();
-  return DIRECTOR_PROMPT + '\n\n' + DIALECTS[d] + modeRule + cxRule + '\n\n' + ctx + immune;
+  return {stable, fast:'\n\n'+ctx+immune};
+
+}
+// 当前生效的系统提示词（完整字符串）——非 Anthropic 原样使用，一字不变
+function systemPrompt(model){const {stable,fast}=systemSegments(model);return stable+fast}
+// v3.6：Anthropic 系识别（模型名含 claude 或 base 含 anthropic），主备按各自实际 endpoint/model 判断
+function isAnthropic(model,base){
+  const m=String(model||'').toLowerCase(), b=String(base||'').toLowerCase();
+  return /claude/.test(m)||/anthropic/.test(b);
+}
+// 生成段 system：非 Anthropic 返回字符串（一字不变）；Anthropic 返回分段数组，稳定前缀段末尾加缓存断点
+function chatSystemBody(model,base){
+  const {stable,fast}=systemSegments(model);
+  if(!isAnthropic(model,base))return stable+fast;
+  return [{type:'text',text:stable,cache_control:{type:'ephemeral'}},{type:'text',text:fast}];
+}
+// 复盘/压缩等固定 system：非 Anthropic 字符串；Anthropic 整段做成带缓存断点的单段数组
+function plainSystemBody(text,model,base){
+  if(!isAnthropic(model,base))return text;
+  return [{type:'text',text,cache_control:{type:'ephemeral'}}];
 }
 const REVIEW_PROMPT = `你是复盘助手。对比概念卡与图片，输出严格JSON：{good:[],bad:[],gem:[]}。
 - good：图里实现了概念的地方。
@@ -1406,7 +1486,8 @@ function parseTagLine(lines){
   Object.keys(names).forEach(k=>{
     const re=new RegExp('(?:'+names[k].join('|')+')\\s*[：:]\\s*((?:(?!\\s*(?:'+nextField+')\\s*[：:])[^，、；,;])+)','i');
     const m=body.match(re);
-    if(m)out[k]=m[1].trim().replace(/^(是|为)/,'').replace(/[\s，、；,;]+$/,'').slice(0,12);
+    // v3.5：剥掉字段值首尾标点与空白（真模型曾把「色调：温暖。」原样存成「温暖。」）
+    if(m)out[k]=m[1].trim().replace(/^(是|为)/,'').replace(/^[。．.、，,；;：:\s]+|[。．.、，,；;：:\s]+$/g,'').slice(0,12);
   });
   return Object.values(out).some(Boolean)?out:null;
 }
@@ -1576,6 +1657,31 @@ function checkCard(c){
         fix:'按你的模型实测判断即可；需要时可在设置里调整该模型的档案。',fixSrc:'template',needsLLM:false});
     });
   }
+  // v3.5：方言体检——目标已选且卡可信度≥中才出中性提示；低可信/通用版不出（沿用模型门控规矩）
+  const dTarget=resolveDialectCard(ui.copyTarget||S.copyTarget);
+  if(dTarget&&dTarget.dialect&&['high','mid'].includes(dTarget.dialect.confidence)){
+    const d=dTarget.dialect;
+    // ①画面文字内容：钩子/画面里引号内的文字，或 constraint 提及的文字，字数 > textCeiling
+    if(d.textCeiling){
+      const quoted=[];const src=c.layers?(String(c.layers.hook||'')+String(c.layers.image||'')):'';
+      const qRe=/[「『"“]([^」』"”]{1,80})[」』"”]/g;let mq;
+      while((mq=qRe.exec(src)))quoted.push(mq[1]);
+      const consText=(c.machine&&c.machine.constraint)||'';
+      const textBits=[...quoted,consText].filter(Boolean).join('');
+      if(promptUnits(textBits)>d.textCeiling){
+        hits.push({level:'low',kind:'dialectText',quote:textBits.slice(0,24),
+          why:`给「${dTarget.model}」用的话，这个模型画面文字可靠上限约 ${d.textCeiling} 字，这张卡里的文字可能糊。`,
+          fix:'把要出现在画面里的文字压短（只留关键词），或改到画面外用说明写。',fixSrc:'template',needsLLM:false});
+      }
+    }
+    // ②权重语法混入不吃它的家族（prose/flags）
+    const machineStr=JSON.stringify(c.machine||{});
+    if(['prose','flags'].includes(d.family)&&/\([^)]*:\s*1\.[0-9]+\)/.test(machineStr)){
+      hits.push({level:'low',kind:'dialectWeight',quote:'(词:1.3)',
+        why:`「${dTarget.model}」按 ${DIALECT_FAM_CN[d.family]} 写法读提示词，不认 (词:1.3) 这种权重语法，复制时建议展开。`,
+        fix:'把权重语法改写成普通描述，重要信息直接放前面。',fixSrc:'template',needsLLM:false});
+    }
+  }
   const order={high:0,mid:1,low:2};
   hits.sort((a,b)=>order[a.level]-order[b.level]);
   return hits;
@@ -1596,8 +1702,8 @@ async function enrichCheckLLM(id){
   const items=high.map(({h},j)=>`${j+1}. [${h.kind}] 「${h.quote}」 —— ${h.why}`).join('\n');
   const user=`下面是一张概念卡的可执行性体检结果。请为每一条风险各给一句改写，把有问题的句子改成"能画出来"的写法。\n改写铁律：\n- 否定句：不要把被否定的东西留在正文；改成正向的空缺描述（空着/裸露/干净的空处）或可画的正向替代表述。\n- 专名/IP：换成可画的风格特征描述（笔触、色调、质感、服装），不要出现人名或品牌。\n- 比喻：拆成可见属性（形体、质感、颜色、光线），不要出现"像/仿佛"和喻体。\n- 抽象词作主体：落到可见的人物姿态或物件代理。\n只输出与风险条数相同的改写句，每句一行，不要编号、不要解释、不要加引号。\n\n概念卡：${c.prose}\n风险条：\n${items}`;
   try{
-    const {data}=await routeReviewChat(model=>({
-      model,messages:[{role:'system',content:'你是生图提示词编辑，只把难画的写法改成能画出来的可见描述。'},{role:'user',content:user}],...extraChatParams(model)
+    const {data}=await routeReviewChat((model,base)=>({
+      model,messages:[{role:'system',content:plainSystemBody('你是生图提示词编辑，只把难画的写法改成能画出来的可见描述。',model,base)},{role:'user',content:user}],...extraChatParams(model)
     }));
     const lines=(data.choices[0].message.content||'').split('\n').map(x=>x.trim()).filter(Boolean);
     high.forEach(({h},j)=>{
@@ -1616,7 +1722,7 @@ async function routeReviewChat(makeBody){
   if(!rc.base||!rc.key||!rc.model)throw new Error('复盘 API 未配置完整（Base URL / Key / 模型名）');
   const res=await timedFetch(rc.base.replace(/\/$/,'')+'/chat/completions',{
     method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+rc.key},
-    body:JSON.stringify(makeBody(rc.model))
+    body:JSON.stringify(makeBody(rc.model,rc.base))
   });
   const data=await res.json();
   const usage=extractUsage(data);accumulateUsage('review',rc.model,usage);
@@ -1682,19 +1788,171 @@ function compileMachine(c,family){
 }
 // v3.4.1：机器面总长受档案 maxWords 约束（出口编译层）；滑条管"写多长"，档案管"最多读多长"。
 // 超长只在标点处收尾，不切半词；卡面正文与卡内存的数据完全不受影响。
-function clampByProfile(out){
+// v3.5：maxWordsOverride 让方言卡按自己的 maxWords（与档案同源值）收尾；不传则按当前档案。
+function clampByProfile(out,maxWordsOverride){
   const pf=matchProfile(pImgModel())||matchProfile(S.apiModel);
-  if(!pf||!pf.maxWords)return out;
+  const limit=(Number.isFinite(+maxWordsOverride)&&+maxWordsOverride>0)?+maxWordsOverride:(pf&&pf.maxWords);
+  if(!limit)return out;
   const units=String(out).replace(/[\s，。、；,.;：:]/g,'').length;
-  if(units<=pf.maxWords)return out;
-  const cut=Math.ceil(Math.min(String(out).length,pf.maxWords*1.6));
+  if(units<=limit)return out;
+  const cut=Math.ceil(Math.min(String(out).length,limit*1.6));
   const stops=[out.lastIndexOf('，',cut),out.lastIndexOf('。',cut),out.lastIndexOf('、',cut),out.lastIndexOf('；',cut),out.lastIndexOf(',',cut)];
   const p=Math.max(...stops);
-  const tail=p>=Math.floor(pf.maxWords*0.6)?out.slice(0,p+1):out.slice(0,cut);
+  const tail=p>=Math.floor(limit*0.6)?out.slice(0,p+1):out.slice(0,cut);
   return tail.replace(/[，,、；;。]+$/,'')+'。'; // 收尾只留一个句号，不留「，。」
 }
-// 复制按钮：按方言编译后复制
-function compiledPrompt(c,model){const sx=seriesInjection(c);return clampByProfile(compileMachine(c,machineFamily(model))+(sx?'；'+sx:''))}
+function promptUnits(s){return String(s||'').replace(/[\s，。、；,.;：:]/g,'').length}
+
+// ===== v3.5 出口适配：按方言卡编译 =====
+// 目标卡：'' / 'generic' = 通用版（走旧三档，按生图模型推断）；否则按档案 id 或 model 名找带 dialect 段的卡。
+function resolveDialectCard(target){
+  const t=String(target||'');
+  if(!t||t==='generic'||t==='auto')return null;
+  return (S.modelProfiles||[]).find(pf=>pf.id===t||pf.model===t)||null;
+}
+// 方言目标列表：通用版 + 所有带 dialect 段的档案（内置卡 + 用户卡 + 自定义卡）。
+function dialectTargets(){
+  return [{id:'generic',model:'通用版',dialect:null}]
+    .concat((S.modelProfiles||[]).filter(pf=>pf&&pf.dialect));
+}
+// 负面项：机器面 constraint 槽 + 卡上用户填写的负面（c.negatives / meta.negatives）。去重保序。
+function negativeItems(c){
+  const out=[];
+  const cons=(c&&c.machine&&c.machine.constraint)||'';
+  String(cons).split(/[,，、;；\n]+/).map(x=>x.trim()).filter(Boolean).forEach(x=>out.push(x));
+  const extra=(c&&c.negatives)||(c&&c.meta&&c.meta.negatives);
+  if(Array.isArray(extra))extra.forEach(x=>{const s=String(x||'').trim();if(s&&!out.includes(s))out.push(s)});
+  return [...new Set(out)];
+}
+// positive 策略：负面改正面表述的简单对照表；改不动返回 null（调用方丢弃并点名）。
+const POSITIVE_REWRITE=[
+  [/不要文字|无文字|画面文字|\btext\b/i,'画面无任何文字'],
+  [/水印|watermark/i,'画面无水印'],
+  [/畸形|坏手|bad anatomy|多余手指|多指/i,'手部结构正常'],
+  [/模糊|blurry|lowres|低清|低分辨率/i,'画面清晰锐利'],
+  [/低质量|worst quality|画质差|劣质/i,'画面干净规整'],
+  [/多余的人|extra people|多人重叠/i,'画面只有主体一人']
+];
+function toPositive(neg){
+  const s=String(neg||'').trim();
+  for(const [re,rep] of POSITIVE_REWRITE)if(re.test(s))return rep;
+  return null;
+}
+// FLUX 等 prose 卡剔除的质量填充词（剔除进编译说明）。
+const FILLER_RE=/\b(masterpiece|8k|best quality|highest quality|ultra[- ]?detailed|4k|highres)\b/gi;
+function stripFillers(s){
+  const hits=String(s||'').match(FILLER_RE)||[];
+  return {text:String(s||'').replace(FILLER_RE,'').replace(/[，,]{2,}/g,',').replace(/\s{2,}/g,' ').trim(),hits:[...new Set(hits)]};
+}
+function slotVals(c){
+  const m=(c&&c.machine)||{};
+  return {subj:m.subject||'主体',act:m.action||'',space:m.space||'主体居中',
+    light:m.light||'',color:m.color||'',style:m.style||'',cons:m.constraint||''};
+}
+// prose 骨架（沿用现顺序）；seedream=true 时用途/主体置前。tr=true 时结构词走 EN_MAP。
+function proseBody(v,tr,seedream){
+  const T=x=>tr?enTerm(x):x;
+  if(tr){
+    return [`Subject: ${T(v.subj)}`,v.act?`action: ${T(v.act)}`:'',v.space?`environment & composition: ${T(v.space)}`:'',
+      v.light?`lighting: ${T(v.light)}`:'',v.style?`style: ${T(v.style)}`:'',v.color?`dominant color: ${T(v.color)}`:''].filter(Boolean).join(', ')+'.';
+  }
+  const parts=seedream
+    ?[v.subj,v.act?('正在'+v.act):'',v.space?('位于'+v.space):'',v.light?('光线'+v.light):'',v.style?('画风'+v.style):'',v.color?('色调'+v.color):''].filter(Boolean)
+    :[`画面主体是${v.subj}`,v.act?`正在${v.act}`:'',v.space?`环境构图为${v.space}`:'',v.light?`光线为${v.light}`:'',v.style?`整体风格为${v.style}`:'',v.color?`主色调为${v.color}`:''].filter(Boolean);
+  return parts.join('，')+'。';
+}
+// 按负面策略处理：返回 {body, block(独立负面段)} 并往 notes 追加实际发生的变换。
+function applyNegStrategy(negs,d,tr,notes,body){
+  if(!negs.length)return {body,block:''};
+  const T=x=>tr?enTerm(x):x;
+  const sep=()=>{notes.push('负面单独分段');return {body,block:'\n'+(tr?'Negative':'负面')+'：'+negs.map(T).join(', ')}};
+  if(d.negative==='separate'||d.negative==='flag')return sep(); // flag 家族已在 flags 分支处理；这里兜底
+  if(d.negative==='positive'){
+    const good=[],drop=[];
+    negs.forEach(n=>{const p=toPositive(n);if(p)good.push(p);else drop.push(n)});
+    if(good.length){notes.push('负面改为正面并入正文');body=body.replace(/[。.]$/,'')+'；'+good.join('，')+'。'}
+    if(drop.length)notes.push('丢弃无法改写的负面：'+drop.join('、'));
+    return {body,block:''};
+  }
+  // none：约束写成结尾句，无独立负面段
+  notes.push('约束写成结尾句，无独立负面段');
+  return {body:body.replace(/[。.]$/,'')+'；注意避免：'+negs.map(T).join('、')+'。',block:''};
+}
+// 核心：按目标编译一张卡，返回 {text, notes, card, family}。notes 覆盖实际发生的变换，没发生的不写。
+function compileResolved(c,opts){
+  opts=opts||{};ensureLayers(c);
+  const target=opts.target||'',model=opts.model||pImgModel(),ar=opts.ar||'';
+  const card=resolveDialectCard(target),d=card&&card.dialect,notes=[];
+  const maxWords=d&&d.maxWords;
+  // 旧兜底：通用版或无 dialect 段的旧档案/自定义档案 → 走三档旧编译，行为保持
+  if(!d){
+    const fam=(card&&{midjourney:'midjourney',clip:'clip',llm:'llm'}[card.family])||machineFamily(model);
+    let text=compileMachine(c,fam);
+    const before=promptUnits(text);
+    text=clampByProfile(text);
+    if(promptUnits(text)<before)notes.push(`长度已收尾到 ${promptUnits(text)} 字`);
+    else notes.push(`长度 ${before} 字在建议内`);
+    return {text,notes,card,family:fam};
+  }
+  const v=slotVals(c),fam=d.family;
+  const tr=(d.langPref==='en'&&machineLang()==='zh');
+  if(tr)notes.push('已按目标偏好译为英文（专名保留原文）');
+  const negs=negativeItems(c);
+  let body='',block='',tail='';
+  if(fam==='flags'){
+    const phrase=[v.subj,v.act,v.space,v.light,v.color,v.style].filter(Boolean).map(x=>tr?enTerm(x):x).join(', ').replace(/[。]/g,'');
+    body=phrase;
+    // 约束 → --no
+    if(negs.length){tail+=' --no '+negs.map(x=>tr?enTerm(x):x).join(', ');notes.push('负面并入 --no')}
+    // suffix 模板：{ar}换比例；未选比例去掉 --ar {ar} 整段；stylize 只来自模板
+    const sfx=String(d.suffix||''),hadAr=/\{ar\}/.test(sfx);
+    let outSfx=sfx;
+    if(ar){outSfx=outSfx.replace(/\{ar\}/g,ar);if(hadAr)notes.push('比例 --ar '+ar)}
+    else if(hadAr){outSfx=outSfx.replace(/--ar\s*\{ar\}/g,'');notes.push('未指定比例，已去掉 --ar 段')}
+    outSfx=outSfx.replace(/\s{2,}/g,' ').trim();
+    if(outSfx)tail=' '+outSfx+tail;
+  }else if(fam==='tags'){
+    const tags=[v.subj,v.act,v.space,v.light,v.color,v.style].filter(Boolean).map(x=>(tr?enTerm(x):x).replace(/[。，；、]/g,' '));
+    // 沿用现两段格式：正向：… / 负面：…（langPref=en 时用 Positive/Negative），权重语法原样保留
+    body=(tr?'Positive':'正向')+'：'+tags.join(', ')+', (best quality:1.1)';
+    const r=applyNegStrategy(negs,d,tr,notes,body);body=r.body;block=r.block;
+  }else if(fam==='hybrid'){
+    body=proseBody(v,tr,false);
+    const tags=[v.light,v.color,v.style].filter(Boolean).map(x=>tr?enTerm(x):x);
+    if(tags.length){body=body.replace(/[。.]$/,'')+'；关键标签：'+tags.join(', ')+'。';notes.push('附关键标签')}
+    const r=applyNegStrategy(negs,d,tr,notes,body);body=r.body;block=r.block;
+  }else{ // prose
+    const seedream=/seedream|即梦|豆包/i.test(card.model)||/用途|重要信息靠前|主体.*前/.test(d.structure||'');
+    body=proseBody(v,tr,seedream);
+    if(seedream)notes.push('用途与主体前置');
+    // 剔除质量填充词（FLUX 等）；剔除必须出声
+    const st=stripFillers(body);
+    if(st.hits.length){body=st.text;notes.push('已剔除质量填充词：'+st.hits.join('/'))}
+    // GPT Image：约束改结尾独立句（applyNegStrategy 的 none 分支已覆盖；这里确保 constraint 不再出现在骨架里）
+    const r=applyNegStrategy(negs,d,tr,notes,body);body=r.body;block=r.block;
+  }
+  // 长度收尾（正文与尾巴/负面段分开，避免截掉参数尾巴）
+  const before=promptUnits(body);
+  body=clampByProfile(body,maxWords);
+  if(promptUnits(body)<before)notes.push(`长度已收尾到 ${promptUnits(body)} 字`);
+  else notes.push(`长度 ${before} 字在建议内`);
+  // 比例提示行：仅 flags 把比例写进尾巴，其余家族附提示行；未选不附
+  let ratioLine='';
+  if(ar&&fam!=='flags'){ratioLine=`\n（比例请在生成工具里设置：${ar}）`;notes.push('比例附提示行（不进正文）')}
+  const text=body+block+tail+ratioLine;
+  return {text,notes,card,family:fam};
+}
+// 一次复制的编译说明（人话，写进批次信息区常驻位）
+function compileNote(card,notes){
+  const name=card?card.model:'通用版';
+  return `已按 ${name} 版复制：`+(notes.length?notes.join(' · '):'按通用写法');
+}
+// 复制按钮：按目标编译后取文本（兼容旧调用：返回字符串）
+function compiledPrompt(c,model,opts){
+  const r=compileResolved(c,{...(opts||{}),model:model||pImgModel()});
+  const sx=seriesInjection(c);
+  return r.text+(sx?'；'+sx:'');
+}
 // 送出图：Image API 的 prompt 字段没有负面字段，CLIP 方言只取正向部分
 function apiPrompt(c,model){
   const out=compiledPrompt(c,model);
@@ -1713,19 +1971,81 @@ function adoptCheckFix(id,idx){
 
 // ===== v3.4 模型档案：内置示例 + 字段补全 + 匹配 =====
 // 内置档案来自《模型档案调研包》示例（FLUX.1 Schnell），仅作格式示范，用户可改可删。
+// v3.5：内置 8 张方言卡（初值照《方言卡调研附录》，2026-12-07 调研；数值是初值，卡可改）。
+// 注意：档案顶层 family=llm/clip/midjourney（读提示词家族，供旧编译兜底），
+//       dialect.family=prose/tags/flags/hybrid（生图出口家族）——两个概念，不可混用。
+const DIALECT_SOURCE='官方指南/社区速查卡（见方言卡调研附录）';
 const BUILTIN_PROFILES=[
-  {id:'builtin-flux-schnell',builtin:true,source:'内置示例 · FLUX 官方指南 + 本机实测',createdAt:0,
-   profileVer:1,model:'FLUX.1 Schnell',match:['flux.1 schnell','flux schnell','schnell'],
-   family:'llm',readLength:'medium',maxWords:120,style:'sentences',leadWeight:'high',
-   negative:'none',chinese:'weak',textRender:'weak',complexityDefault:2,
+  {id:'builtin-midjourney',builtin:true,source:'内置方言卡 · '+DIALECT_SOURCE,createdAt:0,
+   profileVer:1,model:'Midjourney',match:['midjourney','mj','discord'],
+   family:'midjourney',readLength:'short',maxWords:80,style:'phrases',leadWeight:'high',
+   negative:'flag',chinese:'weak',textRender:'weak',complexityDefault:1,
+   dialect:{family:'flags',negative:'flag',suffix:'--ar {ar} --stylize 250',textCeiling:10,langPref:'en',
+     structure:'主体短语靠前、零填充词',source:DIALECT_SOURCE,checkedAt:'2026-12-07',confidence:'mid'},
+   strengths:['短语+参数后置，参数后不接正文','--no 排除元素'],weaknesses:[],wasted:['长句','正文里塞参数'],
+   notes:'参数尾巴按方言卡模板生成，比例在复制面板选。',researchedBy:'Nekopoa 汇总，2026-12-07'},
+  {id:'builtin-flux-schnell',builtin:true,source:'内置方言卡 · FLUX 官方指南 + 本机实测',createdAt:0,
+   profileVer:1,model:'FLUX.1 Schnell',match:['flux.1 schnell','flux schnell','schnell','flux.1','flux'],
+   family:'llm',readLength:'medium',maxWords:150,style:'sentences',leadWeight:'high',
+   negative:'positive',chinese:'weak',textRender:'weak',complexityDefault:2,
+   dialect:{family:'prose',negative:'positive',suffix:'',textCeiling:25,langPref:'en',
+     structure:'完整句子与空间关系',source:'FLUX 官方指南 + 本机实测',checkedAt:'2026-12-07',confidence:'mid'},
    strengths:['自然语言句子理解好，空间关系大体听话','出图快，适合批量试错'],
    weaknesses:[
      {claim:'中文提示词服从度不稳，会丢元素（如猫耳、服装颜色）',source:'本机实测（DrawHat 吃狗粮测试，2026-12）',confidence:'mid'},
      {claim:'低引导下否定提示不生效，别指望 negative 排除元素',source:'Distinct AI 跨模型对比',confidence:'mid'}
    ],
-   wasted:['(权重:1.2) 语法','SDXL 式质量词堆'],
-   notes:'同一输入的画面句宜短、元素宜少；中文场景先想好英文版的给 AI 提示词。',
-   researchedBy:'Nekopoa 汇总（公开指南 + 本机实测），2026-12-07'}
+   wasted:['masterpiece / 8k / best quality 类质量填充词','(权重:1.2) 语法','SDXL 式质量词堆'],
+   notes:'编译时剔除质量填充词并在说明里注明；中文场景建议译成英文。',researchedBy:'Nekopoa 汇总，2026-12-07'},
+  {id:'builtin-sdxl',builtin:true,source:'内置方言卡 · '+DIALECT_SOURCE,createdAt:0,
+   profileVer:1,model:'SDXL',match:['sdxl','sd-xl','stable diffusion xl'],
+   family:'clip',readLength:'short',maxWords:80,style:'phrases',leadWeight:'high',
+   negative:'separate',chinese:'unknown',textRender:'weak',complexityDefault:1,
+   dialect:{family:'tags',negative:'separate',suffix:'',textCeiling:null,langPref:'en',
+     structure:'标签靠前权重高，超 77 token 提示分段（只提示不自动切）；权重语法保留',source:DIALECT_SOURCE,checkedAt:'2026-12-07',confidence:'mid'},
+   strengths:['逗号标签+权重语法成熟','独立负面框'],weaknesses:[],wasted:['长散文句'],
+   notes:'超 77 token 只提示分段，不自动切。',researchedBy:'Nekopoa 汇总，2026-12-07'},
+  {id:'builtin-sd35',builtin:true,source:'内置方言卡 · '+DIALECT_SOURCE,createdAt:0,
+   profileVer:1,model:'SD 3.5',match:['sd 3.5','sd3.5','sd3','stable diffusion 3'],
+   family:'llm',readLength:'medium',maxWords:120,style:'sentences',leadWeight:'high',
+   negative:'separate',chinese:'unknown',textRender:'weak',complexityDefault:2,
+   dialect:{family:'hybrid',negative:'separate',suffix:'',textCeiling:null,langPref:'en',
+     structure:'散文+标签混合，权重响应弱、少用',source:DIALECT_SOURCE,checkedAt:'2026-12-07',confidence:'mid'},
+   strengths:['散文理解优于旧 SD','可带少量标签'],weaknesses:[{claim:'对 (词:1.3) 权重响应弱',source:DIALECT_SOURCE,confidence:'mid'}],wasted:['重权重语法'],
+   notes:'混合式：散文骨架 + 少量关键标签 + 负面分段。',researchedBy:'Nekopoa 汇总，2026-12-07'},
+  {id:'builtin-gpt-image',builtin:true,source:'内置方言卡 · '+DIALECT_SOURCE,createdAt:0,
+   profileVer:1,model:'GPT Image',match:['gpt-image','gpt image','gptimage'],
+   family:'llm',readLength:'medium',maxWords:150,style:'sentences',leadWeight:'high',
+   negative:'none',chinese:'good',textRender:'mid',complexityDefault:2,
+   dialect:{family:'prose',negative:'none',suffix:'',textCeiling:60,langPref:'either',
+     structure:'场景→主体→细节→约束，像一份简短创作 brief',source:DIALECT_SOURCE,checkedAt:'2026-12-07',confidence:'mid'},
+   strengths:['指令遵循强','复杂场景可读'],weaknesses:[],wasted:['关键词堆砌'],
+   notes:'约束写成结尾独立句，无独立负面段。',researchedBy:'Nekopoa 汇总，2026-12-07'},
+  {id:'builtin-nano-banana',builtin:true,source:'内置方言卡 · '+DIALECT_SOURCE,createdAt:0,
+   profileVer:1,model:'Nano Banana',match:['nano banana','nanobanana','banana'],
+   family:'llm',readLength:'medium',maxWords:150,style:'sentences',leadWeight:'high',
+   negative:'positive',chinese:'good',textRender:'mid',complexityDefault:2,
+   dialect:{family:'prose',negative:'positive',suffix:'',textCeiling:50,langPref:'either',
+     structure:'叙事句，不要关键词列表',source:DIALECT_SOURCE,checkedAt:'2026-12-07',confidence:'mid'},
+   strengths:['叙事句理解好'],weaknesses:[],wasted:['关键词列表'],
+   notes:'负面改正面并入正文末。',researchedBy:'Nekopoa 汇总，2026-12-07'},
+  {id:'builtin-seedream',builtin:true,source:'内置方言卡 · 火山引擎 Seedream 官方指南转述',createdAt:0,
+   profileVer:1,model:'Seedream',match:['seedream','即梦','豆包'],
+   family:'llm',readLength:'medium',maxWords:150,style:'sentences',leadWeight:'high',
+   negative:'separate',chinese:'good',textRender:'weak',complexityDefault:2,
+   dialect:{family:'prose',negative:'separate',suffix:'',textCeiling:null,langPref:'zh',
+     structure:'用途+主体+行为+环境在前，光线/风格在后；重要信息靠前（后半段权重下降）',
+     source:'火山引擎 Seedream 4.0–5.0 官方提示词指南的转述整理',checkedAt:'2026-12-07',confidence:'mid'},
+   strengths:['中文画面感词汇响应好','重要信息靠前'],weaknesses:[],wasted:['后半段堆重要元素'],
+   notes:'主体/用途置前；负面用英文术语更稳；比例走提示行。',researchedBy:'Nekopoa 汇总，2026-12-07'},
+  {id:'builtin-qwen-image',builtin:true,source:'内置方言卡 · '+DIALECT_SOURCE,createdAt:0,
+   profileVer:1,model:'Qwen-Image',match:['qwen-image','qwen image','qwenimage','通义'],
+   family:'llm',readLength:'medium',maxWords:150,style:'sentences',leadWeight:'high',
+   negative:'positive',chinese:'good',textRender:'strong',complexityDefault:2,
+   dialect:{family:'prose',negative:'positive',suffix:'',textCeiling:60,langPref:'zh',
+     structure:'以旁观者视角描述成品画面一整段，数量用文字、位置靠边沿描述',source:DIALECT_SOURCE,checkedAt:'2026-12-07',confidence:'mid'},
+   strengths:['中文语义稳，画面文字较强'],weaknesses:[],wasted:['阿拉伯数字计数','关键词列表'],
+   notes:'数量用中文文字，主体靠边沿描述。',researchedBy:'Nekopoa 汇总，2026-12-07'}
 ];
 // 家族默认：缺项按家族补，不编造来源
 const PROFILE_FAMILY_DEFAULT={
@@ -1734,6 +2054,32 @@ const PROFILE_FAMILY_DEFAULT={
   midjourney:{readLength:'short',maxWords:80,style:'phrases',leadWeight:'high',negative:'inline',chinese:'unknown',textRender:'weak',complexityDefault:2}
 };
 const PROFILE_FIELDS=['family','readLength','maxWords','style','leadWeight','negative','chinese','textRender','complexityDefault'];
+// v3.5：按档案顶层 family 推断方言卡默认值（旧档案/自定义档案无 dialect 段时的兜底）
+function dialectDefaults(fam){
+  if(fam==='midjourney')return {family:'flags',negative:'flag',suffix:'--ar {ar}',langPref:'en'};
+  if(fam==='clip')return {family:'tags',negative:'separate',suffix:'',langPref:'en'};
+  return {family:'prose',negative:'none',suffix:'',langPref:'either'}; // llm
+}
+// v3.5：规范化 dialect 段。字段缺失不报错、按家族兜底；maxWords 与档案同源（复用档案值，不另设第二套）。
+function normalizeDialect(raw,fam,maxWords){
+  const def=dialectDefaults(fam);
+  const r=(raw&&typeof raw==='object')?raw:{};
+  const fams=['prose','tags','flags','hybrid'];
+  const negs=['separate','flag','positive','none'];
+  const langs=['zh','en','either'];
+  const family=fams.includes(r.family)?r.family:def.family;
+  const negative=negs.includes(r.negative)?r.negative:def.negative;
+  const langPref=langs.includes(r.langPref)?r.langPref:def.langPref;
+  const suffix=typeof r.suffix==='string'?r.suffix:def.suffix;
+  const textCeiling=(r.textCeiling===null||r.textCeiling===undefined||r.textCeiling==='')?null
+    :(Number.isFinite(+r.textCeiling)&&+r.textCeiling>0?Math.round(+r.textCeiling):null);
+  const conf=['high','mid','low'].includes(r.confidence)?r.confidence:'low';
+  return {family,negative,suffix,langPref,textCeiling,
+    structure:typeof r.structure==='string'?r.structure:'',
+    source:typeof r.source==='string'?r.source:'',
+    checkedAt:typeof r.checkedAt==='string'?r.checkedAt:'',
+    confidence:conf,maxWords:maxWords};
+}
 // 校验必填 + 补全默认。返回 {ok,error,profile}。只接受 profileVer=1、model 非空、match 非空数组、family 合法。
 function validateProfile(raw){
   if(!raw||typeof raw!=='object')return {ok:false,error:'档案不是合法的 JSON 对象'};
@@ -1755,6 +2101,8 @@ function validateProfile(raw){
   pf.maxWords=Math.max(20,Math.min(600,parseInt(pf.maxWords,10)||def.maxWords));
   // 弱项可信度规范化：非法值一律按 low（low 不进体检）
   pf.weaknesses.forEach(w=>{if(!['high','mid','low'].includes(w.confidence))w.confidence='low'});
+  // v3.5：dialect 段（生图方言卡）——只有原本带这段才规范化；旧档案/自定义档案没有就保持没有，走三档兜底
+  if(raw.dialect)pf.dialect=normalizeDialect(raw.dialect,fam,pf.maxWords);
   return {ok:true,profile:pf};
 }
 // 按模型名匹配档案：match 串大小写不敏感，命中任一则为激活档案
@@ -1827,6 +2175,10 @@ const DEFAULT = {
   // v3.4：模型档案（全局，不随项目）、收藏夹（全局）、复杂度默认设置
   modelProfiles:structuredClone(BUILTIN_PROFILES), favorites:[],
   rememberComplexity:false, complexityDefault:2, wordTarget:0, // 记住的是滑条字数；0=没记过，跟档位走
+  // v3.5：复制时记住上次目标与比例（全局，存设置）；''=通用版/不指定
+  copyTarget:'', copyAr:'',
+  // v3.6：角色预设（全局，跨项目）；发送版压缩开关（默认开）
+  presets:[], sendCompress:true,
   projects:[], current:0
 };
 // v3.1 槽位表：惊喜位恒 1，其余在安心位/探索位间平分（奇数时安心位多 1）
@@ -1894,6 +2246,13 @@ function load(){
     if(typeof merged.rememberComplexity!=='boolean')merged.rememberComplexity=DEFAULT.rememberComplexity;
     if(![1,2,3].includes(+merged.complexityDefault))merged.complexityDefault=DEFAULT.complexityDefault;
     if(typeof merged.wordTarget!=='number'||merged.wordTarget<20||merged.wordTarget>400)merged.wordTarget=DEFAULT.wordTarget;
+    // v3.5：已有 dialect 段的档案补全缺失字段；无段的旧档案保持无段（走三档兜底）
+    (merged.modelProfiles||[]).forEach(pf=>{if(pf.dialect)pf.dialect=normalizeDialect(pf.dialect,pf.family,pf.maxWords)});
+    if(typeof merged.copyTarget!=='string')merged.copyTarget=DEFAULT.copyTarget;
+    if(typeof merged.copyAr!=='string')merged.copyAr=DEFAULT.copyAr;
+    // v3.6：角色预设 / 发送版压缩开关（旧数据补默认）
+    if(!Array.isArray(merged.presets))merged.presets=[];
+    if(typeof merged.sendCompress!=='boolean')merged.sendCompress=DEFAULT.sendCompress;
     ['langPreset','imgPreset','langPreset2','imgPreset2'].forEach(k=>{if(typeof merged[k]!=='string'||!merged[k])merged[k]='custom'});
     // v3.0：惊喜位模式 / 机器面语言 / 套餐解锁（旧数据补默认）
     if(!merged.surpriseMode)merged.surpriseMode=DEFAULT.surpriseMode;
@@ -1927,6 +2286,19 @@ function load(){
       if(!pr.anchors)pr.anchors={style:[],role:[]};
       if(!Array.isArray(pr.anchors.style))pr.anchors.style=[];
       if(!Array.isArray(pr.anchors.role))pr.anchors.role=[];
+      // v3.6：项目人设固定位 + 套用预设标记（旧项目补默认，人设不自动迁移）
+      if(typeof pr.persona!=='string')pr.persona='';
+      if(!('presetId' in pr))pr.presetId=null;
+      if(typeof pr.presetName!=='string')pr.presetName='';
+    });
+    // v3.6：预设结构补全（图数组、时间戳），不动内容
+    (merged.presets||[]).forEach(pf=>{
+      if(!Array.isArray(pf.roleAnchors))pf.roleAnchors=[];
+      if(!Array.isArray(pf.styleAnchors))pf.styleAnchors=[];
+      if(typeof pf.persona!=='string')pf.persona='';
+      if(typeof pf.prefNotes!=='string')pf.prefNotes='';
+      if(typeof pf.name!=='string')pf.name='未命名角色';
+      if(typeof pf.updatedAt!=='number')pf.updatedAt=Date.now();
     });
     return merged;
   }}catch(e){saveCorruptSnapshot();}
@@ -1961,13 +2333,25 @@ function allImageRefs(pr){
   ['style','role'].forEach(k=>(a[k]||[]).forEach(x=>{if(x&&x.id)out.push({kind:'anchor:'+k,obj:x})}));
   return out;
 }
-// 序列化到 localStorage 时剥离图片 dataURL，只留 id + 元数据引用（v3.1）
+// v3.6：列出所有角色预设里的锚图记录（供迁移/备份/回填统一处理）
+function allPresetImageRefs(state){
+  const out=[];
+  (state.presets||[]).forEach(pf=>{
+    ['roleAnchors','styleAnchors'].forEach(k=>(pf[k]||[]).forEach(x=>{if(x&&x.id)out.push({kind:'preset:'+k,obj:x})}));
+  });
+  return out;
+}
+// v3.6：遍历全部图片引用（项目 + 预设）
+function allImageRefsGlobal(state){
+  const out=[];
+  (state.projects||[]).forEach(pr=>allImageRefs(pr).forEach(r=>out.push(r)));
+  allPresetImageRefs(state).forEach(r=>out.push(r));
+  return out;
+}
+// 序列化到 localStorage 时剥离图片 dataURL，只留 id + 元数据引用（v3.1 / v3.6 含预设）
 function stripImagesForStorage(state){
   const d=JSON.parse(JSON.stringify(state));
-  (d.projects||[]).forEach(pr=>{
-    (pr.images||[]).forEach(im=>{delete im.src});
-    const a=pr.anchors||{};['style','role'].forEach(k=>(a[k]||[]).forEach(x=>delete x.src));
-  });
+  allImageRefsGlobal(d).forEach(({obj})=>delete obj.src);
   return d;
 }
 // 图片存储就绪标记：迁移/校验成功前为 false，save 仍写完整快照（保住老数据）
@@ -2078,15 +2462,13 @@ async function initImageStore(){
   }
   setMigrateUI('migrating','');
   try{
-    // 1) 收集当前内存状态里所有仍内嵌 dataURL 的图片（老格式）
+    // 1) 收集当前内存状态里所有仍内嵌 dataURL 的图片（老格式；v3.6 含预设）
     const pending=[];
-    (S.projects||[]).forEach(pr=>{
-      allImageRefs(pr).forEach(({obj})=>{
-        if(typeof obj.src==='string'&&/^data:image\//.test(obj.src)){
-          if(!obj.id)obj.id=uid(); // 稳定 ID：无 ID 的生成并写回引用
-          pending.push({id:obj.id,src:obj.src,obj});
-        }
-      });
+    allImageRefsGlobal(S).forEach(({obj})=>{
+      if(typeof obj.src==='string'&&/^data:image\//.test(obj.src)){
+        if(!obj.id)obj.id=uid(); // 稳定 ID：无 ID 的生成并写回引用
+        pending.push({id:obj.id,src:obj.src,obj});
+      }
     });
     // 2) 先全部写入 IDB
     for(const it of pending)await idbPut(it.id,it.src);
@@ -2100,9 +2482,7 @@ async function initImageStore(){
     }
     // 4) 校验全过：把已在 IDB 的图片回到内存（新格式下内存也保留 src 供渲染），再改写 localStorage（剥离 dataURL）
     const all=await idbGetAll(), map={};all.forEach(x=>map[x.id]=x.src);
-    (S.projects||[]).forEach(pr=>{
-      allImageRefs(pr).forEach(({obj})=>{if(!obj.src&&obj.id&&map[obj.id])obj.src=map[obj.id]});
-    });
+    allImageRefsGlobal(S).forEach(({obj})=>{if(!obj.src&&obj.id&&map[obj.id])obj.src=map[obj.id]});
     imgStoreReady=true;imgStoreError='';
     save(); // 现在 save 会剥离 dataURL，只留 id + 元数据
     setMigrateUI('done','');
@@ -2137,12 +2517,13 @@ function switchProject(idx){
   document.getElementById('projNewName').value=p.name;
   document.getElementById('projName').value=p.name;
   document.getElementById('curProjName').textContent=p.name;
+  updatePresetChip();
   save();renderAll();renderGovernance();applyStageVisibility();
   renderProjList();
   return true;
 }
 // v3.0：项目新增 anchors（参考图锚点：style/role 两类，各存 {id,name,src}）
-function newProject(name){return {id:uid(),name,createdAt:Date.now(),cards:[],images:[],prefs:[],memory:'',memFails:[],memArchive:[],focusId:null,secondId:null,seriesOn:false,seriesStyle:'',batches:0,lastModels:{},batchLog:[],anchors:{style:[],role:[]}}}
+function newProject(name){return {id:uid(),name,createdAt:Date.now(),cards:[],images:[],prefs:[],memory:'',memFails:[],memArchive:[],focusId:null,secondId:null,seriesOn:false,seriesStyle:'',batches:0,lastModels:{},batchLog:[],anchors:{style:[],role:[]},persona:'',presetId:null,presetName:''}}
 function ensureAnchors(p){if(!p.anchors)p.anchors={style:[],role:[]};if(!Array.isArray(p.anchors.style))p.anchors.style=[];if(!Array.isArray(p.anchors.role))p.anchors.role=[];return p.anchors}
 function uid(){return Math.random().toString(36).slice(2,10)}
 function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -2610,6 +2991,28 @@ function demoGenerate(seed,anchor,anchors){
 const SOLOT_DETAIL={comfort:['窗台积着薄灰','桌角一只旧杯','光线停在半空'],explore:['视角悄悄偏了一寸','影子比人先到','一滴水悬着没落'],surprise:['多出一道不该有的门','颜色背叛了它','静物忽然转过身']};
 // v3.0：多模态模型检测（用于判断能否把参考图直接发给文本模型）
 function isMultimodal(model){const m=(model||'').toLowerCase();return /gpt-4o|gpt-4\.1|gpt-4v|vision|gemini|claude|qwen.*vl|qwen-vl|glm-4v/i.test(m)}
+// v3.6：参考图发送版——长边压到 ≤1568（JPEG 质量 0.85），原图存储/显示不变；即时生成不落库。
+// 非 dataURL（如 http 链接）或已小于上限 → 原样返回；开关关闭 → 原样返回。
+const SEND_MAX_EDGE=1568, SEND_QUALITY=0.85;
+function sendVersionOf(src){
+  return new Promise(resolve=>{
+    if(!S.sendCompress || typeof src!=='string' || !/^data:image\//.test(src)){resolve(src);return}
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const long=Math.max(img.width||0,img.height||0);
+        if(!long||long<=SEND_MAX_EDGE){resolve(src);return} // 已够小，原样发
+        const scale=SEND_MAX_EDGE/long;
+        const cv=document.createElement('canvas');
+        cv.width=Math.max(1,Math.round(img.width*scale));cv.height=Math.max(1,Math.round(img.height*scale));
+        cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+        resolve(cv.toDataURL('image/jpeg',SEND_QUALITY));
+      }catch(e){resolve(src)} // 压缩失败不阻断发送，原样发
+    };
+    img.onerror=()=>resolve(src);
+    img.src=src;
+  });
+}
 // 参考图锚点的文字描述（降级用：模型不支持图，或演示模式）
 function anchorDesc(){
   const a=ensureAnchors(P());
@@ -2713,8 +3116,8 @@ async function startCompress(){
     let compressed;
     if(demo)compressed=demoCompress(oldText);
     else{try{
-      const {data}=await routeChat(model=>({model,messages:[
-        {role:'system',content:'把下面多条「模型失败经验」压成不超过 5 条要点，保留每个具体症状，去掉重复。只输出要点，每条一行，用「- 」开头。'},
+      const {data}=await routeChat((model,base)=>({model,messages:[
+        {role:'system',content:plainSystemBody('把下面多条「模型失败经验」压成不超过 5 条要点，保留每个具体症状，去掉重复。只输出要点，每条一行，用「- 」开头。',model,base)},
         {role:'user',content:oldText}],temperature:0.2,...extraChatParams(model)}));
       compressed=data.choices[0].message.content.trim();
     }catch(e){compressed=demoCompress(oldText)+'\n〔模型压缩失败，已用本地兜底〕'}}
@@ -2725,8 +3128,8 @@ async function startCompress(){
     let compressed;
     if(demo)compressed=demoCompress(oldText);
     else{try{
-      const {data}=await routeChat(model=>({model,messages:[
-        {role:'system',content:'把下面的「记忆笔记」压缩成要点，保留所有具体观察/配方/一致性要点，去掉重复和空话，不超过原文一半字数。只输出要点，每条一行，用「- 」开头。'},
+      const {data}=await routeChat((model,base)=>({model,messages:[
+        {role:'system',content:plainSystemBody('把下面的「记忆笔记」压缩成要点，保留所有具体观察/配方/一致性要点，去掉重复和空话，不超过原文一半字数。只输出要点，每条一行，用「- 」开头。',model,base)},
         {role:'user',content:oldText}],temperature:0.2,...extraChatParams(model)}));
       compressed=data.choices[0].message.content.trim();
     }catch(e){compressed=demoCompress(oldText)+'\n〔模型压缩失败，已用本地兜底〕'}}
@@ -2777,20 +3180,22 @@ async function apiGenerate(seed,anchor,anchors,singleDim){
   const userBase=`${batchLine}\n输入：${seed||'（空，纯发散）'}${anchorLine}\n发散度：${S.divergence}%${dimLine}${singleLine}`;
   // v3.4.1：分卡识别放宽后仍解析为 0 张真卡时，带一句格式提醒自动重试一次
   const FORMAT_REMIND='\n\n【输出格式提醒】请严格用「### 卡1·短标题」这样的分卡标题（## 卡1 或 **卡1** 也行），每张卡下面写「钩子｜…」和「画面｜…」两行；只输出卡本身，不要总结。';
-  const send=remind=>routeChat(model=>{
+  // v3.6：发送版只算一次（与模型/主备无关），多模态发送时用压缩版，原图存储与显示不变
+  const sendImgs=hasImg?await Promise.all([...(anchors.style||[]),...(anchors.role||[])].map(async a=>({name:a.name,url:await sendVersionOf(a.src)}))):[];
+  const send=remind=>routeChat((model,base)=>{
     const mm=isMultimodal(model);
     const imgDescLine=(hasImg&&!mm)?`\n参考图锚点（图未随文发送）：${anchorDesc()}。请在机器面注明需要参考这些图。`:'';
     let userContent=userBase+imgDescLine+(remind||'');
     if(hasImg&&mm){
       const parts=[{type:'text',text:userBase+imgDescLine+(remind||'')+'\n\n下面是参考图：风格锚请学画风/色调/质感，角色锚请保持长相/造型一致。'}];
-      [...(anchors.style||[]),...(anchors.role||[])].forEach(a=>{
+      sendImgs.forEach(a=>{
         parts.push({type:'text',text:`[${a.name}]`});
-        parts.push({type:'image_url',image_url:{url:a.src}});
+        parts.push({type:'image_url',image_url:{url:a.url}});
       });
       userContent=parts;
     }
     return {model,messages:[
-      {role:'system',content:systemPrompt(model)},{role:'user',content:userContent}
+      {role:'system',content:chatSystemBody(model,base)},{role:'user',content:userContent}
     ],temperature:S.divergence/100,...extraChatParams(model)};
   });
   let r=await send('');
@@ -2902,20 +3307,176 @@ function parseCards(text,target,seed){
 }
 
 // ---------- Card actions ----------
+// v3.5：复制提示词先弹贴卡面板选目标/比例，记住上次选择；不再静默用一个用户看不见的目标。
+const AR_OPTIONS=['','1:1','3:4','4:3','16:9','9:16','3:2','2:3'];
 function copyPrompt(id){
-  const c=P().cards.find(x=>x.id===id); if(!c)return;
-  const out=compiledPrompt(c);
-  navigator.clipboard?.writeText(out).catch(()=>{});
-  metricUse(c);
-  advance(c,'used'); toast('给 AI 的提示词已复制（'+FAMILY_NAME[machineFamily()].split('（')[0]+'）→ 已取用');
+  const c=P().cards.find(x=>x.id===id);if(!c)return;
+  const cardEl=document.querySelector(`.concept-card[data-card="${id}"]`);
+  const wasOpen=cardEl&&cardEl.classList.contains('copy-open');
+  document.querySelectorAll('.concept-card.copy-open').forEach(x=>{x.classList.remove('copy-open');const p=x.querySelector('.copy-panel');if(p)p.remove()});
+  if(wasOpen)return; // 再点一次收起
+  ui.copyCard=id;
+  ui.copyTarget=S.copyTarget||'generic';
+  ui.copyAr=S.copyAr||'';
+  ui.copySecond='';
+  ui.copyTranslated=null;
+  if(cardEl){cardEl.classList.add('copy-open');renderCopyPanel(cardEl,id)}
+}
+function targetChipHTML(t,selId,curVal){
+  const stale=(t.dialect&&t.dialect.checkedAt&&isStaleDialect(t.dialect.checkedAt));
+  return `<button type="button" class="cp-chip ${curVal===t.id?'on':''} ${stale?'review':''}" data-${selId}="${esc(t.id)}">${esc(t.model)}${t.dialect?' · '+DIALECT_FAM_CN[t.dialect.family]:''}</button>`;
+}
+function renderCopyPanel(cardEl,id){
+  let panel=cardEl.querySelector('.copy-panel');
+  if(!panel){panel=document.createElement('div');panel.className='copy-panel';cardEl.appendChild(panel)}
+  const targets=dialectTargets();
+  const chosen=targets.find(t=>t.id===ui.copyTarget)||targets[0];
+  panel.innerHTML=`
+    <div class="cp-hint">复制到哪个工具？选目标后按它的写法编译，比例可另选。</div>
+    <div class="cp-hint">目标</div>
+    <div class="chip-row" id="cpTargets">${targets.map(t=>targetChipHTML(t,'target',ui.copyTarget)).join('')}</div>
+    <div class="cp-hint">比例</div>
+    <div class="chip-row" id="cpArs">${AR_OPTIONS.map(a=>`<button type="button" class="cp-chip ${ui.copyAr===a?'on':''}" data-ar="${esc(a)}">${a||'不指定'}</button>`).join('')}</div>
+    <div class="cp-actions">
+      <button class="mini primary-act" id="cpDoCopy">⧉ 复制这版</button>
+      <button class="mini" id="cpAddSecond">＋ 再加一版</button>
+    </div>
+    <div id="cpSecondBox">${ui.copySecond?(()=>{
+      const others=dialectTargets().filter(t=>t.id!==ui.copyTarget);
+      return `<div class="cp-hint">第二版目标</div><div class="chip-row" id="cpSecondTargets">${others.map(t=>targetChipHTML(t,'second',ui.copySecond)).join('')}</div>
+        <div class="cp-actions"><button class="mini primary-act" id="cpDoBoth">⧉ 复制两版</button></div>`;
+    })():''}</div>
+    <div class="cp-other">
+      <input id="cpOtherModel" placeholder="其他模型名（可选贴官方指南）">
+      <button class="mini" id="cpTranslate">现翻这版</button>
+    </div>
+    <div id="cpTranslatedBox"></div>
+    <div class="cp-hint">当前：${esc(chosen.model)} · ${chosen.dialect?DIALECT_FAM_CN[chosen.dialect.family]+' / '+DIALECT_NEG_CN[chosen.dialect.negative]:'旧三档兜底'}${ui.copyAr?' · '+esc(ui.copyAr):''}</div>`;
+  panel.querySelectorAll('#cpTargets [data-target]').forEach(b=>b.onclick=()=>{
+    ui.copyTarget=b.dataset.target;S.copyTarget=ui.copyTarget;save();renderCopyPanel(cardEl,id);
+  });
+  panel.querySelectorAll('#cpArs [data-ar]').forEach(b=>b.onclick=()=>{
+    ui.copyAr=b.dataset.ar;S.copyAr=ui.copyAr;save();renderCopyPanel(cardEl,id);
+  });
+  document.getElementById('cpDoCopy').onclick=()=>doCopyWithTargets(id,[ui.copyTarget]);
+  document.getElementById('cpAddSecond').onclick=()=>{
+    ui.copySecond=ui.copySecond?'':'generic';
+    renderCopyPanel(cardEl,id);
+  };
+  if(ui.copySecond){
+    panel.querySelectorAll('#cpSecondTargets [data-second]').forEach(b=>b.onclick=()=>{
+      ui.copySecond=b.dataset.second;renderCopyPanel(cardEl,id);
+    });
+    document.getElementById('cpDoBoth').onclick=()=>doCopyWithTargets(id,[ui.copyTarget,ui.copySecond]);
+  }
+  document.getElementById('cpTranslate').onclick=()=>translateForModel(id);
+  if(ui.copyTranslated){
+    document.getElementById('cpTranslatedBox').innerHTML=
+      `<div class="compress-proposal"><div class="cp-label">${esc(ui.copyTranslated.model)} 版（${esc(ui.copyTranslated.verified?'已按指南':'未核实：按通用写法')}）</div>
+       <pre style="white-space:pre-wrap;font-size:11px">${esc(ui.copyTranslated.text)}</pre>
+       <div class="cp-actions"><button class="mini" id="cpCopyTranslated">复制这版</button><button class="mini" id="cpSaveDialect">存为方言卡</button></div></div>`;
+    document.getElementById('cpCopyTranslated').onclick=()=>{
+      navigator.clipboard?.writeText(ui.copyTranslated.text).catch(()=>{});
+      const c=P().cards.find(x=>x.id===id);if(c)metricUse(c);
+      showCompileNote(`已按 ${ui.copyTranslated.model} 版复制（现翻 · ${ui.copyTranslated.verified?'按指南':'未核实：按通用写法'}）`);
+      toast('现翻版已复制 → 已取用');
+    };
+    document.getElementById('cpSaveDialect').onclick=()=>proposeDialectCard(id);
+  }
+}
+const DIALECT_FAM_CN={prose:'自然句',tags:'标签权重',flags:'短语参数',hybrid:'混合'};
+const DIALECT_NEG_CN={separate:'独立负面段',flag:'--no',positive:'正面改写',none:'结尾句'};
+// 真正执行复制：targets 可 1 或 2 个；双版本带标注分段一次复制。
+function doCopyWithTargets(id,targets){
+  const c=P().cards.find(x=>x.id===id);if(!c)return;
+  const model=pImgModel();
+  const parts=[],notes=[],labels=[];
+  targets.forEach((t,i)=>{
+    const r=compileResolved(c,{target:t,ar:ui.copyAr,model});
+    const label=r.card?r.card.model:'通用版';
+    labels.push(label);
+    notes.push(compileNote(r.card,r.notes));
+    parts.push(targets.length>1?`【版本 ${i+1} · ${label}】\n${r.text}`:r.text);
+  });
+  const text=parts.join('\n\n————\n\n');
+  navigator.clipboard?.writeText(text).catch(()=>{});
+  metricUse(c);advance(c,'used');
+  // lastCompile 记到卡上；作品包导出带「导出目标」
+  c.lastCompile={target:targets[0],ar:ui.copyAr,at:Date.now(),labels};
+  save();
+  // 编译说明常驻，覆盖实际发生的每项变换
+  showCompileNote(notes.join(' ｜ ')+' → 已取用');
+  // 收起面板
+  const cardEl=document.querySelector(`.concept-card[data-card="${id}"]`);
+  if(cardEl){cardEl.classList.remove('copy-open');const p=cardEl.querySelector('.copy-panel');if(p)p.remove()}
+}
+function showCompileNote(text){
+  const el=document.getElementById('compileNote');if(!el)return;
+  el.textContent=text;el.classList.add('show');
+}
+// 方言卡核对日期距今 >180 天 → 目标 chip 上标「建议复核」（中性，不拦截）
+function isStaleDialect(checkedAt){
+  if(!checkedAt)return false;
+  const t=Date.parse(checkedAt);if(!Number.isFinite(t))return false;
+  return (Date.now()-t)>180*86400000;
+}
+// 无卡模型现翻：调语言段把这张卡翻成目标模型版。无指南按通用散文，头部注明「未核实」。
+async function translateForModel(id){
+  const c=P().cards.find(x=>x.id===id);if(!c)return;
+  const cardEl=document.querySelector(`.concept-card[data-card="${id}"]`);
+  const nameEl=cardEl&&cardEl.querySelector('#cpOtherModel');
+  const model=(nameEl&&nameEl.value.trim())||'';
+  if(!model){toast('先填模型名');return}
+  const guide=(nameEl&&nameEl.dataset.guide)||'';
+  const base=compileResolved(c,{target:ui.copyTarget,ar:ui.copyAr,model:pImgModel()}).text;
+  let text,verified=false;
+  if(S.mode==='api'&&S.apiKey){
+    try{
+      const {data}=await routeChat((m,mb)=>({model:m,messages:[
+        {role:'system',content:plainSystemBody(`你是提示词编译助手。把下面的提示词改写成适合「${model}」的写法。${guide?'严格遵循这份官方指南：'+guide:'只做通用改写：连贯散文、重要信息靠前、去掉其他模型的专有参数。'}\n只输出改写后的提示词本身，不要解释。`,m,mb)},
+        {role:'user',content:base}],temperature:0.3,...extraChatParams(m)}));
+      text=(data.choices[0].message.content||'').trim();
+      verified=!!guide;
+    }catch(e){text=base;toast('现翻失败，已按通用写法兜底')}
+  }else{
+    text=base; // 演示模式：本地通用写法兜底，诚实标注未核实
+  }
+  if(!verified)text='未核实：按通用写法\n'+text;
+  ui.copyTranslated={model,text,verified,guide};
+  if(cardEl)renderCopyPanel(cardEl,id);
+}
+// 存为方言卡（提案制）：生成 dialect 卡草案，用户确认才存；confidence=低，来源标现翻+日期。
+function proposeDialectCard(id){
+  const tr=ui.copyTranslated;if(!tr)return;
+  const box=document.getElementById('dialectProposal');
+  const base=resolveDialectCard(ui.copyTarget);
+  const fam=base&&base.dialect?base.dialect.family:'prose';
+  const draft={profileVer:1,model:tr.model,match:[tr.model.toLowerCase()],family:'llm',
+    source:'现翻 '+new Date().toISOString().slice(0,10),complexityDefault:2,
+    dialect:{family:fam,negative:(base&&base.dialect?base.dialect.negative:'none'),suffix:'',textCeiling:null,
+      langPref:(base&&base.dialect?base.dialect.langPref:'zh'),structure:'现翻通用写法',
+      source:'现翻（未核实）',checkedAt:new Date().toISOString().slice(0,10),confidence:'low'}};
+  const v=validateProfile(draft);
+  if(!v.ok){notify('方言卡草案没建起来。'+v.error,v.error);return}
+  const pf=v.profile;
+  box.innerHTML=`<div class="compress-proposal"><div class="cp-label">存为方言卡 · ${esc(pf.model)} · 待确认</div>
+    <div class="pf-line">家族：${DIALECT_FAM_CN[pf.dialect.family]} · 负面：${DIALECT_NEG_CN[pf.dialect.negative]} · 可信度：低（不进方言体检）</div>
+    <div class="note" style="font-size:11px">来源：${esc(pf.source)}。低可信卡可在档案页复核后再改来源与可信度。</div>
+    <div class="cp-actions"><button class="mini" id="dialectSave">✓ 确认存卡</button><button class="mini" id="dialectCancel">取消</button></div></div>`;
+  document.getElementById('dialectSave').onclick=()=>{
+    if(S.modelProfiles.some(x=>x.model===pf.model)){toast('已有同名档案，请改模型名');return}
+    S.modelProfiles.push(pf);save();box.innerHTML='';refreshProfileUI();
+    toast('方言卡已保存（可信度低，可在档案页复核）');
+  };
+  document.getElementById('dialectCancel').onclick=()=>{box.innerHTML=''};
 }
 // 预览机器面：编译结果先给人看，确认后再复制（不改状态、不计取用）
 function previewMachine(id){
   const c=P().cards.find(x=>x.id===id);if(!c)return;
-  const out=compiledPrompt(c),fam=FAMILY_NAME[machineFamily()];
-  const txt=`【${fam} · 给 AI 的提示词】\n（按卡里的内容编译，钩子句的修辞不会喂给模型）\n\n${out}`;
+  const r=compileResolved(c,{target:ui.copyCard?ui.copyTarget:'',ar:ui.copyCard?ui.copyAr:'',model:pImgModel()});
+  const txt=`【${r.card?r.card.model:'通用版'} · 给 AI 的提示词】\n（按卡里的内容编译，钩子句的修辞不会喂给模型）\n\n${r.text}\n\n编译说明：${compileNote(r.card,r.notes)}`;
   if(S.mode==='api'&&S.apiKey&&confirm(txt+'\n\n复制这份提示词？')){
-    navigator.clipboard?.writeText(out).catch(()=>{});toast('提示词已复制');
+    navigator.clipboard?.writeText(r.text).catch(()=>{});toast('提示词已复制');
   }else alert(txt);
 }
 function advance(c,state){
@@ -2950,7 +3511,7 @@ async function apiRerollSync(c){
   const user=`把这张卡整段重写，保留锁定的维度【${c.locks.join('、')||'无'}】，其余重随，保持连贯prose，仍是3-4句。\n原文：${c.prose}`;
   try{
     const {data}=await routeChat(model=>({
-      model,messages:[{role:'system',content:systemPrompt(model)},{role:'user',content:user}],...extraChatParams(model)
+      model,messages:[{role:'system',content:chatSystemBody(model)},{role:'user',content:user}],...extraChatParams(model)
     }));
     c.prose=data.choices[0].message.content.trim();
     P().cards.push({id:uid(),title:c.title+' · 变体',prose:c.prose,batchId:c.batchId,slot:c.slot,
@@ -2968,7 +3529,7 @@ async function relativeTune(id,key){
     const user=`这是一张概念卡。请把它整段重写成新版，只做下面这一处"相对"调整，其余句子、主体和意象尽量保持不变，仍是三四句连贯 prose，不要解释、不要加标题。\n相对调整：比原来${tune.api}。\n原概念卡：${c.prose}`;
     try{
       const {data}=await routeChat(model=>({
-        model,messages:[{role:'system',content:systemPrompt(model)},{role:'user',content:user}],...extraChatParams(model)
+        model,messages:[{role:'system',content:chatSystemBody(model)},{role:'user',content:user}],...extraChatParams(model)
       }));
       prose=(data.choices[0].message.content||'').trim();
       if(!prose)throw new Error('空返回');
@@ -3232,8 +3793,8 @@ async function apiReview(c,rc){
   rc=rc||rvCfg();
   const im=P().images.find(x=>x.cardId===c.id);
   try{
-    const {data}=await routeReviewChat(model=>({
-      model,messages:[{role:'system',content:REVIEW_PROMPT + (detectDialect(model)==='gemini'?' 你擅长多模态，请仔细看图中的细节光影。':'') + '\n\n用户偏好（软提示，仅作参考）：' + (function(){const b=buildContextBlock();return b.replace(/用户记忆[\s\S]*$/,'')})()},
+    const {data}=await routeReviewChat((model,base)=>({
+      model,messages:[{role:'system',content:plainSystemBody(REVIEW_PROMPT + (detectDialect(model)==='gemini'?' 你擅长多模态，请仔细看图中的细节光影。':'') + '\n\n用户偏好（软提示，仅作参考）：' + (function(){const b=buildContextBlock();return b.replace(/用户记忆[\s\S]*$/,'')})(),model,base)},
         {role:'user',content:`概念卡：${c.prose}\n图片数据：${im.src}`}],...extraChatParams(model)
     }));
     ui.reviewData=JSON.parse(data.choices[0].message.content.replace(/```json|```/g,''));
@@ -3265,7 +3826,7 @@ async function genRevisedProse(c){
     try{
       const user=`下面是一张概念卡，以及复盘时用户采纳的点评。请据此重写概念卡为修订版：一次只改一处（选最关键的一条点评），其余句子保持原样，仍是三四句连贯 prose，不要解释、不要加标题。\n原概念卡：${c.prose}\n采纳的点评：\n${notes.map((n,i)=>`${i+1}. ${n}`).join('\n')}`;
       const {data}=await routeChat(model=>({
-        model,messages:[{role:'system',content:systemPrompt(model)},{role:'user',content:user}],...extraChatParams(model)
+        model,messages:[{role:'system',content:chatSystemBody(model)},{role:'user',content:user}],...extraChatParams(model)
       }));
       ui.revisedProse=(data.choices[0].message.content||'').trim();
     }catch(e){ui.revisedProse=demoRevised(c,notes);toast('修订生成失败，已用本地草稿：'+e.message)}
@@ -3567,6 +4128,7 @@ function renderProfileList(){
     return `<div class="profile-item ${onLang||onImg?'active':''}">
       <div class="pf-head"><b>${esc(x.model)}</b>${badges}<span class="pa-src">来源：${esc(x.source||'未标')}</span></div>
       <div class="pf-line">读提示词：${sm.fam} · ${sm.len}（约 ${x.maxWords} 词）· 开头权重 ${{high:'高',normal:'一般'}[x.leadWeight]||x.leadWeight} · 否定：${sm.neg} · 中文：${sm.cn} · 默认档：${sm.cx}</div>
+      ${x.dialect?`<div class="pf-line">方言段（出口）：${DIALECT_FAM_CN[x.dialect.family]||x.dialect.family} · 负面 ${{separate:'独立段',flag:'--no',positive:'正面改写',none:'结尾句'}[x.dialect.negative]||x.dialect.negative} · 可信度 ${{high:'高',mid:'中',low:'低'}[x.dialect.confidence]||'低'}${isStaleDialect(x.dialect.checkedAt)?' · <span style="color:var(--accent2)">建议复核（核对于 '+esc(x.dialect.checkedAt)+'）</span>':''}</div>`:''}
       ${(x.weaknesses||[]).filter(w=>w.confidence!=='low').length?`<div class="pf-line">体检会提醒（${(x.weaknesses||[]).filter(w=>w.confidence!=='low').length} 条）：${esc((x.weaknesses||[]).filter(w=>w.confidence!=='low').map(w=>w.claim).join('；'))}</div>`:''}
       ${lows.length?`<div class="pf-line" style="color:var(--faint)">仅此页可见（低可信 ${lows.length} 条，不进体检）：${esc(lows.map(w=>w.claim+'（'+w.source+'）').join('；'))}</div>`:''}
       ${x.notes?`<div class="pf-line" style="color:var(--faint)">备注：${esc(x.notes.slice(0,120))}</div>`:''}
@@ -3580,6 +4142,7 @@ function profilePreviewHTML(pf){
     <div class="cp-label">档案预览 · ${esc(pf.model)} · 来源：${esc(pf.source||'未标')}</div>
     <div class="pf-line">这个模型怎么读提示词：<b>${sm.fam}</b>，认真读${sm.len}（约 ${pf.maxWords} 词），开头权重${{high:'高',normal:'一般'}[pf.leadWeight]||pf.leadWeight}，否定提示${sm.neg}，中文服从度${sm.cn}，画面内文字${{none:'无',weak:'弱',strong:'强'}[pf.textRender]||pf.textRender}。</div>
     <div class="pf-line">默认复杂度：<b>${sm.cx}</b> · 适合风格：${esc(pf.style)}</div>
+    ${pf.dialect?`<div class="pf-line">方言段（出口）：${DIALECT_FAM_CN[pf.dialect.family]||pf.dialect.family} · 负面 ${DIALECT_NEG_CN[pf.dialect.negative]||pf.dialect.negative} · 偏好语言 ${{zh:'中文',en:'英文',either:'跟随界面'}[pf.dialect.langPref]||pf.dialect.langPref} · 可信度 ${{high:'高',mid:'中',low:'低'}[pf.dialect.confidence]||'低'}${pf.dialect.structure?' · '+esc(pf.dialect.structure):''}${isStaleDialect(pf.dialect.checkedAt)?' · 建议复核':''}</div>`:''}
     ${pf.strengths.length?`<div class="pf-line">强项：${esc(pf.strengths.join('；'))}</div>`:''}
     ${pf.weaknesses.length?`<div class="pf-line">弱项（仅 中/高 可信进体检）：<br>${pf.weaknesses.map(w=>`· ${esc(w.claim)} 〔${{high:'高',mid:'中',low:'低'}[w.confidence]} · ${esc(w.source||'未标来源')}〕`).join('<br>')}</div>`:''}
     ${pf.wasted.length?`<div class="pf-line">对它无效的写法：${esc(pf.wasted.join('；'))}</div>`:''}
@@ -3636,8 +4199,8 @@ async function startDistill(){
     claims=recs.slice(-8).map(x=>x.text.length>34?x.text.slice(0,34):x.text);
   }else{
     try{
-      const {data}=await routeChat(m=>({model,messages:[
-        {role:'system',content:'把下面这些「模型失败经验」压成不超过 6 条简短弱项，每条一句话，保留具体症状。只输出条目，每行一条，不要编号。'},
+      const {data}=await routeChat((m,mb)=>({model:m,messages:[
+        {role:'system',content:plainSystemBody('把下面这些「模型失败经验」压成不超过 6 条简短弱项，每条一句话，保留具体症状。只输出条目，每行一条，不要编号。',m,mb)},
         {role:'user',content:text}],temperature:0.2,...extraChatParams(m)}));
       claims=(data.choices[0].message.content||'').split('\n').map(x=>x.replace(/^[-·\d.\s]+/,'').trim()).filter(Boolean).slice(0,8);
     }catch(e){claims=recs.slice(-8).map(x=>x.text.slice(0,34));toast('模型蒸馏失败，已用本地要点兜底')}
@@ -3713,6 +4276,8 @@ function renderGovernance(){
   // 回流段面板随开关显隐
   document.getElementById('reflowPanel').classList.toggle('hidden',!S.features.reflow);
   if(!S.features.reflow&&reflowTimer)stopReflow();
+  // v3.6：待复核汇总（方言卡过期 + 低可信弱项）
+  renderReviewSummary();
 }
 document.getElementById('addPref').onclick=addPref;
 document.getElementById('saveMem').onclick=()=>{P().memory=document.getElementById('memory').value;save();toast('记忆已保存')};
@@ -3785,10 +4350,22 @@ document.getElementById('profileList').addEventListener('click',e=>{
   }else if(act==='edit'){
     const pf=S.modelProfiles.find(x=>x.id===id);if(!pf)return;
     const box=document.getElementById('profileEditBox');box.classList.remove('hidden');
+    const d=pf.dialect||normalizeDialect(null,pf.family,pf.maxWords);
+    const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(([v,l])=>`<option value="${v}" ${cur===v?'selected':''}>${l}</option>`).join('')}</select>`;
     box.innerHTML=`<div class="compress-proposal"><div class="cp-label">编辑档案 · ${esc(pf.model)}</div>
       <div class="form-row"><label>默认复杂度</label><select id="pfEditCx"><option value="1" ${pf.complexityDefault===1?'selected':''}>简单</option><option value="2" ${pf.complexityDefault===2?'selected':''}>标准</option><option value="3" ${pf.complexityDefault===3?'selected':''}>丰富</option></select></div>
       <div class="form-row"><label>弱项（每行一条；可标 [高]/[中]/[低] 可信度）</label><textarea id="pfEditWeak" style="min-height:96px">${esc((pf.weaknesses||[]).map(w=>w.claim+' ['+({high:'高',mid:'中',low:'低'}[w.confidence]||'低')+']').join('\n'))}</textarea></div>
       <div class="note" style="font-size:11px">只有标 [中] 或 [高] 的弱项会进体检；[低] 只在这个档案页展示。</div>
+      <div class="cp-label" style="margin-top:12px">方言段（复制时按它编译）</div>
+      <div class="form-row"><label>语法家族</label>${sel('pfEditDFam',[['prose','自然句'],['tags','标签权重'],['flags','短语参数'],['hybrid','混合']],d.family)}</div>
+      <div class="form-row"><label>负面策略</label>${sel('pfEditDNeg',[['separate','独立负面段'],['flag','--no'],['positive','正面改写'],['none','结尾句']],d.negative)}</div>
+      <div class="form-row"><label>偏好语言</label>${sel('pfEditDLang',[['zh','中文'],['en','英文'],['either','跟随界面']],d.langPref)}</div>
+      <div class="form-row"><label>参数尾巴模板（flags 用，{ar} 是比例占位）</label><input id="pfEditDSuffix" value="${esc(d.suffix||'')}" placeholder="例：--ar {ar} --stylize 250"></div>
+      <div class="form-row"><label>画面文字上限（字，留空=不检查）</label><input id="pfEditDCeiling" type="number" min="1" value="${d.textCeiling||''}"></div>
+      <div class="form-row"><label>可信度</label>${sel('pfEditDConf',[['high','高'],['mid','中'],['low','低']],d.confidence)}</div>
+      <div class="form-row"><label>核对日期</label><input id="pfEditDCheck" value="${esc(d.checkedAt||'')}" placeholder="2026-12-07">${isStaleDialect(d.checkedAt)?' <span style="color:var(--accent2);font-size:11px">建议复核（已超 180 天）</span>':''}</div>
+      <div class="form-row"><label>结构提示（一句）</label><input id="pfEditDStruct" value="${esc(d.structure||'')}"></div>
+      <div class="note" style="font-size:11px">方言段的 maxWords 与档案的字数预算同源（用档案值，不另设）。低可信方言卡不进方言体检。</div>
       <div class="cp-actions"><button class="mini" id="pfEditSave">保存</button><button class="mini" id="pfEditCancel">取消</button></div></div>`;
     document.getElementById('pfEditSave').onclick=()=>{
       pf.complexityDefault=+document.getElementById('pfEditCx').value;
@@ -3796,7 +4373,19 @@ document.getElementById('profileList').addEventListener('click',e=>{
         const m=line.match(/^([\s\S]*?)\s*\[(高|中|低)\]\s*$/);
         return {claim:m?m[1]:line,source:pf.source||'手动建档',confidence:m?{高:'high',中:'mid',低:'low'}[m[1]]:'low'};
       });
-      box.classList.add('hidden');save();refreshProfileUI();applyProfileDefaults();toast('档案已更新');
+      // v3.5：写回方言段（缺失字段按家族兜底，不报错）
+      pf.dialect=normalizeDialect({
+        family:document.getElementById('pfEditDFam').value,
+        negative:document.getElementById('pfEditDNeg').value,
+        langPref:document.getElementById('pfEditDLang').value,
+        suffix:document.getElementById('pfEditDSuffix').value,
+        textCeiling:document.getElementById('pfEditDCeiling').value,
+        confidence:document.getElementById('pfEditDConf').value,
+        checkedAt:document.getElementById('pfEditDCheck').value.trim(),
+        structure:document.getElementById('pfEditDStruct').value,
+        source:d.source||'',
+      },pf.family,pf.maxWords);
+      box.classList.add('hidden');save();refreshProfileUI();applyProfileDefaults();toast('档案已更新（含方言段）');
     };
     document.getElementById('pfEditCancel').onclick=()=>box.classList.add('hidden');
   }
@@ -3893,14 +4482,207 @@ document.getElementById('favExport').onclick=()=>{
   const html=`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>导出作品 · 我的收藏</title><style>body{font-family:system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;color:#222;line-height:1.7}.card{border:1px solid #ddd;border-radius:12px;padding:16px;margin:14px 0}.meta{color:#777;font-size:12px}pre{white-space:pre-wrap;background:#f5f5f7;padding:12px;border-radius:8px}</style></head><body><h1>导出作品 · 我的收藏</h1><p class="meta">导出于 ${new Date().toLocaleString('zh-CN')}</p>${favs.map(f=>`<div class="card"><h3>${esc(f.title||'无题')}</h3><pre>${esc(f.prose||'')}</pre><p class="meta">来自 ${esc(f.fromProject||'')}</p></div>`).join('')}<script id="pkgData" type="application/json">${JSON.stringify(snap).replace(/</g,'\\u003c')}<\/script></body></html>`;
   downloadText('我的收藏_'+Date.now()+'.html',html,'text/html');toast('收藏已导出为作品文件');
 };
+
+// ===== v3.6 角色预设（角色包）=====
+function newPresetId(){return 'pf_'+uid()}
+function getPreset(id){return (S.presets||[]).find(x=>x.id===id)}
+// 建预设：从表单取值 + 可选的两组图（图记录对象数组，含 src）
+async function createPresetFrom(roleImgs,styleImgs){
+  const name=(document.getElementById('presetNameIn').value||'').trim();
+  if(!name){toast('先给预设起个名字');return}
+  const persona=(document.getElementById('presetPersonaIn').value||'').trim();
+  const prefNotes=(document.getElementById('presetNotesIn').value||'').trim();
+  // 图片复制成新记录（独立 id），避免与项目锚点共用同一条记录
+  let roleAnchors=[],styleAnchors=[];
+  try{
+    for(const im of (roleImgs||[]))roleAnchors.push(await makeImgRecord(im.src,{name:im.name||'角色参考'}));
+    for(const im of (styleImgs||[]))styleAnchors.push(await makeImgRecord(im.src,{name:im.name||'风格参考'}));
+  }catch(e){toast('图片保存失败：'+e.message);return}
+  const pf={id:newPresetId(),name,persona,roleAnchors,styleAnchors,prefNotes,updatedAt:Date.now()};
+  S.presets=S.presets||[];S.presets.push(pf);save();
+  document.getElementById('presetNameIn').value='';document.getElementById('presetPersonaIn').value='';document.getElementById('presetNotesIn').value='';
+  renderPresets();toast('角色预设已保存（跨项目可用）');
+}
+// 套用预设：把内容复制进当前项目（复制不是引用），人设进固定位字段，锚图进项目锚点区
+async function applyPresetToProject(id){
+  const pf=getPreset(id),p=P();if(!pf)return;
+  if(!confirm(`把「${pf.name}」套用到当前项目「${p.name}」？\n会把它的人设与参考图复制进项目（不影响预设本身；项目里再改不回写预设）。`))return;
+  p.persona=pf.persona||'';p.presetId=pf.id;p.presetName=pf.name;
+  // 复制到项目锚点区（新记录），保留已有锚图？—— 套用即替换该角色的锚图，避免混角色
+  const a=ensureAnchors(p);a.role=[];a.style=[];
+  try{
+    for(const im of (pf.roleAnchors||[]))a.role.push(await makeImgRecord(im.src,{name:im.name||'角色参考'}));
+    for(const im of (pf.styleAnchors||[]))a.style.push(await makeImgRecord(im.src,{name:im.name||'风格参考'}));
+  }catch(e){toast('部分图片复制失败：'+e.message)}
+  save();
+  ui.anchorOn=a.role.length+a.style.length>0;
+  const box=document.getElementById('anchorBox');
+  if(box){box.classList.toggle('hidden',!ui.anchorOn);const t=document.getElementById('anchorToggle');if(t){t.classList.toggle('active',ui.anchorOn);t.textContent=ui.anchorOn?'− 收起参考图':'＋ 钉一张参考图（可选）'}}
+  renderAnchors();renderPresets();renderAll();
+  toast('已套用「'+pf.name+'」：人设进固定位，参考图已复制进项目');
+}
+// 取消套用：只断开引用标记，人设与锚图都保留在项目内
+function unapplyPreset(){
+  const p=P();if(!p.presetId){toast('当前项目没有套用预设');return}
+  p.presetId=null;p.presetName='';save();renderPresets();toast('已取消套用（人设和参考图都留在项目里，只是不再关联预设）');
+}
+// 更新预设：把项目当前人设 + 项目锚图回写预设（须确认）
+async function updatePresetFromProject(id){
+  const pf=getPreset(id),p=P();if(!pf)return;
+  if(!confirm(`用当前项目的人设与参考图覆盖预设「${pf.name}」？这会改掉预设本体（其他已套用项目不会自动变）。`))return;
+  pf.persona=p.persona||'';pf.updatedAt=Date.now();
+  const a=ensureAnchors(p);
+  try{
+    pf.roleAnchors=[];pf.styleAnchors=[];
+    for(const im of (a.role||[]))pf.roleAnchors.push(await makeImgRecord(im.src,{name:im.name||'角色参考'}));
+    for(const im of (a.style||[]))pf.styleAnchors.push(await makeImgRecord(im.src,{name:im.name||'风格参考'}));
+  }catch(e){toast('部分图片回写失败：'+e.message)}
+  save();renderPresets();toast('预设已更新（其他已套用的项目不会自动同步，只会提示「预设有更新」）');
+}
+function delPreset(id){
+  const pf=getPreset(id);if(!pf)return;
+  const idx=(S.presets||[]).findIndex(x=>x.id===id);
+  if(idx<0)return;
+  const removed=S.presets.splice(idx,1)[0];save();renderPresets();
+  toast('已删除预设「'+pf.name+'」。',{label:'撤销',fn:()=>{S.presets.splice(idx,0,removed);save();renderPresets();toast('已恢复预设')}});
+  const p=P();if(p.presetId===id){p.presetId=null;p.presetName='';save();}
+}
+// 编辑预设（只改文本字段，图片单独管理）
+function editPreset(id){
+  const pf=getPreset(id);if(!pf)return;
+  const name=prompt('预设名字',pf.name);if(name===null)return;
+  const persona=prompt('固定人设（进系统提示固定位）',pf.persona||'');if(persona===null)return;
+  const notes=prompt('偏好备注（可空，只给自己看）',pf.prefNotes||'');if(notes===null)return;
+  if(name.trim())pf.name=name.trim();pf.persona=persona;pf.prefNotes=notes;pf.updatedAt=Date.now();
+  save();renderPresets();toast('预设已编辑');
+}
+// 导出单个角色包（JSON + 真图内嵌，字段稳定，供将来其他端读取）
+async function exportRolePack(id){
+  const pf=getPreset(id);if(!pf)return;
+  const snap={__rolepack:{app:'aigenlab',ver:1,name:pf.name,exportedAt:new Date().toISOString()},
+    id:pf.id,name:pf.name,persona:pf.persona||'',prefNotes:pf.prefNotes||'',updatedAt:pf.updatedAt,
+    roleAnchors:(pf.roleAnchors||[]).map(x=>({name:x.name||'',src:x.src||''})),
+    styleAnchors:(pf.styleAnchors||[]).map(x=>({name:x.name||'',src:x.src||''}))};
+  // src 可能只在 IDB：用 embedImages 的思路回填（对单预设）
+  const all=idb?await idbGetAll().catch(()=>[]):[];const map={};all.forEach(x=>map[x.id]=x.src);
+  // 从原记录按 id 找 src（内存/IDB 两处兜底）
+  const fill=(srcArr,packArr)=>{packArr.forEach((px,i)=>{const o=srcArr[i];if(px.src)return;if(o&&o.id&&map[o.id])px.src=map[o.id];else if(o&&o.src)px.src=o.src})};
+  fill(pf.roleAnchors||[],snap.roleAnchors);fill(pf.styleAnchors||[],snap.styleAnchors);
+  downloadText('角色包_'+pf.name.replace(/[\\/:*?"<>|]/g,'_')+'_'+Date.now()+'.json',JSON.stringify(snap,null,2));
+  toast('角色包已导出（含真图，可导入还原）');
+}
+// 导入角色包：走校验路径，图片写回 IDB
+async function importRolePack(text){
+  let d;try{d=JSON.parse(text)}catch(e){toast('角色包不是合法 JSON');return}
+  const rp=d&&d.__rolepack;
+  if(!rp||rp.app!=='aigenlab'||typeof d.name!=='string'||!Array.isArray(d.roleAnchors)||!Array.isArray(d.styleAnchors)){toast('认不出的角色包');return}
+  const pf={id:newPresetId(),name:d.name||'导入角色',persona:typeof d.persona==='string'?d.persona:'',
+    prefNotes:typeof d.prefNotes==='string'?d.prefNotes:'',updatedAt:Date.now(),roleAnchors:[],styleAnchors:[]};
+  try{
+    for(const im of (d.roleAnchors||[])){if(!im||!im.src)continue;pf.roleAnchors.push(await makeImgRecord(im.src,{name:im.name||'角色参考'}))}
+    for(const im of (d.styleAnchors||[])){if(!im||!im.src)continue;pf.styleAnchors.push(await makeImgRecord(im.src,{name:im.name||'风格参考'}))}
+  }catch(e){toast('部分图片导入失败：'+e.message)}
+  S.presets=S.presets||[];S.presets.push(pf);save();renderPresets();
+  toast('已导入角色包「'+pf.name+'」'+(pf.roleAnchors.length+pf.styleAnchors.length?`（含 ${pf.roleAnchors.length+pf.styleAnchors.length} 张图）`:''));
+}
+function presetImgsHTML(arr,kind){
+  return (arr||[]).map(x=>`<div class="anchor-img ${kind==='role'?'role-anchor':'style-anchor'}"><img src="${x.src||''}" alt="${esc(x.name||'')}"><span class="aimg-tag">${kind==='role'?'角色':'风格'}</span></div>`).join('');
+}
+// 待复核汇总：方言卡过期（>180 天）+ 低可信弱项计数，只显示与跳转
+function staleDialectCards(){
+  const now=Date.now(),LIMIT=180*86400000;
+  return (S.modelProfiles||[]).filter(pf=>pf.dialect&&typeof pf.dialect.checkedAt==='number'&&(now-pf.dialect.checkedAt)>LIMIT);
+}
+function lowConfidenceCount(){
+  return (S.modelProfiles||[]).reduce((n,pf)=>n+(pf.weaknesses||[]).filter(w=>w.confidence==='low').length,0);
+}
+function renderReviewSummary(){
+  const el=document.getElementById('reviewSummary');if(!el)return;
+  const stale=staleDialectCards(),low=lowConfidenceCount();
+  if(!stale.length&&!low){el.classList.add('hidden');return}
+  el.classList.remove('hidden');
+  const staleStr=stale.length?stale.map(x=>esc(x.model)).join('、'):'无';
+  el.innerHTML=`<b>待复核</b> · 过期方言卡（>180 天）：${staleStr} · 档案低可信弱项 ${low} 条（只在本页展示，不进体检）　<button class="mini" id="reviewGoProfiles">去模型档案查看 →</button>`;
+  const btn=document.getElementById('reviewGoProfiles');
+  if(btn)btn.onclick=()=>{
+    document.getElementById('drawer').classList.remove('open');
+    const sm=document.getElementById('setModal');sm.classList.add('open');
+    const l3=document.getElementById('setLayer3');if(l3)l3.open=true;
+    document.getElementById('profileGroup').scrollIntoView({behavior:'smooth',block:'center'});
+    toast('已打开模型档案（过期卡会标「建议复核」）');
+  };
+}
+function updatePresetChip(){
+  const el=document.getElementById('curPresetChip');if(!el)return;
+  const p=P();
+  if(p.presetId){el.textContent='👤 '+(p.presetName||getPreset(p.presetId)?.name||'预设');el.classList.remove('hidden')}
+  else el.classList.add('hidden');
+}
+function renderPresets(){
+  const el=document.getElementById('presetList');if(!el)return;
+  const p=P();
+  updatePresetChip();
+  // 当前项目套用行（含人设手填框）
+  const cur=`<div class="cur-preset-line">
+    <b>当前项目 · ${esc(p.name)}</b>　${p.presetId?`已套用预设：<b>${esc(p.presetName||getPreset(p.presetId)?.name||'（已删）')}</b>`:'未套用预设'}
+    <div class="form-row" style="margin-top:8px"><label>固定人设（逐字稳定，留空则不带人设段）</label><textarea id="projPersonaIn" placeholder="直接在这里手填人设；或在上面新建/套用角色预设" style="min-height:56px">${esc(p.persona||'')}</textarea></div>
+    <div class="preset-acts">
+      <button class="mini" id="projPersonaSave">保存人设</button>
+      ${p.presetId?'<button class="mini" id="presetUnapply">取消套用</button><button class="mini" id="presetUpdate">↑ 更新预设（回写）</button>':''}
+    </div>
+  </div>`;
+  const list=(S.presets||[]).slice().reverse().map(pf=>{
+    const applied=p.presetId===pf.id;
+    const dim=(pf.persona||'').replace(/\s+/g,' ').slice(0,60);
+    return `<div class="preset-item ${applied?'applied':''}">
+      <div class="preset-head"><span class="pn">${esc(pf.name)}</span>${applied?'<span class="pj-cur">已套用</span>':''}<span class="pa-src">${new Date(pf.updatedAt).toLocaleDateString('zh-CN')}</span></div>
+      <div class="preset-meta">人设：${dim?esc(dim):'<i>（空）</i>'}${pf.prefNotes?'<br>备注：'+esc(pf.prefNotes.slice(0,60)):''}</div>
+      ${(pf.roleAnchors.length||pf.styleAnchors.length)?`<div class="preset-imgs">${presetImgsHTML(pf.roleAnchors,'role')}${presetImgsHTML(pf.styleAnchors,'style')}</div>`:''}
+      <div class="preset-acts">
+        <button class="mini primary-act" data-pa="apply" data-id="${pf.id}">套用到当前项目</button>
+        <button class="mini" data-pa="edit" data-id="${pf.id}">编辑</button>
+        <button class="mini" data-pa="export" data-id="${pf.id}">⬇ 导出角色包</button>
+        <button class="mini danger" data-pa="del" data-id="${pf.id}">删除</button>
+      </div>
+    </div>`;
+  }).join('');
+  el.innerHTML=cur+(list||'<div class="note">还没有角色预设。填好上面的名字/人设，点「新建预设」。</div>');
+  // 绑定
+  const ps=document.getElementById('projPersonaSave');if(ps)ps.onclick=()=>{
+    const t=document.getElementById('projPersonaIn');P().persona=t.value;save();toast('人设已保存（进系统提示固定位，逐字稳定）');
+  };
+  const ua=document.getElementById('presetUnapply');if(ua)ua.onclick=unapplyPreset;
+  const up=document.getElementById('presetUpdate');if(up)up.onclick=()=>{if(P().presetId)updatePresetFromProject(P().presetId)};
+  el.querySelectorAll('button[data-pa]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.pa_id||b.dataset.id,act=b.dataset.pa;
+    if(act==='apply')applyPresetToProject(id);
+    else if(act==='edit')editPreset(id);
+    else if(act==='del')delPreset(id);
+    else if(act==='export')exportRolePack(id);
+  });
+  renderReviewSummary();
+}
+document.getElementById('presetCreate').onclick=()=>createPresetFrom([],[]);
+document.getElementById('presetFromProject').onclick=()=>{
+  const a=ensureAnchors(P());
+  document.getElementById('presetNameIn').value=P().name+' · 角色';
+  document.getElementById('presetPersonaIn').value=P().persona||'';
+  createPresetFrom(a.role||[],a.style||[]);
+};
+document.getElementById('presetImportBtn').onclick=()=>document.getElementById('presetImportFile').click();
+document.getElementById('presetImportFile').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const fr=new FileReader();fr.onload=()=>importRolePack(String(fr.result));fr.readAsText(f);e.target.value='';
+};
 // ---------- Drawer / Modal wiring ----------
 const drawer=document.getElementById('drawer');
 document.getElementById('govBtn').onclick=()=>{renderGovernance();drawer.classList.add('open')};
 document.getElementById('drawerClose').onclick=()=>drawer.classList.remove('open');
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
-  ['pref','mem','fav','ctl'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
+  ['pref','mem','fav','role','ctl'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
   if(b.dataset.tab==='fav')renderFavorites();
+  if(b.dataset.tab==='role')renderPresets();
 });
 document.getElementById('anchorToggle').onclick=()=>{ui.anchorOn=!ui.anchorOn;document.getElementById('anchorBox').classList.toggle('hidden',!ui.anchorOn);document.getElementById('anchorToggle').classList.toggle('active',ui.anchorOn);if(ui.anchorOn)renderAnchors()};
 document.getElementById('anchorClear').onclick=()=>{document.getElementById('anchorInput').value='';ui.anchorOn=false;document.getElementById('anchorBox').classList.add('hidden');document.getElementById('anchorToggle').classList.remove('active')};
@@ -4125,6 +4907,7 @@ document.getElementById('setBtn').onclick=()=>{
   document.getElementById('machineLang').value=S.machineLang||'auto';
   document.getElementById('claimThreshold').value=S.claimThreshold;
   document.getElementById('ctxBudget').value=S.ctxBudget||800;
+  document.getElementById('sendCompress').checked=S.sendCompress!==false;
   document.getElementById('corruptBox').classList.toggle('hidden',!corruptDetected&&!Object.keys(localStorage).some(k=>k.startsWith(CORRUPT_PREFIX)));
   // 复盘组
   document.getElementById('rvReuse').checked=!!S.rvReuse;
@@ -4205,6 +4988,7 @@ document.getElementById('saveSet').onclick=()=>{
   S.outDialect=document.getElementById('outDialect').value||'auto';
   S.machineLang=document.getElementById('machineLang').value||'auto';
   S.rememberComplexity=document.getElementById('cxRemember').checked;
+  S.sendCompress=document.getElementById('sendCompress').checked;
   S.wordTarget=ui.wordTarget; // 「记住我的选择」记住的是滑条字数
   const th=parseFloat(document.getElementById('claimThreshold').value);
   S.claimThreshold=(!isNaN(th)&&th>=0&&th<=1)?th:DEFAULT.claimThreshold;
@@ -4232,9 +5016,7 @@ function downloadText(name,text,type){const b=new Blob([text],{type:type||'appli
 async function embedImages(state){
   const d=JSON.parse(JSON.stringify(state));
   const refs=[];
-  (d.projects||[]).forEach(pr=>allImageRefs(pr).forEach(({obj})=>{
-    if(obj.id&&!obj.src)refs.push(obj);
-  }));
+  allImageRefsGlobal(d).forEach(({obj})=>{if(obj.id&&!obj.src)refs.push(obj)});
   if(refs.length&&idb){
     const all=await idbGetAll(),map={};all.forEach(x=>map[x.id]=x.src);
     refs.forEach(obj=>{if(map[obj.id])obj.src=map[obj.id]});
@@ -4245,9 +5027,9 @@ async function embedImages(state){
 async function hydrateImagesToIDB(state){
   if(!imgStoreReady||!idb)return; // 兜底路径：src 已在内存/S 里，无需迁移
   const jobs=[];
-  (state.projects||[]).forEach(pr=>allImageRefs(pr).forEach(({obj})=>{
+  allImageRefsGlobal(state).forEach(({obj})=>{
     if(typeof obj.src==='string'&&/^data:image\//.test(obj.src))jobs.push({id:obj.id||uid(),src:obj.src,obj});
-  }));
+  });
   for(const j of jobs){if(!j.obj.id)j.obj.id=j.id;await idbPut(j.id,j.src)}
 }
 document.getElementById('backupExport').onclick=async()=>{
@@ -4280,15 +5062,19 @@ document.getElementById('backupFile').onchange=e=>{
       (d.modelProfiles||[]).forEach(pf=>{if(!pm.has(pf.model)){next.modelProfiles.push(pf);pm.add(pf.model)}});
       const fm=new Set(next.favorites.map(x=>x.cardId));
       (d.favorites||[]).forEach(f=>{if(!fm.has(f.cardId)){next.favorites.push(f);fm.add(f.cardId)}});
+      // v3.6：追加时合并角色预设（按 id 去重）
+      if(!Array.isArray(next.presets))next.presets=[];
+      const pm2=new Set(next.presets.map(x=>x.id));
+      (d.presets||[]).forEach(pf=>{if(!pm2.has(pf.id)){next.presets.push(pf);pm2.add(pf.id)}});
       const ids=new Set(next.projects.map(p=>p.id));
       let firstAdded=-1;
       (d.projects||[]).forEach(p=>{if(!ids.has(p.id)){next.projects.push(p);ids.add(p.id);if(firstAdded<0)firstAdded=next.projects.length-1}});
       next.current=firstAdded>=0?firstAdded:0; // v3.3：切到第一个追加项目，保证可达（其图片也在）
     }
-    // v3.1：覆盖导入时清掉 IDB 里不再被引用的旧图；再把备份里的真图写入 IDB
+    // v3.1：覆盖导入时清掉 IDB 里不再被引用的旧图；再把备份里的真图写入 IDB（v3.6 含预设）
     if(overwrite&&imgStoreReady){
       const keep=new Set();
-      (next.projects||[]).forEach(pr=>allImageRefs(pr).forEach(({obj})=>{if(obj.id)keep.add(obj.id)}));
+      allImageRefsGlobal(next).forEach(({obj})=>{if(obj.id)keep.add(obj.id)});
       const all=await idbGetAll().catch(()=>[]);
       for(const rec of all){if(!keep.has(rec.id))await idbDel(rec.id)}
     }
@@ -4296,9 +5082,9 @@ document.getElementById('backupFile').onchange=e=>{
     await hydrateImagesToIDB(next);
     localStorage.setItem(STORAGE_KEY,JSON.stringify(imgStoreReady?stripImagesForStorage(next):next));
     S=load();
-    // 内存回填 src（从 IDB），供渲染
+    // 内存回填 src（从 IDB），供渲染（v3.6 含预设）
     if(imgStoreReady){const all=await idbGetAll().catch(()=>[]),map={};all.forEach(x=>map[x.id]=x.src);
-      (S.projects||[]).forEach(pr=>allImageRefs(pr).forEach(({obj})=>{if(!obj.src&&obj.id&&map[obj.id])obj.src=map[obj.id]}));
+      allImageRefsGlobal(S).forEach(({obj})=>{if(!obj.src&&obj.id&&map[obj.id])obj.src=map[obj.id]});
     }
     decayPrefs();recheckMemFails();archiveOverflowIn(P());
     document.getElementById('projName').value=P().name;
@@ -4326,8 +5112,10 @@ function downloadPackage(){
   const claimed=p.images.filter(i=>i.cardId);
   // 机器可读快照：定案卡 + 已认领成图 + 偏好 + 记忆，供再次导入作锚点（__pkg 标记用于校验来源）
   const snap={__pkg:{app:'aigenlab',ver:2,name:p.name,exportedAt:Date.now(),
-    series:p.seriesOn?{on:true,focusId:p.focusId,secondId:p.secondId,style:ensureSeriesStyle()}:null},
-    cards:p.cards.filter(c=>c.state==='final'||claimed.some(i=>i.cardId===c.id)).map(c=>({id:c.id,title:c.title,prose:c.prose,slot:c.slot,meta:c.meta||null,state:c.state})),
+    series:p.seriesOn?{on:true,focusId:p.focusId,secondId:p.secondId,style:ensureSeriesStyle()}:null,
+    // v3.5：导出目标（各卡最近一次复制的编译目标），回流时可追溯
+    exportTargets:p.cards.filter(c=>c.lastCompile).map(c=>({cardId:c.id,target:c.lastCompile.target,ar:c.lastCompile.ar,labels:c.lastCompile.labels||[],at:c.lastCompile.at}))},
+    cards:p.cards.filter(c=>c.state==='final'||claimed.some(i=>i.cardId===c.id)).map(c=>({id:c.id,title:c.title,prose:c.prose,slot:c.slot,meta:c.meta||null,state:c.state,lastCompile:c.lastCompile||null})),
     images:claimed.map(i=>({src:i.src,name:i.name,cardId:i.cardId,origin:i.origin||'api',reflowNote:i.reflowNote||''})),
     // v3.0：参考图锚点进作品包，回流时可读回
     anchors:ensureAnchors(p),
@@ -4369,7 +5157,8 @@ async function importPackage(text){
   (d.cards||[]).forEach(c=>{
     const nid=uid();idMap[c.id]=nid;
     p.cards.push({id:nid,title:c.title,prose:c.prose,batchId:null,slot:c.slot||'comfort',meta:c.meta||null,
-      state:c.state==='final'?'final':'used',locks:[],parentId:null,imageIds:[],review:null,createdAt:Date.now()});
+      state:c.state==='final'?'final':'used',locks:[],parentId:null,imageIds:[],review:null,createdAt:Date.now(),
+      lastCompile:c.lastCompile||null}); // v3.5：读回导出目标
   });
   // 图片：重新认领到对应新卡 id；v3.1 先写入 IDB
   for(const i of (d.images||[])){
@@ -4929,6 +5718,7 @@ document.getElementById('divLabel').textContent=`稳 ↔ 野 · ${divText(S.dive
 if(!S.projects.length)S.projects.push(newProject('我的探索')),save();
 document.getElementById('projName').value=P().name;
 document.getElementById('curProjName').textContent=P().name;
+updatePresetChip();
 document.getElementById('ctxBudget').value=S.ctxBudget||800;
 // v3.4：复杂度控件初值 + 档案区 + 收藏夹
 updateComplexityUI();refreshProfileUI();renderFavorites();
