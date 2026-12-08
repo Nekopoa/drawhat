@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DrawHat v3.6 · 不知道画什么，从帽子里抽一批</title>
+<title>DrawHat v3.9.1 · 不知道画什么，从帽子里抽一批</title>
 <style>
 :root{
   --bg:#0e1014; --panel:#15181f; --card:#1b1f28; --card2:#222734;
@@ -314,6 +314,20 @@ img.anchor-thumb{width:34px;height:34px;object-fit:cover;border-radius:5px;borde
 .preset-teaser{margin:10px 0 0;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .preset-teaser .pt-link{color:var(--accent);cursor:pointer;font-weight:600}
 .preset-teaser .pt-link:hover{text-decoration:underline}
+/* v3.7 一级界面：目标模型 + 比例常驻二级条（选择器不计入按钮口径） */
+.target-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin:0 0 14px}
+.target-bar .tb-label{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+.target-bar select{background:var(--card2);color:var(--text);border:1px solid var(--border2);border-radius:7px;padding:5px 8px;font-size:12px;outline:none;max-width:210px}
+.target-bar .tb-hint{font-size:10.5px;color:var(--faint);margin-left:auto}
+.target-bar .tb-built{font-size:10px;color:var(--muted)}
+/* 原文段展示 */
+.orig-block{margin-top:8px;padding:8px 10px;border-left:2px solid var(--accent2);background:var(--card2);border-radius:0 8px 8px 0}
+.orig-block .orig-label{font-size:9.5px;color:var(--accent2);font-weight:700;margin-bottom:3px}
+.orig-block .orig-text{font-size:11.5px;line-height:1.6;color:var(--text)}
+/* 拉取模型列表后可点选的建议 chips */
+.model-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;max-height:96px;overflow:auto}
+.model-chip{font-size:10.5px;padding:3px 8px;border-radius:12px;border:1px solid var(--border2);background:var(--panel);color:var(--muted);cursor:pointer}
+.model-chip:hover{border-color:var(--accent);color:var(--accent)}
 /* 惊喜位模式开关 */
 .surprise-mode{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
 .surprise-mode select{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:4px 8px;font-size:11.5px;outline:none}
@@ -427,6 +441,89 @@ textarea#memory:focus{border-color:var(--accent)}
 
 .empty{text-align:center;color:var(--faint);padding:40px 20px;font-size:13px;border:1px dashed var(--border);border-radius:var(--r)}
 .hidden{display:none!important}
+
+/* ===== v3.8 结构轮：两级视图 / 批次折叠 / 回收站 / 工作台 / 导图 ===== */
+/* 视图切换：抽卡流 vs 工作台（整页切换） */
+.view-flow,.view-wb{}
+body.wb-mode .view-flow{display:none!important}
+body:not(.wb-mode) .view-wb{display:none!important}
+body.wb-mode .top .wb-back-btn{display:inline-flex}
+.wb-back-btn{display:none}
+
+/* 批次折叠 */
+.batch-group{border:1px solid var(--border);border-radius:var(--r);margin-bottom:14px;overflow:hidden;background:var(--card)}
+.batch-bar{display:flex;align-items:center;gap:10px;padding:11px 15px;cursor:pointer;user-select:none;background:var(--card2);flex-wrap:wrap}
+.batch-bar:hover{background:var(--panel)}
+.batch-bar .b-chevron{color:var(--muted);font-size:12px;transition:transform .15s}
+.batch-group.open .b-chevron{transform:rotate(90deg)}
+.batch-bar .b-title{font-weight:700;font-size:13px}
+.batch-bar .b-meta{font-size:11px;color:var(--muted)}
+.batch-bar .b-mark{font-size:10.5px;padding:1px 7px;border-radius:20px;background:rgba(139,124,246,.14);color:var(--accent)}
+.batch-bar .b-spacer{flex:1}
+.batch-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;padding:15px}
+
+/* 卡面角标：废弃图标钮 + 配图键（不计主按钮口径） */
+.cc-corner{display:flex;align-items:center;gap:4px;margin-left:auto}
+.cc-icon{background:transparent;border:1px solid transparent;color:var(--faint);font-size:14px;line-height:1;padding:3px 6px;border-radius:7px;cursor:pointer;transition:.15s}
+.cc-icon:hover{border-color:var(--border2);color:var(--text)}
+.cc-icon.discard:hover{border-color:var(--red);color:var(--red)}
+.cc-icon.attach:hover{border-color:var(--accent2);color:var(--accent2)}
+.cc-badges{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 8px}
+.cc-badge-mini{font-size:10px;padding:1px 7px;border-radius:20px;background:var(--card2);color:var(--muted);border:1px solid var(--border)}
+
+/* 认领提示条 + 一次性轻提示 + 全局拖放遮罩 */
+.claim-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(79,195,247,.08);border:1px solid rgba(79,195,247,.4);border-radius:11px;padding:10px 14px;margin:0 0 16px;font-size:12.5px}
+.claim-hint b{color:var(--accent2)}
+.claim-hint .ch-spacer{flex:1}
+.soft-tip{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:96;max-width:min(560px,92vw);display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:12px 15px;box-shadow:var(--shadow);font-size:12.5px}
+.soft-tip .st-x{background:none;border:none;color:var(--faint);font-size:15px;cursor:pointer;margin-left:auto}
+.global-drop{position:fixed;inset:0;z-index:120;display:grid;place-items:center;background:rgba(108,92,231,.16);border:3px dashed var(--accent);pointer-events:none;font-size:22px;font-weight:700;color:var(--accent)}
+
+/* 回收站 */
+.bin-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:12.5px;flex-wrap:wrap}
+.bin-row .br-title{flex:1;min-width:120px;font-weight:600}
+.bin-row .br-at{color:var(--faint);font-size:11px}
+.bin-empty{color:var(--faint);font-size:12.5px;padding:14px;text-align:center}
+.bin-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
+
+/* 工作台 */
+.wb-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.wb-tabs{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.wb-tab{padding:7px 13px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--muted);font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.wb-tab.active{border-color:var(--accent);color:var(--accent);background:rgba(139,124,246,.08)}
+.wb-tab .wbt-x{background:none;border:none;color:var(--faint);cursor:pointer;font-size:13px;padding:0 2px}
+.wb-tab.empty-tab{opacity:.6;border-style:dashed}
+.wb-sec{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:16px}
+.wb-sec>h3{margin:0 0 12px;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wb-sec>h3 .wb-sec-sub{font-size:11px;color:var(--muted);font-weight:400}
+.wb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.wb-images{display:flex;gap:10px;flex-wrap:wrap}
+.wb-shot{position:relative;width:150px;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--card2)}
+.wb-shot img{width:100%;height:150px;object-fit:cover;display:block;cursor:zoom-in}
+.wb-shot .ws-tag{font-size:10px;color:var(--muted);padding:4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 血缘导图 */
+.lineage-wrap{overflow:auto;padding:6px 2px 14px}
+.lineage-row{display:flex;align-items:stretch;gap:0;min-width:max-content}
+.ln-node{flex:none;width:150px;min-height:118px;border:1px solid var(--border);border-radius:10px;background:var(--card);padding:8px;cursor:pointer;display:flex;flex-direction:column;gap:5px;position:relative}
+.ln-node:hover{border-color:var(--accent)}
+.ln-node .ln-thumb{width:100%;height:56px;object-fit:cover;border-radius:6px;background:var(--card2)}
+.ln-node .ln-txt{font-size:10.5px;color:var(--muted);line-height:1.4;max-height:44px;overflow:hidden}
+.ln-node .ln-label{font-size:10px;color:var(--accent);font-weight:700}
+.ln-node .ln-toggle{font-size:10px;color:var(--accent2);display:flex;align-items:center;gap:3px}
+.ln-link{flex:none;width:118px;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;padding:0 4px}
+.ln-link .ln-line{height:2px;width:100%;background:var(--border2);position:relative}
+.ln-link .ln-line::after{content:'';position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:var(--border2)}
+.ln-link .ln-note{font-size:9.5px;color:var(--muted);text-align:center;max-width:114px;line-height:1.3;margin-top:4px;cursor:pointer}
+.ln-link .ln-note:hover{color:var(--accent);text-decoration:underline}
+.ln-detail{background:var(--card2);border-radius:9px;padding:10px 12px;margin-top:10px;font-size:11.5px;color:var(--muted);line-height:1.6}
+.ln-detail b{color:var(--text)}
+
+/* 批量出图队列 */
+.queue-row{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:12px;border-bottom:1px solid var(--border)}
+.queue-row .q-st{margin-left:auto;font-size:11px}
+.q-ok{color:var(--green)}.q-fail{color:var(--red)}.q-run{color:var(--accent2)}.q-wait{color:var(--faint)}
+
 .notice-bar{position:sticky;top:8px;z-index:99;max-width:1040px;margin:8px auto 0;background:rgba(217,75,85,.10);border:1px solid rgba(217,75,85,.45);border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;box-shadow:var(--shadow)}
 .notice-bar .nb-main{flex:1;min-width:220px;font-size:13px;line-height:1.6;color:var(--text);font-weight:600}
 .notice-bar .nb-detail{flex-basis:100%;font-size:11px;color:var(--muted)}
@@ -636,12 +733,13 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
   <header class="top">
     <div class="brand">
       <div class="logo">✦</div>
-      <span>DrawHat</span><small>v3.6</small>
+      <span>DrawHat</span><small>v3.9.1</small>
     </div>
     <span class="proj-chip" id="curProjName" title="当前项目">我的探索</span>
     <span class="proj-chip hidden" id="curPresetChip" title="当前套用的角色预设"></span>
     <div class="spacer"></div>
     <div class="top-actions">
+      <button class="icon-btn wb-back-btn" id="wbBackBtn" title="返回抽卡流">← 返回抽卡流</button>
       <button class="icon-btn" id="themeBtn" title="切换亮色/暗色">☀ 亮色</button>
       <button class="icon-btn" id="setBtn">⚙ 设置</button>
     </div>
@@ -653,10 +751,12 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
     <button class="mini" id="noticeClose">关闭</button>
   </div>
 
+  <!-- ===== v3.8：抽卡流视图（与工作台整页切换） ===== -->
+  <div class="view-flow" id="flowView">
   <!-- Composer -->
   <section class="composer">
     <h1>把半句话，变成一批想画的画面</h1>
-    <p class="sub" id="composerSub">丢进几个词，或者什么都不写。系统发散一批概念，你负责挑——不替你决定，也不限制发散。</p>
+    <p class="sub" id="composerSub">不知道画什么，就从帽子里抽一批；挑中一张按你的生图模型写成提示词，再在工作台里磨到定案。系统发散，你负责挑——不替你决定，也不限制发散。</p>
     <div class="quickstart" id="quickstart">
       <div class="qs-head">✦ 三步上手 <span class="qs-x" id="qsClose" title="收起">×</span></div>
       <div class="qs-steps">
@@ -675,6 +775,19 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
         <textarea id="seed" placeholder="例如：猫娘、雨后　／　孤独感　／　留空给我一批…"></textarea>
       </div>
       <button class="primary" id="genBtn">给我一批 ✦</button>
+    </div>
+    <div class="target-bar" id="targetBar">
+      <span class="tb-label">目标模型</span>
+      <select id="targetModelSel" aria-label="目标模型"></select>
+      <span class="tb-label">比例</span>
+      <select id="targetArSel" aria-label="比例"></select>
+      <span class="tb-hint" id="targetBarHint">出卡将按所选目标写原文 · 复制/出图共用此选择</span>
+      <span class="tb-built" id="targetBuiltHint"></span>
+    </div>
+    <div class="claim-hint hidden" id="claimHint">
+      <b id="claimHintCount">有图片待认领</b>
+      <span class="ch-spacer"></span>
+      <button class="mini" id="claimOpenBtn">打开认领</button>
     </div>
     <div class="dim-active hidden" id="dimActive">
       <span id="dimActiveText">🎛 维度生效中</span>
@@ -711,6 +824,22 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
           <button class="mini" id="dimClear">清空维度</button>
         </div>
       </div>
+      <!-- v3.9：设计倾向（软）+ 灵感碰撞 -->
+      <div class="cx-slider-row" id="genBiasRow">
+        <span class="cx-label">设计倾向</span>
+        <div class="cx-seg" id="biasSeg">
+          <label data-bias="balanced" class="active"><input type="radio" name="biasLevel">均衡</label>
+          <label data-bias="persona"><input type="radio" name="biasLevel">偏人物设计</label>
+          <label data-bias="outfit"><input type="radio" name="biasLevel">偏服装设计</label>
+        </div>
+        <span class="cx-note" id="biasNote">本批多安排几张设计向的卡，不是配额；场景退为衬托。</span>
+      </div>
+      <div class="surprise-mode" id="collisionRow">
+        <label class="switch"><input type="checkbox" id="collisionChk"><span class="track"></span></label>
+        <label for="collisionChk">碰撞：从你的灵感库随机抽元素当配料</label>
+        <select id="collisionCountSel"><option value="1">抽 1 个</option><option value="2">抽 2 个</option></select>
+        <span id="collisionHint" style="font-size:10.5px;color:var(--muted)"></span>
+      </div>
       <div class="surprise-mode">
         <label>放飞那张：</label>
         <select id="surpriseModeSel">
@@ -738,7 +867,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
         <div class="anchor-img-row" id="anchorImgs"></div>
         <div class="anchor-row" style="margin-top:8px;gap:6px">
           <button class="mini" id="anchorUpload">＋ 上传图片</button>
-          <button class="mini" id="anchorPick">从已回流图选</button>
+          <button class="mini" id="anchorPick">从已配图选</button>
           <input type="file" id="anchorFile" accept="image/*" multiple hidden>
         </div>
         <div class="note">参考图：整批概念绕着它转，出图和复盘都会用上。图只存本机，除你主动发起的调用外不上传。可以只写一句文字，图片是可选增强；两者也能一起用。</div>
@@ -760,47 +889,22 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
   <div id="dialectProposal"></div>
   <div id="cards" class="cards"></div>
 
-  <!-- Image intake -->
-  <div id="imageSection">
-  <div class="section-head">
-    <h2>图片入口</h2>
-    <span class="badge">卡上「🎨 生图」直出 · 手动导入 · 文件夹回流</span>
-    <div class="line"></div>
-    <span id="imgProfileBadge" class="cx-note"></span>
-  </div>
-  <div class="dropzone" id="dropzone">
-    <b>拖图进来</b>，或 <label style="color:var(--accent);cursor:pointer;text-decoration:underline">选择文件</label>
-    <input type="file" id="fileInput" accept="image/*" multiple hidden>
-    <div class="note">图不上传、只存本机。配到卡片后就算「已出图」。</div>
-  </div>
-  <div class="reflow-panel hidden" id="reflowPanel">
-    <div class="reflow-head">
-      <b style="font-size:13px">文件夹监听（只读）</b>
-      <span class="badge"><span class="reflow-status-dot" id="reflowDot"></span><span id="reflowStatus">未启动</span></span>
-      <div class="line" style="flex:1"></div>
-    </div>
-    <div class="reflow-actions">
-      <button class="icon-btn" id="reflowStart">📂 选文件夹并监听</button>
-      <button class="icon-btn" id="reflowPause" disabled>⏸ 暂停</button>
-    </div>
-    <div class="reflow-log" id="reflowLog">只读你亲手选定的文件夹，图不上传。新图先读 PNG 自带的信息尝试自动配图，对不上的按时间就近猜，你点一下确认就行。</div>
-  </div>
-  <div class="tray" id="tray"></div>
-  </div><!-- /imageSection -->
+  </div><!-- /view-flow -->
 
-  <!-- Review -->
-  <div id="reviewSection">
-    <div class="section-head">
-      <h2>复盘</h2>
-      <span class="badge">对上的 / 跑偏的 / 意外好的</span>
-      <div class="line"></div>
-      <button class="icon-btn" id="reviewBtn">↻ 对选中的卡复盘</button>
+  <!-- ===== v3.8 卡工作台视图（整页切换，非弹层） ===== -->
+  <div class="view-wb" id="workbenchView">
+    <div class="wb-head">
+      <div class="wb-tabs" id="wbTabs"></div>
     </div>
-    <div class="review-box" id="reviewBox">
-      <div class="empty" id="reviewEmpty">选中一张「已出图」的概念卡，点右上角按钮开始复盘。</div>
-      <div id="reviewContent" class="hidden"></div>
-    </div>
+    <div id="wbBody"></div>
   </div>
+</div>
+
+<!-- v3.8：全局拖放高亮遮罩 + 取用首卡后的一次性轻提示 -->
+<div class="global-drop hidden" id="globalDrop" style="z-index:120">松手收图 · 图只存本机</div>
+<div class="soft-tip hidden" id="firstUseTip">
+  <span>💡 图画好了可以直接<b>拖进来</b>、<b>Ctrl+V 粘贴</b>，或点卡上的<b>配图键</b>归到那张卡。</span>
+  <button class="st-x" id="tipClose" title="不再提示">×</button>
 </div>
 
 <!-- Governance drawer -->
@@ -815,7 +919,11 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <button data-tab="pref" class="active">偏好</button>
       <button data-tab="mem">记忆</button>
       <button data-tab="fav">收藏夹</button>
+      <button data-tab="insp">灵感库</button>
+      <button data-tab="tired">腻了</button>
       <button data-tab="role">角色预设</button>
+      <button data-tab="bin">回收站</button>
+      <button data-tab="img">图片</button>
       <button data-tab="ctl">开关</button>
     </div>
     <div id="tab-pref">
@@ -853,6 +961,25 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <div id="favList"></div>
       <div id="favExportWrap" style="margin-top:12px"><button class="mini" id="favExport">⬇ 导出收藏为作品文件</button></div>
     </div>
+    <!-- v3.9：个人灵感库（跨项目，手养） -->
+    <div id="tab-insp" class="hidden">
+      <div class="note" style="margin-bottom:10px">你亲手存的元素片段，跨项目可见。系统不会自动提议、也不会自动扩充；全都能改能删。开「碰撞」时从这里随机抽元素当配料。</div>
+      <div class="form-row"><label>分类</label><select id="inspCat"><option>人物</option><option>服装</option><option>场景</option><option>配色</option><option>其他</option></select></div>
+      <div class="form-row"><label>一句元素描述</label><input id="inspText" placeholder="例：戴铜制护目镜的机械师"></div>
+      <button class="mini" id="inspAdd" style="margin-top:8px">＋ 存进灵感库</button>
+      <div class="form-row" style="margin-top:14px"><label>只看分类</label><select id="inspFilter"><option value="">全部分类</option><option>人物</option><option>服装</option><option>场景</option><option>配色</option><option>其他</option></select></div>
+      <div id="inspList" style="margin-top:8px"></div>
+    </div>
+    <!-- v3.9：腻了清单（组合级，与失败记忆分开） -->
+    <div id="tab-tired" class="hidden">
+      <div class="note" style="margin-bottom:10px">粒度是「组合」不是单个元素（如「主体 × 场景」）。与失败记忆严格分开：失败绑模型，腻了不绑模型。暂时项 7 天后自动失效并灰置标已过期，可提前解除或清除。</div>
+      <div class="form-row"><label>看腻的组合</label><input id="tiredText" placeholder="例：雨夜 × 猫娘"></div>
+      <div class="form-row"><label>期限</label><select id="tiredTerm"><option value="temp">暂时（7 天）</option><option value="long">长期</option></select></div>
+      <div class="form-row"><label>作用域</label><select id="tiredScope"><option value="global">全局</option><option value="project">只限本项目</option></select></div>
+      <button class="mini" id="tiredAdd" style="margin-top:8px">＋ 记入腻了清单</button>
+      <button class="mini" id="tiredClearExpired" style="margin-top:8px">清除已过期</button>
+      <div id="tiredList" style="margin-top:12px"></div>
+    </div>
     <div id="tab-role" class="hidden">
       <div class="note" style="margin-bottom:10px">角色预设 = 人设 + 角色图/风格图 + 备注，跟人不跟项目。套用时把内容复制进当前项目（不是引用），改预设不会自动改已套用的项目。</div>
       <div class="form-row"><label>预设名字</label><input id="presetNameIn" placeholder="给这个角色起个名"></div>
@@ -868,6 +995,26 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <div id="presetList"></div>
       <div class="note" style="margin-top:12px">项目套用 / 更新预设 / 取消套用在下方「当前项目」一行操作；导出单个角色包在预设条目里。</div>
     </div>
+    <!-- v3.8：回收站 -->
+    <div id="tab-bin" class="hidden">
+      <div class="note" style="margin-bottom:10px">废弃的卡留在这里，可逐张恢复回原批次位置，也可彻底删除。清空需确认一次——这是全产品唯一保留确认的废弃操作。收藏独立于项目卡：废弃不会动收藏。</div>
+      <div class="bin-actions">
+        <button class="mini danger" id="binClearBtn">🗑 清空回收站</button>
+      </div>
+      <div id="binList"></div>
+    </div>
+    <!-- v3.9：图片只保留手动来源（拖放/粘贴/选文件/配图键），文件夹回流整套移除 -->
+    <div id="tab-img" class="hidden">
+      <div class="note" style="margin-bottom:10px">图不上传、只存本机。拖图到窗口任意处、Ctrl+V 粘贴、点这里选文件，或在卡/工作台里点配图键直接归到那张卡。选中的图进「待认领」，点一下配到当前卡。</div>
+      <div class="dropzone" id="dropzone">
+        <b>点这里选图</b>（或拖到窗口 / Ctrl+V）
+        <input type="file" id="fileInput" accept="image/*" multiple hidden>
+        <div class="note">选中的图进「待认领」，点一下配到当前卡。</div>
+      </div>
+      <span id="imgProfileBadge" class="cx-note"></span>
+      <div class="note" style="margin-top:12px"><b>待认领图片</b>（点一张配到当前卡）：</div>
+      <div class="tray" id="tray"></div>
+    </div>
     <div id="tab-ctl" class="hidden">
       <div class="whitespace-box">
         <b>白纸模式</b>
@@ -876,7 +1023,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       </div>
       <div class="pref-item">
         <b style="font-size:13px">能力开关</b>
-        <div class="note">按流水线四段拼装。默认开语言段；演示模式额外开了出图/复盘段以便跑通全流程。回流段用浏览器 File System Access API 只读监听你亲手选定的文件夹（Chrome/Edge 支持），零 API 成本。</div>
+        <div class="note">按流水线拼装：语言段（底盘）、出图段（直出）、复盘段（多模态点评）。默认开语言段；演示模式额外开了出图/复盘段以便跑通全流程。网页版不做文件夹自动回流。</div>
         <div id="featureToggles" style="margin-top:10px"></div>
       </div>
       <div class="pref-item">
@@ -1095,16 +1242,17 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
 
 // ---------- 导演守则（系统提示词，与 SKILL.md 同源精简版） ----------
 const DIRECTOR_PROMPT = `你是概念导演。把用户的半句话（或空输入）发散成一批**能落成图**的概念卡。
-严格按本批指定张数输出（默认 3 张；用户指定 4-6 张时按给定槽位顺序出卡），每张三行、格式：
+严格按本批指定张数输出（默认 3 张；用户指定 4-6 张时按给定槽位顺序出卡），每张四行、格式：
 ### 卡N·短标题
 钩子｜10-18字：一个有区分度的具体主体 + 一个看得见的反常点。不要写"关于孤独与救赎"这类主题句。
 画面｜2-3个短句，固定语序：主体+动作 → 空间布局(中央/前景/背景) → 光线色彩。目标字数见本批复杂度指令（是方向感，不是截断刀，不要为凑字数切半句）。只用现在时，只写相机拍得到的可见之物。
 标签｜可选一行：风格：…、构图：…、色调：…、光线：…。只写你确实判断得出的；写不出就整行省略，不要凑默认值。
+原文｜一段可直接粘进生图工具的连贯提示词：散文、一整段、无标题行、无槽位痕迹，把主体、动作、场景、光线、风格写成看得见的具体画面。长度约为画面句目标字数的 1.5 倍以内（原文是给机器读的完整提示词，比画面句长属正常）。写法服从本批「writing target」注脚（若有）；没有注脚就用中性白话。这一行专门给机器用，钩子/画面/标签三行仍照旧中性，不受目标影响。
 
 分工：安心位(稳妥好看)、探索位(只换一个维度如机位/光/瞬间)、惊喜位(完全放开、自由发散)。惊喜位永远只有 1 张，且是本批最后一张；其余在安心位/探索位之间平分（奇数时安心位多 1）。具体张数与顺序以本批指令为准。
 输入形态：空输入则全域发散不要追问；有锚点/设定则每卡围绕它、锚点不可漂移只变其余维度；定向变体保留指定项只改指定要换的。
 关键区别：探索任务惊喜位完全放飞；定向任务（用户有必须保留的设定）每张都守锚点，惊喜位改为单点微调(只换光色/时间/氛围之一)，不放飞。
-上下文：偏好/记忆是软提示；惊喜位对其免疫；白纸模式则全部卡片忽略上下文。
+上下文：偏好/记忆/腻了避让是软提示；惊喜位对其免疫；白纸模式则全部卡片忽略上下文。设计向卡（以人物或服装为主角）的写法：要具体到照着就能画——结构与材质说清，配色给主辅两色，饰品宁少勿堆，场景退为衬托；不要只写"很美的服装"这类空话。
 
 【写法红线】禁用：比喻("像……""仿佛")、拟人、抒情感慨与主题升华、抽象词作主体(孤独/救赎/命运——只能落到可见代理上)、质量赞美词堆(绝美/震撼/令人窒息)、同义形容词连排、不可见描写(内心/回忆/气味/声响)直接写(要写先翻译成看得见的表情/姿态/道具/光影)。尽量避开"变成/逐渐/四季轮替"这类过程描写——静图只有一个瞬间，把它们定格成决定性一刻。禁止关键词堆砌(8k/杰作/最佳质量)。
 所有守则是建议不是法律。不要输出总结、寒暄、提问或多余字段。只输出卡本身。`;
@@ -1282,18 +1430,30 @@ function personaLine(){
   const t=((P()||{}).persona||'').trim();
   return t?('\n\n【固定人设 · 身份锚（全程不漂移，逐字固定）】：\n'+t):'';
 }
-// 系统提示分段：stable=慢变前缀（守则+方言+模式+人设+复杂度），fast=快变尾段（上下文块+免疫声明）。
-// 组装顺序（v3.6）：导演守则 + 写作方言 + 模式 + 人设段 + 复杂度 + 上下文块 + 免疫声明。
+// v3.7 适配前置：把当前一级界面目标卡的写作注脚（writeNote）注入生成请求，
+// 让「原文｜」出生即目标方言。人读面（钩子/画面/标签）不受影响，注脚只管原文段。
+function targetWriteNoteLine(){
+  const t=currentTarget();
+  if(!t||t==='generic'||t==='auto'){
+    return '\n\n【本次出卡·写作目标：通用版】原文行用中性白话写一段连贯提示词：主体具体、细节看得见、重要信息靠前，不带任何模型的专有参数。';
+  }
+  const card=resolveDialectCard(t),d=card&&card.dialect;
+  const name=card?card.model:t;
+  const note=(d&&d.writeNote)||'用中性白话写一段连贯提示词。';
+  return '\n\n【本次出卡·写作目标：'+name+'】\n'+note+'\n「原文｜」这一行严格按上面的写法写成一段连贯提示词；钩子/画面/标签三行仍是中性白话，不受此目标影响。';
+}
+// 系统提示分段：stable=慢变前缀（守则+方言+写作目标注脚+模式+人设+复杂度），fast=快变尾段（上下文块+免疫声明）。
+// 组装顺序（v3.7）：导演守则 + 写作方言 + 写作目标注脚 + 模式 + 人设段 + 复杂度 + 上下文块 + 免疫声明。
 function systemSegments(model){
   // v3.1：按“实际正在调用的模型”识别方言；主备切换后备模型用自己的注脚
   const actual=model||S.apiModel;
   const d = S.dialectOverride && DIALECTS[S.dialectOverride] ? S.dialectOverride : detectDialect(actual);
   const modeRule = S.entryMode==='directed' ? DIRECTED_RULE : '';
-  const stable = DIRECTOR_PROMPT + '\n\n' + DIALECTS[d] + modeRule + personaLine() + complexityRuleLine();
+  const stable = DIRECTOR_PROMPT + '\n\n' + DIALECTS[d] + targetWriteNoteLine() + modeRule + personaLine() + complexityRuleLine();
   // v3.3：慢变内容放前缀，快变内容（偏好/记忆/失败记录）放尾段，以利前缀缓存。
   // 惊喜位免疫语义在 DIRECTOR_PROMPT 与本段都保留，不得削弱。
   const ctx=buildContextBlock();
-  const immune='\n\n【上下文适用范围】上述偏好/记忆/历史经验是软提示，仅作参考；惊喜位对其完全免疫，须按全域发散，不要让它受影响。';
+  const immune='\n\n【上下文适用范围】上述偏好/记忆/历史经验与腻了避让都是软提示，仅作参考；惊喜位对它们完全免疫，须按全域发散，不要让它受影响。';
   return {stable, fast:'\n\n'+ctx+immune};
 
 }
@@ -1759,35 +1919,39 @@ const EN_MAP={
   '概念图':'concept art','故事板':'storyboard','一群':'a crowd','主体':'subject'
 };
 function enTerm(x){return EN_MAP[x]||x}
-function compileMachine(c,family){
+// v3.7：compileMachine 接收 ar。返回 {body, ratioLine, ratioWhere}——正文与比例行分离，收尾不截比例行。
+// MJ 兜底也用所选比例，废除写死 --ar 1:1 / --stylize 250。
+function compileMachine(c,family,ar){
   ensureLayers(c);
   const m=c.machine||{},subj=m.subject||'主体',act=m.action||'',space=m.space||'主体居中';
-  // v3.4.1：抽不到就不写，编译层也不替用户盖默认值（否则动画风会被硬塞成写实）
   const light=m.light||'',color=m.color||'',style=m.style||'',cons=m.constraint||'';
   const f=family||machineFamily(),en=machineLang()==='en';
+  const ratioLine=ar?`\n（比例请在生成工具里设置：${ar}）`:'';
+  const ratioWhere=ar?'附提示行':'未选比例';
   if(f==='clip'){
     const tags=[subj,act,space,light,color,style].filter(Boolean).map(x=>(en?enTerm(x):x).replace(/[。，；、]/g,' '));
     const positive=tags.join(', ')+', (best quality:1.1)';
     const negative='lowres, bad anatomy, text, watermark, ((worst quality)), blurry';
-    return `${en?'Positive':'正向'}：${positive}\n${en?'Negative':'负面'}：${negative}`;
+    return {body:`${en?'Positive':'正向'}：${positive}\n${en?'Negative':'负面'}：${negative}`,ratioLine,ratioWhere};
   }
   if(f==='midjourney'){
     const phrase=[subj,act,space,light,color,style].filter(Boolean).map(x=>en?enTerm(x):x).join(', ').replace(/[。]/g,'');
-    return `${phrase} --ar 1:1 --stylize 250${cons?' --no '+enTerm(cons):''}`;
+    const arSeg=ar?` --ar ${ar}`:'';
+    return {body:`${phrase}${arSeg}${cons?' --no '+enTerm(cons):''}`,ratioLine:'',ratioWhere:ar?'参数 --ar '+ar:'未选比例'};
   }
-  // LLM/T5：连贯自然句，骨架顺序 主体→动作→环境→构图→光线→风格→色彩→约束
+  let body;
   if(en){
     const parts=[`Subject: ${enTerm(subj)}`,act?`action: ${enTerm(act)}`:'',space?`environment & composition: ${enTerm(space)}`:'',
       light?`lighting: ${enTerm(light)}`:'',style?`style: ${enTerm(style)}`:'',color?`dominant color: ${enTerm(color)}`:'',
       cons?`avoid: ${enTerm(cons)}`:''].filter(Boolean);
-    return parts.join(', ')+'.';
+    body=parts.join(', ')+'.';
+  }else{
+    const parts=[`画面主体是${subj}`,act?`正在${act}`:'',space?`环境构图为${space}`:'',light?`光线为${light}`:'',
+      style?`整体风格为${style}`:'',color?`主色调为${color}`:'',cons?`注意：${cons}`:''].filter(Boolean);
+    body=parts.join('，')+'。';
   }
-  const parts=[`画面主体是${subj}`,act?`正在${act}`:'',space?`环境构图为${space}`:'',light?`光线为${light}`:'',
-    style?`整体风格为${style}`:'',color?`主色调为${color}`:'',cons?`注意：${cons}`:''].filter(Boolean);
-  return parts.join('，')+'。';
+  return {body,ratioLine,ratioWhere};
 }
-// v3.4.1：机器面总长受档案 maxWords 约束（出口编译层）；滑条管"写多长"，档案管"最多读多长"。
-// 超长只在标点处收尾，不切半词；卡面正文与卡内存的数据完全不受影响。
 // v3.5：maxWordsOverride 让方言卡按自己的 maxWords（与档案同源值）收尾；不传则按当前档案。
 function clampByProfile(out,maxWordsOverride){
   const pf=matchProfile(pImgModel())||matchProfile(S.apiModel);
@@ -1812,8 +1976,9 @@ function resolveDialectCard(target){
 }
 // 方言目标列表：通用版 + 所有带 dialect 段的档案（内置卡 + 用户卡 + 自定义卡）。
 function dialectTargets(){
-  return [{id:'generic',model:'通用版',dialect:null}]
-    .concat((S.modelProfiles||[]).filter(pf=>pf&&pf.dialect));
+  // v3.7：版本卡清单；旧版（v3.5 的 8 张，已标 legacy）与弃用卡不进目标列表，避免重复/误导；通用版恒在。
+  const cards=(S.modelProfiles||[]).filter(pf=>pf&&pf.dialect&&!pf.legacy&&!pf.deprecated);
+  return [{id:'generic',model:'通用版',dialect:null}].concat(cards);
 }
 // 负面项：机器面 constraint 槽 + 卡上用户填写的负面（c.negatives / meta.negatives）。去重保序。
 function negativeItems(c){
@@ -1861,38 +2026,72 @@ function proseBody(v,tr,seedream){
     :[`画面主体是${v.subj}`,v.act?`正在${v.act}`:'',v.space?`环境构图为${v.space}`:'',v.light?`光线为${v.light}`:'',v.style?`整体风格为${v.style}`:'',v.color?`主色调为${v.color}`:''].filter(Boolean);
   return parts.join('，')+'。';
 }
-// 按负面策略处理：返回 {body, block(独立负面段)} 并往 notes 追加实际发生的变换。
+
+// v3.7：Midjourney V8 已移除参数——原文里出现就剔除并出声。:: 权重、--q、--oref、--cref。
+function stripMJRemoved(text){
+  const s=String(text||'');const hits=[];
+  let out=s;
+  const qrem=/\s*--q(?:\s+\d+(?:\.\d+)?)?/gi;
+  if(qrem.test(out)){hits.push('--q');out=out.replace(qrem,'')}
+  const orem=/\s*--oref(?:\s+\S+)?/gi;
+  if(orem.test(out)){hits.push('--oref');out=out.replace(orem,'')}
+  const c=/\s*--cref(?:\s+\S+)?/gi;
+  if(c.test(out)){hits.push('--cref');out=out.replace(c,'')}
+  if(/::/.test(out)){hits.push('::');out=out.replace(/\s*::\s*[\d.]*/g,' ')}
+  return {text:out.replace(/\s{2,}/g,' ').trim(),hits:[...new Set(hits)]};
+}
+// 按负面策略处理（编译版用）。v3.7 加 negativeKind 三态门控：
+// rejected=剔除并出声 / ignored=不 emit 负面段，改正面改写或约束句 / native=按 negative 策略走。
 function applyNegStrategy(negs,d,tr,notes,body){
   if(!negs.length)return {body,block:''};
   const T=x=>tr?enTerm(x):x;
+  const nk=d.negativeKind||'native';
+  if(nk==='rejected'){
+    notes.push('该目标不接受负面，已剔除并提示：'+negs.map(T).join('、'));
+    return {body,block:''};
+  }
+  if(nk==='ignored'){
+    // 无原生负面：改正面改写 / 附约束句，绝不出负面段
+    const good=[],drop=[];
+    negs.forEach(n=>{const p=toPositive(n);if(p)good.push(p);else drop.push(n)});
+    let b=body;
+    if(good.length){b=b.replace(/[。.]$/,'')+'；'+good.join('，')+'。';notes.push('负面改为正面约束')}
+    if(drop.length){
+      b=b.replace(/[。.]$/,'')+'；确保画面完整、无多余元素。';
+      notes.push('无法正面改写的负面已转为正向约束：'+drop.map(T).join('、'));
+    }
+    return {body:b,block:''};
+  }
+  // native：按 negative 策略
   const sep=()=>{notes.push('负面单独分段');return {body,block:'\n'+(tr?'Negative':'负面')+'：'+negs.map(T).join(', ')}};
-  if(d.negative==='separate'||d.negative==='flag')return sep(); // flag 家族已在 flags 分支处理；这里兜底
+  if(d.negative==='separate'||d.negative==='flag')return sep();
   if(d.negative==='positive'){
     const good=[],drop=[];
     negs.forEach(n=>{const p=toPositive(n);if(p)good.push(p);else drop.push(n)});
     if(good.length){notes.push('负面改为正面并入正文');body=body.replace(/[。.]$/,'')+'；'+good.join('，')+'。'}
-    if(drop.length)notes.push('丢弃无法改写的负面：'+drop.join('、'));
+    if(drop.length)notes.push('丢弃无法改写的负面：'+drop.map(T).join('、'));
     return {body,block:''};
   }
-  // none：约束写成结尾句，无独立负面段
   notes.push('约束写成结尾句，无独立负面段');
   return {body:body.replace(/[。.]$/,'')+'；注意避免：'+negs.map(T).join('、')+'。',block:''};
 }
-// 核心：按目标编译一张卡，返回 {text, notes, card, family}。notes 覆盖实际发生的变换，没发生的不写。
+// 编译版（备选出口）：按方言卡组装机器面。返回 {text, notes, card, family}。
+// v3.7：比例全目标必达（兜底也带比例）、negativeKind 三态、rewriter 提醒、MJ V8 剔除移除参数。
 function compileResolved(c,opts){
   opts=opts||{};ensureLayers(c);
   const target=opts.target||'',model=opts.model||pImgModel(),ar=opts.ar||'';
   const card=resolveDialectCard(target),d=card&&card.dialect,notes=[];
   const maxWords=d&&d.maxWords;
-  // 旧兜底：通用版或无 dialect 段的旧档案/自定义档案 → 走三档旧编译，行为保持
+  // 旧兜底：通用版或无 dialect 段的旧档案/自定义档案 → 走三档旧编译（比例仍必达）
   if(!d){
     const fam=(card&&{midjourney:'midjourney',clip:'clip',llm:'llm'}[card.family])||machineFamily(model);
-    let text=compileMachine(c,fam);
-    const before=promptUnits(text);
-    text=clampByProfile(text);
-    if(promptUnits(text)<before)notes.push(`长度已收尾到 ${promptUnits(text)} 字`);
+    const cm=compileMachine(c,fam,ar);
+    const before=promptUnits(cm.body);
+    let body=clampByProfile(cm.body);
+    if(promptUnits(body)<before)notes.push(`长度已收尾到 ${promptUnits(body)} 字`);
     else notes.push(`长度 ${before} 字在建议内`);
-    return {text,notes,card,family:fam};
+    notes.push('比例'+cm.ratioWhere+(ar?'（'+ar+'）':''));
+    return {text:body+cm.ratioLine,notes,card,family:fam};
   }
   const v=slotVals(c),fam=d.family;
   const tr=(d.langPref==='en'&&machineLang()==='zh');
@@ -1902,18 +2101,25 @@ function compileResolved(c,opts){
   if(fam==='flags'){
     const phrase=[v.subj,v.act,v.space,v.light,v.color,v.style].filter(Boolean).map(x=>tr?enTerm(x):x).join(', ').replace(/[。]/g,'');
     body=phrase;
-    // 约束 → --no
-    if(negs.length){tail+=' --no '+negs.map(x=>tr?enTerm(x):x).join(', ');notes.push('负面并入 --no')}
-    // suffix 模板：{ar}换比例；未选比例去掉 --ar {ar} 整段；stylize 只来自模板
+    const nk=d.negativeKind||'native';
+    if(negs.length){
+      if(nk==='rejected'){notes.push('该目标不接受负面，已剔除：'+negs.map(x=>tr?enTerm(x):x).join('、'))}
+      else if(nk==='ignored'){
+        const good=[];negs.forEach(n=>{const p=toPositive(n);if(p)good.push(p)});
+        if(good.length){body=body.replace(/[。.]$/,'')+', '+good.map(x=>tr?enTerm(x):x).join(', ');notes.push('负面改为正面约束')}
+      }
+      else{tail+=' --no '+negs.map(x=>tr?enTerm(x):x).join(', ');notes.push('负面并入 --no')}
+    }
     const sfx=String(d.suffix||''),hadAr=/\{ar\}/.test(sfx);
     let outSfx=sfx;
     if(ar){outSfx=outSfx.replace(/\{ar\}/g,ar);if(hadAr)notes.push('比例 --ar '+ar)}
     else if(hadAr){outSfx=outSfx.replace(/--ar\s*\{ar\}/g,'');notes.push('未指定比例，已去掉 --ar 段')}
     outSfx=outSfx.replace(/\s{2,}/g,' ').trim();
     if(outSfx)tail=' '+outSfx+tail;
+    // MJ V8 剔除已移除参数
+    if(/v8/i.test(card.model||'')){const st=stripMJRemoved(body+' '+tail);if(st.hits.length){body=st.text;tail='';notes.push('已剔除 V8 移除的参数 '+st.hits.join('/'))}}
   }else if(fam==='tags'){
     const tags=[v.subj,v.act,v.space,v.light,v.color,v.style].filter(Boolean).map(x=>(tr?enTerm(x):x).replace(/[。，；、]/g,' '));
-    // 沿用现两段格式：正向：… / 负面：…（langPref=en 时用 Positive/Negative），权重语法原样保留
     body=(tr?'Positive':'正向')+'：'+tags.join(', ')+', (best quality:1.1)';
     const r=applyNegStrategy(negs,d,tr,notes,body);body=r.body;block=r.block;
   }else if(fam==='hybrid'){
@@ -1925,37 +2131,102 @@ function compileResolved(c,opts){
     const seedream=/seedream|即梦|豆包/i.test(card.model)||/用途|重要信息靠前|主体.*前/.test(d.structure||'');
     body=proseBody(v,tr,seedream);
     if(seedream)notes.push('用途与主体前置');
-    // 剔除质量填充词（FLUX 等）；剔除必须出声
     const st=stripFillers(body);
     if(st.hits.length){body=st.text;notes.push('已剔除质量填充词：'+st.hits.join('/'))}
-    // GPT Image：约束改结尾独立句（applyNegStrategy 的 none 分支已覆盖；这里确保 constraint 不再出现在骨架里）
     const r=applyNegStrategy(negs,d,tr,notes,body);body=r.body;block=r.block;
   }
-  // 长度收尾（正文与尾巴/负面段分开，避免截掉参数尾巴）
+  // 长度收尾（正文与尾巴/负面段分开）
   const before=promptUnits(body);
   body=clampByProfile(body,maxWords);
   if(promptUnits(body)<before)notes.push(`长度已收尾到 ${promptUnits(body)} 字`);
   else notes.push(`长度 ${before} 字在建议内`);
-  // 比例提示行：仅 flags 把比例写进尾巴，其余家族附提示行；未选不附
+  // 比例：flags 进尾巴，其余家族附提示行（拼进复制文本）；每次写明去向
   let ratioLine='';
   if(ar&&fam!=='flags'){ratioLine=`\n（比例请在生成工具里设置：${ar}）`;notes.push('比例附提示行（不进正文）')}
+  else if(!ar)notes.push('未选比例');
+  // rewriter 提醒
+  if(d.rewriter==='default-on')notes.push('该平台会再改写一遍提示词');
   const text=body+block+tail+ratioLine;
   return {text,notes,card,family:fam};
 }
+// 原文版（默认出口）：正文逐字不动，只做参数尾巴+比例（flags）或比例提示行；换目标做负面三态/语言/超长出声，绝不重组句子。
+function compileExport(c,opts){
+  opts=opts||{};ensureLayers(c);
+  const target=opts.target||'',model=opts.model||pImgModel(),ar=opts.ar||'';
+  const card=resolveDialectCard(target),d=card&&card.dialect,notes=[];
+  const raw=String(c.promptText||'').trim();
+  // 老卡无原文 → 回退编译版，出声
+  if(!raw){
+    const r=compileResolved(c,{target,ar,model});
+    return {...r,isOriginal:false,notes:['老卡无原文，已用编译版',...r.notes]};
+  }
+  let body=raw,block='',tail='',ratioLine='';
+  const fam=d?d.family:(card&&card.dialect?card.dialect.family:'prose');
+  // 换目标轻加工（出生目标 != 当前目标 时才有意义）；负面项按目标卡三态处理
+  const negs=negativeItems(c);
+  if(negs.length){
+    const nk=d?d.negativeKind:'native',nstrategy=d?d.negative:'none';
+    if(nk==='rejected'){
+      notes.push('该目标不接受负面，已剔除：'+negs.join('、'));
+    }else if(nk==='ignored'){
+      const good=[],drop=[];
+      negs.forEach(n=>{const p=toPositive(n);if(p)good.push(p);else drop.push(n)});
+      if(good.length){block+='\n约束：'+good.join('，')+'。';notes.push('负面改为正面约束')}
+      if(drop.length)notes.push('无法正面改写的负面已剔除：'+drop.join('、'));
+    }else{
+      if(nstrategy==='flag'&&fam==='flags'){tail+=' --no '+negs.join(', ');notes.push('负面并入 --no')}
+      else if(nstrategy==='separate'){block+='\n负面：'+negs.join('，');notes.push('负面单独分段')}
+      else if(nstrategy==='positive'){
+        const good=[],drop=[];negs.forEach(n=>{const p=toPositive(n);if(p)good.push(p);else drop.push(n)});
+        if(good.length){block+='\n约束：'+good.join('，')+'。';notes.push('负面改为正面约束')}
+        if(drop.length)notes.push('无法正面改写的负面已剔除：'+drop.join('、'));
+      }else{block+='\n注意避免：'+negs.join('、')+'。';notes.push('负面写成约束句')}
+    }
+  }
+  // 换目标语言提示：不就地翻译（保正文逐字），只出声建议重写
+  if(d&&d.langPref==='en'&&machineLang()==='zh'&&!/[A-Za-z]{4}/.test(body.slice(0,60)))notes.push('目标偏好英文；如需英文原文请用「按当前目标重写」');
+  // rewriter 提醒
+  if(d&&d.rewriter==='default-on')notes.push('该平台会再改写一遍提示词');
+  // MJ V8：剔除原文中的已移除参数并出声
+  if(card&&/v8/i.test(card.model||'')){const st=stripMJRemoved(body);if(st.hits.length){body=st.text;notes.push('已剔除 V8 移除参数 '+st.hits.join('/'))}}
+  // 比例必达：flags 进尾巴 --ar，其余家族附提示行拼进文本
+  if(ar){
+    if(fam==='flags'){tail+=' --ar '+ar;notes.push('比例 --ar '+ar)}
+    else{ratioLine=`\n（比例请在生成工具里设置：${ar}）`;notes.push('比例附提示行（不进正文）')}
+  }else notes.push('未选比例');
+  // 超长只提示不截断
+  const ceil=d&&(d.lengthCeiling||'');
+  if(ceil){
+    const m=String(ceil).match(/(\d+)/);
+    if(m&&promptUnits(body)>Math.min(+m[1]*2,2000))notes.push('原文可能超目标长度上限（'+ceil+'），未截断，请按需精简');
+  }
+  const text=body+block+tail+ratioLine;
+  return {text,notes,card,family:fam,isOriginal:true};
+}
+// 一次复制的编译说明（人话，写进批次信息区常驻位）
 // 一次复制的编译说明（人话，写进批次信息区常驻位）
 function compileNote(card,notes){
   const name=card?card.model:'通用版';
   return `已按 ${name} 版复制：`+(notes.length?notes.join(' · '):'按通用写法');
 }
-// 复制按钮：按目标编译后取文本（兼容旧调用：返回字符串）
+// 编译版取文本（面板备选出口；兼容旧调用：返回字符串）
 function compiledPrompt(c,model,opts){
   const r=compileResolved(c,{...(opts||{}),model:model||pImgModel()});
   const sx=seriesInjection(c);
   return r.text+(sx?'；'+sx:'');
 }
-// 送出图：Image API 的 prompt 字段没有负面字段，CLIP 方言只取正向部分
+// v3.7 原文版取文本（默认出口）：正文逐字不动，仅尾巴/比例/负面/语言轻加工
+function exportedPrompt(c,model,opts){
+  const r=compileExport(c,{...(opts||{}),model:model||pImgModel()});
+  const sx=seriesInjection(c);
+  return r.text+(sx?'；'+sx:'');
+}
+// 当前一级界面目标+比例（全局复制/出图共用；沿 lastCopyTarget 语义）
+function currentTarget(){return ui.copyTarget!==undefined?ui.copyTarget:(S.copyTarget||'generic')}
+function currentAr(){return ui.copyAr!==undefined?ui.copyAr:(S.copyAr||'')}
+// 送出图：Image API 用原文版（当前目标+比例），与复制共用选择；CLIP 两段只取正向
 function apiPrompt(c,model){
-  const out=compiledPrompt(c,model);
+  const out=exportedPrompt(c,model,{target:currentTarget(),ar:currentAr()});
   const m=out.match(/^(正向|Positive)：([\s\S]*?)\n(负面|Negative)：/);
   return m?m[2]:out;
 }
@@ -1969,84 +2240,135 @@ function adoptCheckFix(id,idx){
   save();renderAll();toast('已采纳建议，画面句已改写');
 }
 
-// ===== v3.4 模型档案：内置示例 + 字段补全 + 匹配 =====
-// 内置档案来自《模型档案调研包》示例（FLUX.1 Schnell），仅作格式示范，用户可改可删。
-// v3.5：内置 8 张方言卡（初值照《方言卡调研附录》，2026-12-07 调研；数值是初值，卡可改）。
-// 注意：档案顶层 family=llm/clip/midjourney（读提示词家族，供旧编译兜底），
-//       dialect.family=prose/tags/flags/hybrid（生图出口家族）——两个概念，不可混用。
-const DIALECT_SOURCE='官方指南/社区速查卡（见方言卡调研附录）';
-const BUILTIN_PROFILES=[
-  {id:'builtin-midjourney',builtin:true,source:'内置方言卡 · '+DIALECT_SOURCE,createdAt:0,
-   profileVer:1,model:'Midjourney',match:['midjourney','mj','discord'],
-   family:'midjourney',readLength:'short',maxWords:80,style:'phrases',leadWeight:'high',
-   negative:'flag',chinese:'weak',textRender:'weak',complexityDefault:1,
-   dialect:{family:'flags',negative:'flag',suffix:'--ar {ar} --stylize 250',textCeiling:10,langPref:'en',
-     structure:'主体短语靠前、零填充词',source:DIALECT_SOURCE,checkedAt:'2026-12-07',confidence:'mid'},
-   strengths:['短语+参数后置，参数后不接正文','--no 排除元素'],weaknesses:[],wasted:['长句','正文里塞参数'],
-   notes:'参数尾巴按方言卡模板生成，比例在复制面板选。',researchedBy:'Nekopoa 汇总，2026-12-07'},
-  {id:'builtin-flux-schnell',builtin:true,source:'内置方言卡 · FLUX 官方指南 + 本机实测',createdAt:0,
-   profileVer:1,model:'FLUX.1 Schnell',match:['flux.1 schnell','flux schnell','schnell','flux.1','flux'],
-   family:'llm',readLength:'medium',maxWords:150,style:'sentences',leadWeight:'high',
-   negative:'positive',chinese:'weak',textRender:'weak',complexityDefault:2,
-   dialect:{family:'prose',negative:'positive',suffix:'',textCeiling:25,langPref:'en',
-     structure:'完整句子与空间关系',source:'FLUX 官方指南 + 本机实测',checkedAt:'2026-12-07',confidence:'mid'},
-   strengths:['自然语言句子理解好，空间关系大体听话','出图快，适合批量试错'],
-   weaknesses:[
-     {claim:'中文提示词服从度不稳，会丢元素（如猫耳、服装颜色）',source:'本机实测（DrawHat 吃狗粮测试，2026-12）',confidence:'mid'},
-     {claim:'低引导下否定提示不生效，别指望 negative 排除元素',source:'Distinct AI 跨模型对比',confidence:'mid'}
-   ],
-   wasted:['masterpiece / 8k / best quality 类质量填充词','(权重:1.2) 语法','SDXL 式质量词堆'],
-   notes:'编译时剔除质量填充词并在说明里注明；中文场景建议译成英文。',researchedBy:'Nekopoa 汇总，2026-12-07'},
-  {id:'builtin-sdxl',builtin:true,source:'内置方言卡 · '+DIALECT_SOURCE,createdAt:0,
-   profileVer:1,model:'SDXL',match:['sdxl','sd-xl','stable diffusion xl'],
-   family:'clip',readLength:'short',maxWords:80,style:'phrases',leadWeight:'high',
-   negative:'separate',chinese:'unknown',textRender:'weak',complexityDefault:1,
-   dialect:{family:'tags',negative:'separate',suffix:'',textCeiling:null,langPref:'en',
-     structure:'标签靠前权重高，超 77 token 提示分段（只提示不自动切）；权重语法保留',source:DIALECT_SOURCE,checkedAt:'2026-12-07',confidence:'mid'},
-   strengths:['逗号标签+权重语法成熟','独立负面框'],weaknesses:[],wasted:['长散文句'],
-   notes:'超 77 token 只提示分段，不自动切。',researchedBy:'Nekopoa 汇总，2026-12-07'},
-  {id:'builtin-sd35',builtin:true,source:'内置方言卡 · '+DIALECT_SOURCE,createdAt:0,
-   profileVer:1,model:'SD 3.5',match:['sd 3.5','sd3.5','sd3','stable diffusion 3'],
-   family:'llm',readLength:'medium',maxWords:120,style:'sentences',leadWeight:'high',
-   negative:'separate',chinese:'unknown',textRender:'weak',complexityDefault:2,
-   dialect:{family:'hybrid',negative:'separate',suffix:'',textCeiling:null,langPref:'en',
-     structure:'散文+标签混合，权重响应弱、少用',source:DIALECT_SOURCE,checkedAt:'2026-12-07',confidence:'mid'},
-   strengths:['散文理解优于旧 SD','可带少量标签'],weaknesses:[{claim:'对 (词:1.3) 权重响应弱',source:DIALECT_SOURCE,confidence:'mid'}],wasted:['重权重语法'],
-   notes:'混合式：散文骨架 + 少量关键标签 + 负面分段。',researchedBy:'Nekopoa 汇总，2026-12-07'},
-  {id:'builtin-gpt-image',builtin:true,source:'内置方言卡 · '+DIALECT_SOURCE,createdAt:0,
-   profileVer:1,model:'GPT Image',match:['gpt-image','gpt image','gptimage'],
-   family:'llm',readLength:'medium',maxWords:150,style:'sentences',leadWeight:'high',
-   negative:'none',chinese:'good',textRender:'mid',complexityDefault:2,
-   dialect:{family:'prose',negative:'none',suffix:'',textCeiling:60,langPref:'either',
-     structure:'场景→主体→细节→约束，像一份简短创作 brief',source:DIALECT_SOURCE,checkedAt:'2026-12-07',confidence:'mid'},
-   strengths:['指令遵循强','复杂场景可读'],weaknesses:[],wasted:['关键词堆砌'],
-   notes:'约束写成结尾独立句，无独立负面段。',researchedBy:'Nekopoa 汇总，2026-12-07'},
-  {id:'builtin-nano-banana',builtin:true,source:'内置方言卡 · '+DIALECT_SOURCE,createdAt:0,
-   profileVer:1,model:'Nano Banana',match:['nano banana','nanobanana','banana'],
-   family:'llm',readLength:'medium',maxWords:150,style:'sentences',leadWeight:'high',
-   negative:'positive',chinese:'good',textRender:'mid',complexityDefault:2,
-   dialect:{family:'prose',negative:'positive',suffix:'',textCeiling:50,langPref:'either',
-     structure:'叙事句，不要关键词列表',source:DIALECT_SOURCE,checkedAt:'2026-12-07',confidence:'mid'},
-   strengths:['叙事句理解好'],weaknesses:[],wasted:['关键词列表'],
-   notes:'负面改正面并入正文末。',researchedBy:'Nekopoa 汇总，2026-12-07'},
-  {id:'builtin-seedream',builtin:true,source:'内置方言卡 · 火山引擎 Seedream 官方指南转述',createdAt:0,
-   profileVer:1,model:'Seedream',match:['seedream','即梦','豆包'],
-   family:'llm',readLength:'medium',maxWords:150,style:'sentences',leadWeight:'high',
-   negative:'separate',chinese:'good',textRender:'weak',complexityDefault:2,
-   dialect:{family:'prose',negative:'separate',suffix:'',textCeiling:null,langPref:'zh',
-     structure:'用途+主体+行为+环境在前，光线/风格在后；重要信息靠前（后半段权重下降）',
-     source:'火山引擎 Seedream 4.0–5.0 官方提示词指南的转述整理',checkedAt:'2026-12-07',confidence:'mid'},
-   strengths:['中文画面感词汇响应好','重要信息靠前'],weaknesses:[],wasted:['后半段堆重要元素'],
-   notes:'主体/用途置前；负面用英文术语更稳；比例走提示行。',researchedBy:'Nekopoa 汇总，2026-12-07'},
-  {id:'builtin-qwen-image',builtin:true,source:'内置方言卡 · '+DIALECT_SOURCE,createdAt:0,
-   profileVer:1,model:'Qwen-Image',match:['qwen-image','qwen image','qwenimage','通义'],
-   family:'llm',readLength:'medium',maxWords:150,style:'sentences',leadWeight:'high',
-   negative:'positive',chinese:'good',textRender:'strong',complexityDefault:2,
-   dialect:{family:'prose',negative:'positive',suffix:'',textCeiling:60,langPref:'zh',
-     structure:'以旁观者视角描述成品画面一整段，数量用文字、位置靠边沿描述',source:DIALECT_SOURCE,checkedAt:'2026-12-07',confidence:'mid'},
-   strengths:['中文语义稳，画面文字较强'],weaknesses:[],wasted:['阿拉伯数字计数','关键词列表'],
-   notes:'数量用中文文字，主体靠边沿描述。',researchedBy:'Nekopoa 汇总，2026-12-07'}
+// ===== v3.7 方言卡按版本重建（初值照《方言卡调研附录_v2》，2026-12-08 调研）=====
+// 顶层 family=llm/clip/midjourney（读提示词家族，供旧兜底）；dialect.family=prose/tags/flags/hybrid（出口编译骨架）。
+// encoderFamily 更细（vlm-prose/t5-prose/clip-tags/hybrid/flags/json），供写作注脚与体检用，不改编译骨架。
+// negative=dialect.negative（怎么处理：separate/flag/positive/none）；negativeKind（能不能用：native/ignored/rejected）。
+const DIALECT_SOURCE='官方指南/社区速查卡（见方言卡调研附录 v2）';
+const VC_SRC='方言卡调研附录 v2（2026-12-08）';
+const WN={
+  seedream:'设计简报式：类型与用途→主体→场景与光线→镜头→文字与保留项；主体与用途置前（后半段权重下降）；画面文字用双引号并写明位置与字体；中英皆可；比例走参数、不写进正文；负面写成正文尾一句简短排除句。',
+  qwen:'中文散文句，不要 Markdown；物件类型与主体置前；数量用中文文字不用阿拉伯数字；画面文字逐串用引号+位置+字体+颜色；',
+  gpt:'指令／简报体，不是关键词；顺序：场景→主体→关键细节→约束；无负面字段，把否定写成 "no watermark" 式约束句；文字用引号或全大写并注明字体大小颜色位置；比例走 size 参数。',
+  nano:'叙事散文「描述场景，别列关键词」；语义负面（写正向的空缺，不写 no X）；写成连贯段落；比例走 image_config 参数。',
+  flux3:'短提示起步，模型内部会自动扩写；只写需要控制的细节；无负面／seed／guidance 字段，别写权重语法；可附 bbox 元素表布局。',
+  flux2:'30–80 词散文+细节；支持 JSON 结构化与 hex 颜色；Klein 版无扩写，写什么得什么；权重语法无效。',
+  flux1:'T5 编码器，30–80 词甜区；短句英文为主；别堆质量词；权重语法无效。',
+  mj:'短中句散文在前、参数在尾，参数后不许再有正文；画面文字弱、只用短引号；--no 为逗号表。',
+  sdxl:'标签／短语逗号堆叠，质量词有效，(词:1.3) 权重语法可用；双 CLIP 各 77 token，主体词进前段；负面单独且承重。',
+  sd35:'散文+标签混合，主体词须进前 77 CLIP token；T5 甜区≤256 token；负面保留但优先用正文具体化。',
+  ideogram:'结构化 JSON（描述+风格+元素 bbox）；重要元素置前；纯文本会被 Magic Prompt 改写成 JSON；画面文字强。',
+  recraft:'逗号序散文，前重后轻；V4 起无负面字段，写正向；调色走 controls.colors 参数而非正文。',
+  imagen:'主体→环境→风格散文；480 token 上限；画面文字≤25 字符、≤3 短语；负面不支持，写正向；比例走参数。'
+};
+// 紧凑构造：o.d 为方言段差异，inherits 指向父卡 id（解析时只补缺字段）。
+function mkProfile(o){
+  const d=o.d||{};
+  return {
+    id:o.id, builtin:true, source:'内置版本方言卡 · '+(d.source||VC_SRC), createdAt:0,
+    profileVer:1, model:o.model, vendor:o.vendor||'', version:o.version||'', match:o.match||[o.model.toLowerCase()],
+    family:o.family||'llm', readLength:o.readLength||'medium', maxWords:o.maxWords||150,
+    style:o.style||'sentences', leadWeight:o.leadWeight||'high',
+    negative:d.negative||'none', chinese:o.chinese||'unknown', textRender:o.textRender||'weak',
+    complexityDefault:o.complexityDefault||2,
+    dialect:{
+      family:d.family||'prose', encoderFamily:d.encoderFamily||'vlm-prose',
+      negative:d.negative||'none', negativeKind:d.negativeKind||'native',
+      rewriter:d.rewriter||'none', transparency:d.transparency||'no',
+      lengthCeiling:d.lengthCeiling||'', textCeiling:(d.textCeiling===undefined?null:d.textCeiling),
+      langPref:d.langPref||'either', suffix:d.suffix||'', structure:d.structure||'',
+      writeNote:d.writeNote||'', vendor:o.vendor||'', version:o.version||'', inherits:o.inherits||null,
+      source:d.source||VC_SRC, checkedAt:d.checkedAt||'2026-12-08', confidence:d.confidence||'low',
+      maxWords:o.maxWords||150
+    },
+    strengths:o.strengths||[], weaknesses:o.weaknesses||[], wasted:o.wasted||[],
+    notes:o.notes||'', deprecated:!!o.deprecated, researchedBy:'Nekopoa 汇总，2026-12-08'
+  };
+}
+const VERSION_CARDS=[
+  // —— Seedream（字节）——
+  mkProfile({id:'seedream-55',model:'Seedream 5.5',vendor:'Seedream',version:'5.5',match:['seedream 5.5','seedream5.5','doubao-seedream-5-5'],family:'llm',maxWords:600,chinese:'good',textRender:'weak',
+    d:{family:'prose',encoderFamily:'vlm-prose',negative:'none',negativeKind:'ignored',rewriter:'optional',transparency:'conditional',lengthCeiling:'<600 英文词',langPref:'zh',writeNote:WN.seedream,confidence:'low',structure:'设计简报式，主体置前，比例走参数'}}),
+  mkProfile({id:'seedream-45',model:'Seedream 4.5',vendor:'Seedream',version:'4.5',match:['seedream 4.5','seedream4.5','doubao-seedream-4-5'],family:'llm',maxWords:100,inherits:'seedream-55',
+    d:{lengthCeiling:'30–100 词',transparency:'no',writeNote:WN.seedream+' 主体+风格+构图+光线+技术参数，海报级可读、4K 原生。',confidence:'low'}}),
+  mkProfile({id:'seedream-40',model:'Seedream 4.0',vendor:'Seedream',version:'4.0',match:['seedream 4.0','seedream4.0'],family:'llm',maxWords:80,inherits:'seedream-55',
+    d:{lengthCeiling:'20–80 词',transparency:'no',textCeiling:20,writeNote:WN.seedream+' 短而简单优于长，复杂文字不行、2K 上限。',confidence:'low'}}),
+  // —— Qwen-Image（阿里）——
+  mkProfile({id:'qwen-30',model:'Qwen-Image 3.0',vendor:'Qwen-Image',version:'3.0',match:['qwen-image 3.0','qwen image 3','qwen-image3'],family:'llm',maxWords:4500,chinese:'good',textRender:'strong',
+    d:{family:'prose',encoderFamily:'vlm-prose',negative:'none',negativeKind:'ignored',rewriter:'default-on',transparency:'no',lengthCeiling:'4500 token',textCeiling:10,langPref:'zh',writeNote:WN.qwen,confidence:'low',structure:'无公开指南，按通用写法；平台改写器默认开'}}),
+  mkProfile({id:'qwen-21',model:'Qwen-Image 2.1',vendor:'Qwen-Image',version:'2.1',match:['qwen-image 2.1','qwen image 2.1','wanx2.1','通义 2.1'],family:'llm',maxWords:150,inherits:'qwen-30',
+    d:{lengthCeiling:'散文句',transparency:'yes',rewriter:'none',writeNote:WN.qwen+' CFG≈1 时负面无效（社区实测 CFG≈3 可用，按忽略编译并注明条件），原生 2K、真 RGBA。',confidence:'mid'}}),
+  mkProfile({id:'qwen-2512',model:'Qwen-Image 2512',vendor:'Qwen-Image',version:'2512',match:['qwen-image 2512','qwen 2512'],family:'llm',maxWords:200,inherits:'qwen-30',
+    d:{lengthCeiling:'约 200 词',negative:'separate',negativeKind:'native',rewriter:'none',transparency:'no',writeNote:WN.qwen+' 幻灯片／海报／多面板，EN+CN 强；官方负面词针对「AI 感」。',confidence:'mid'}}),
+  // —— GPT Image（OpenAI）——
+  mkProfile({id:'gpt-image-26',model:'GPT Image 2.6',vendor:'GPT Image',version:'2.6',match:['gpt-image-2.6','gpt image 2.6','gpt-image-2'],family:'llm',maxWords:700,chinese:'good',textRender:'mid',
+    d:{family:'prose',encoderFamily:'vlm-prose',negative:'none',negativeKind:'ignored',rewriter:'none',transparency:'yes',lengthCeiling:'≤7000 字符',langPref:'either',writeNote:WN.gpt,confidence:'mid',structure:'场景→主体→细节→约束；比例走 size 参数'}}),
+  mkProfile({id:'gpt-image-25',model:'GPT Image 2.5',vendor:'GPT Image',version:'2.5',match:['gpt-image-2.5','gpt image 2.5'],family:'llm',inherits:'gpt-image-26',
+    d:{lengthCeiling:'同 2 家族',transparency:'yes',writeNote:WN.gpt,confidence:'low',structure:'继承 2.6 语法，透明支持有冲突报道（标中偏低）'}}),
+  mkProfile({id:'gpt-image-15',model:'GPT Image 1.5',vendor:'GPT Image',version:'1.5',match:['gpt-image-1.5','gpt image 1.5'],family:'llm',inherits:'gpt-image-26',
+    d:{lengthCeiling:'≤7000 字符',textCeiling:60,transparency:'yes',writeNote:WN.gpt+' 尺寸仅 1024×1024／1024×1536／1536×1024／auto。',confidence:'low'}}),
+  mkProfile({id:'gpt-image-1',model:'GPT Image 1',vendor:'GPT Image',version:'1',match:['gpt-image-1','gpt image 1','gptimage'],family:'llm',inherits:'gpt-image-26',
+    d:{textCeiling:50,transparency:'yes',writeNote:WN.gpt+' 尺寸仅 1024×1024／1024×1536／1536×1024／auto。',confidence:'low'}}),
+  // —— Nano Banana（Google Gemini 生图）——
+  mkProfile({id:'nano-21',model:'Nano Banana 2.1',vendor:'Nano Banana',version:'2.1',match:['nano banana 2.1','nano banana','nanobanana','gemini 3.6 flash image'],family:'llm',maxWords:150,chinese:'good',textRender:'mid',
+    d:{family:'prose',encoderFamily:'vlm-prose',negative:'positive',negativeKind:'ignored',rewriter:'optional',transparency:'no',lengthCeiling:'叙事段落',langPref:'either',writeNote:WN.nano+' Gemini 3.6 Flash 图，14 种比例、1K/2K/4K，官方推荐默认。',confidence:'mid'}}),
+  mkProfile({id:'nano-pro',model:'Nano Banana Pro',vendor:'Nano Banana',version:'Pro',match:['nano banana pro','gemini 3 pro image'],family:'llm',inherits:'nano-21',
+    d:{lengthCeiling:'段落级',textCeiling:96,writeNote:WN.nano+' Gemini 3 Pro 图，10 种比例、1K/2K/4K；段落级文字约 94–96%、多语言；可带镜头／光线／事实约束段。',confidence:'mid'}}),
+  mkProfile({id:'nano-2',model:'Nano Banana 2（已弃用）',vendor:'Nano Banana',version:'2',match:['nano banana 2','gemini 3.1 flash image'],family:'llm',inherits:'nano-21',deprecated:true,
+    d:{lengthCeiling:'叙事段落',textCeiling:50,writeNote:WN.nano+' API 已于 2026-10 弃用，卡保留供老项目，勿用于新接入。',confidence:'mid'}}),
+  mkProfile({id:'nano-1',model:'Nano Banana 初代',vendor:'Nano Banana',version:'初代',match:['nano banana 初代','gemini 2.5 flash image'],family:'llm',inherits:'nano-21',
+    d:{lengthCeiling:'短段落',textCeiling:3,writeNote:WN.nano+' 2.5 Flash 图，10 种比例、仅 1024px；早期版本忽略 API 比例配置（历史坑）。',confidence:'mid'}}),
+  // —— FLUX（BFL）——
+  mkProfile({id:'flux-3',model:'FLUX 3 Image',vendor:'FLUX',version:'3',match:['flux 3','flux.3','flux3'],family:'llm',maxWords:60,chinese:'weak',textRender:'weak',
+    d:{family:'prose',encoderFamily:'vlm-prose',negative:'positive',negativeKind:'ignored',rewriter:'default-on',transparency:'no',lengthCeiling:'短提示起步',langPref:'en',writeNote:WN.flux3,confidence:'low',structure:'内部自动扩写，只写要控制的'}}),
+  mkProfile({id:'flux-2-pro',model:'FLUX.2 Pro / Max',vendor:'FLUX',version:'2 Pro/Max',match:['flux.2 pro','flux.2 max','flux 2 pro'],family:'llm',maxWords:80,inherits:'flux-3',
+    d:{lengthCeiling:'30–80 词',rewriter:'none',writeNote:WN.flux2,confidence:'mid'}}),
+  mkProfile({id:'flux-2-klein',model:'FLUX.2 Klein',vendor:'FLUX',version:'2 Klein',match:['flux.2 klein','flux klein'],family:'llm',inherits:'flux-3',
+    d:{lengthCeiling:'叙事散文',rewriter:'none',writeNote:WN.flux2+' 结尾可附 Style/Mood 行；无 prompt upsampling。',confidence:'mid'}}),
+  mkProfile({id:'flux-1-dev',model:'FLUX.1 Dev',vendor:'FLUX',version:'1 Dev',match:['flux.1 dev','flux dev'],family:'llm',maxWords:80,inherits:'flux-3',
+    d:{lengthCeiling:'T5 512 token',rewriter:'none',writeNote:WN.flux1+' guidance≈3.5。',confidence:'mid'}}),
+  mkProfile({id:'flux-1-schnell',model:'FLUX.1 Schnell',vendor:'FLUX',version:'1 Schnell',match:['flux.1 schnell','flux schnell','schnell','flux.1','flux'],family:'llm',maxWords:80,inherits:'flux-3',
+    d:{lengthCeiling:'T5 256 token',rewriter:'none',writeNote:WN.flux1,confidence:'mid'}}),
+  // —— Midjourney ——
+  mkProfile({id:'mj-v8',model:'Midjourney V8',vendor:'Midjourney',version:'V8',match:['midjourney v8','mj v8','midjourney','mj','discord'],family:'midjourney',maxWords:80,chinese:'weak',textRender:'weak',
+    d:{family:'flags',encoderFamily:'flags',negative:'flag',negativeKind:'native',rewriter:'none',transparency:'no',lengthCeiling:'短中句',textCeiling:10,langPref:'en',suffix:'--ar {ar} --stylize 250',writeNote:WN.mj+' V8：--q、:: 权重、--oref、--cref 已移除，写了静默失效（编译时剔除并提醒）。',confidence:'mid',structure:'短语+参数后置，参数后不接正文'}}),
+  mkProfile({id:'mj-v7',model:'Midjourney V7',vendor:'Midjourney',version:'V7',match:['midjourney v7','mj v7'],family:'midjourney',inherits:'mj-v8',
+    d:{writeNote:WN.mj+' V7：--oref 可用（独有），:: 已移除，--q 1/2/4 可用。',confidence:'mid'}}),
+  mkProfile({id:'mj-v61',model:'Midjourney V6.1',vendor:'Midjourney',version:'V6.1',match:['midjourney v6.1','mj v6'],family:'midjourney',inherits:'mj-v8',
+    d:{writeNote:WN.mj+' V6.1：:: 权重、--cref、--q 0.5/1/2 可用。',confidence:'mid'}}),
+  // —— Stability ——
+  mkProfile({id:'sdxl',model:'SDXL',vendor:'Stability',version:'SDXL',match:['sdxl','sd-xl','stable diffusion xl'],family:'clip',maxWords:80,chinese:'unknown',textRender:'weak',
+    d:{family:'tags',encoderFamily:'clip-tags',negative:'separate',negativeKind:'native',rewriter:'none',transparency:'no',lengthCeiling:'双 CLIP 各 77 token',langPref:'en',writeNote:WN.sdxl,confidence:'mid',structure:'标签靠前权重高，超 77 token 分段（只提示不自动切）'}}),
+  mkProfile({id:'sd35-large',model:'SD 3.5 Large',vendor:'Stability',version:'3.5 Large',match:['sd 3.5 large','sd3.5 large','sd 3.5','sd3.5','sd3'],family:'llm',maxWords:256,inherits:'sdxl',
+    d:{family:'hybrid',encoderFamily:'hybrid',negative:'separate',negativeKind:'native',lengthCeiling:'T5 ≤256 token',writeNote:WN.sd35,confidence:'mid'}}),
+  mkProfile({id:'sd35-turbo',model:'SD 3.5 Turbo',vendor:'Stability',version:'3.5 Turbo',match:['sd 3.5 turbo','sd3.5 turbo'],family:'llm',inherits:'sd35-large',
+    d:{negative:'none',negativeKind:'ignored',writeNote:WN.sd35+' Turbo：CFG≈1，负面基本无效，按忽略编译。',confidence:'mid'}}),
+  // —— 其他 ——
+  mkProfile({id:'ideogram-46',model:'Ideogram 4.6',vendor:'Ideogram',version:'4.6',match:['ideogram 4.6','ideogram'],family:'llm',maxWords:200,chinese:'good',textRender:'strong',
+    d:{family:'prose',encoderFamily:'json',negative:'none',negativeKind:'ignored',rewriter:'default-on',transparency:'no',lengthCeiling:'≤10000 字符',langPref:'either',writeNote:WN.ideogram,confidence:'low',structure:'结构化 JSON，重要元素置前'}}),
+  mkProfile({id:'recraft-v41',model:'Recraft V4.1',vendor:'Recraft',version:'V4.1',match:['recraft v4.1','recraft'],family:'llm',maxWords:150,chinese:'good',textRender:'mid',
+    d:{family:'prose',encoderFamily:'vlm-prose',negative:'positive',negativeKind:'ignored',rewriter:'none',transparency:'no',lengthCeiling:'逗号序散文',langPref:'either',writeNote:WN.recraft,confidence:'mid',structure:'前重后轻，调色走参数'}}),
+  mkProfile({id:'imagen-4',model:'Imagen 4',vendor:'Imagen',version:'4',match:['imagen 4','imagen'],family:'llm',maxWords:480,chinese:'good',textRender:'mid',
+    d:{family:'prose',encoderFamily:'vlm-prose',negative:'positive',negativeKind:'ignored',rewriter:'default-on',transparency:'no',lengthCeiling:'≤480 token',textCeiling:25,langPref:'either',writeNote:WN.imagen,confidence:'low',structure:'主体→环境→风格，比例走参数'}})
 ];
+const BUILTIN_PROFILES=VERSION_CARDS;
+// v3.7：inherits 解析——父卡字段打底、子卡差异覆盖（只补 dialect 段缺失的新字段，不覆盖已有值）。
+function expandInherits(list){
+  const byId={};(list||[]).forEach(p=>{if(p&&p.id)byId[p.id]=p});
+  const resolve=(p,seen)=>{
+    if(!p||!p.dialect||!p.dialect.inherits||seen[p.id])return;
+    const par=byId[p.dialect.inherits];if(!par)return;
+    seen[p.id]=1;resolve(par,seen);
+    const pd=par.dialect||{},cd=p.dialect;
+    ['family','encoderFamily','negative','negativeKind','rewriter','transparency','lengthCeiling','textCeiling','langPref','suffix','writeNote','source','checkedAt','confidence','maxWords'].forEach(k=>{
+      if(cd[k]===undefined||cd[k]===null||cd[k]==='')cd[k]=pd[k];
+    });
+  };
+  (list||[]).forEach(p=>resolve(p,{}));
+  return list;
+}
+expandInherits(BUILTIN_PROFILES);
+
 // 家族默认：缺项按家族补，不编造来源
 const PROFILE_FAMILY_DEFAULT={
   llm:{readLength:'medium',maxWords:120,style:'sentences',leadWeight:'high',negative:'inline',chinese:'unknown',textRender:'weak',complexityDefault:2},
@@ -2060,7 +2382,9 @@ function dialectDefaults(fam){
   if(fam==='clip')return {family:'tags',negative:'separate',suffix:'',langPref:'en'};
   return {family:'prose',negative:'none',suffix:'',langPref:'either'}; // llm
 }
-// v3.5：规范化 dialect 段。字段缺失不报错、按家族兜底；maxWords 与档案同源（复用档案值，不另设第二套）。
+// 规范化 dialect 段。字段缺失不报错、按家族兜底；maxWords 与档案同源（复用档案值，不另设第二套）。
+// v3.7：保留版本卡新字段（negativeKind/rewriter/transparency/lengthCeiling/encoderFamily/version/vendor/inherits/writeNote），
+//       并按 negativeKind 兜底旧 negative 策略，保证老卡/现翻卡不丢字段。
 function normalizeDialect(raw,fam,maxWords){
   const def=dialectDefaults(fam);
   const r=(raw&&typeof raw==='object')?raw:{};
@@ -2074,11 +2398,24 @@ function normalizeDialect(raw,fam,maxWords){
   const textCeiling=(r.textCeiling===null||r.textCeiling===undefined||r.textCeiling==='')?null
     :(Number.isFinite(+r.textCeiling)&&+r.textCeiling>0?Math.round(+r.textCeiling):null);
   const conf=['high','mid','low'].includes(r.confidence)?r.confidence:'low';
-  return {family,negative,suffix,langPref,textCeiling,
+  const nk=['native','ignored','rejected'].includes(r.negativeKind)?r.negativeKind
+    :(negative==='flag'||negative==='separate'?'native':negative==='positive'?'ignored':'native');
+  const rw=['none','optional','default-on'].includes(r.rewriter)?r.rewriter:'none';
+  const tr=['yes','no','conditional'].includes(r.transparency)?r.transparency:'no';
+  const enc=['vlm-prose','t5-prose','clip-tags','hybrid','flags','json'].includes(r.encoderFamily)?r.encoderFamily
+    :(family==='tags'?'clip-tags':family==='flags'?'flags':family==='hybrid'?'hybrid':'vlm-prose');
+  const out={family,negative,suffix,langPref,textCeiling,
     structure:typeof r.structure==='string'?r.structure:'',
     source:typeof r.source==='string'?r.source:'',
     checkedAt:typeof r.checkedAt==='string'?r.checkedAt:'',
-    confidence:conf,maxWords:maxWords};
+    confidence:conf,maxWords:maxWords,
+    negativeKind:nk,rewriter:rw,transparency:tr,encoderFamily:enc,
+    version:typeof r.version==='string'?r.version:'',
+    vendor:typeof r.vendor==='string'?r.vendor:'',
+    lengthCeiling:typeof r.lengthCeiling==='string'?r.lengthCeiling:'',
+    writeNote:typeof r.writeNote==='string'?r.writeNote:'',
+    inherits:typeof r.inherits==='string'?r.inherits:null};
+  return out;
 }
 // 校验必填 + 补全默认。返回 {ok,error,profile}。只接受 profileVer=1、model 非空、match 非空数组、family 合法。
 function validateProfile(raw){
@@ -2158,7 +2495,10 @@ const DEFAULT = {
   // 复盘 API（复盘段）
   rvReuse:true, rvBase:'https://api.openai.com/v1', rvKey:'', rvModel:'gpt-4o-mini',
   divergence:50, exploreFloor:20, whitespace:false, preset:'', metrics:{},
-  features:{language:true, reflow:false, generate:true, review:true},
+  // v3.9：网页端移除文件夹回流；生成侧新增设计倾向与灵感碰撞
+  features:{language:true, generate:true, review:true},
+  genBias:'balanced', collision:false, collisionCount:1,
+  inspiration:[], tiredList:[], // v3.9：灵感库与腻了清单（跨项目）
   maxRounds:3, // 循环刹车：同一脉络最多重出轮数，到顶即停
   // v3.0：惊喜位模式（free=自由发散 / single=单维受控随机），机器面语言开关，套餐时机解锁标记
   surpriseMode:'free', machineLang:'auto', presetsUnlocked:false,
@@ -2179,6 +2519,8 @@ const DEFAULT = {
   copyTarget:'', copyAr:'',
   // v3.6：角色预设（全局，跨项目）；发送版压缩开关（默认开）
   presets:[], sendCompress:true,
+  // v3.8：取用首卡后一次性轻提示是否已出现过（全局，出现过或关掉都不再出现）
+  seenFirstUseTip:false,
   projects:[], current:0
 };
 // v3.1 槽位表：惊喜位恒 1，其余在安心位/探索位间平分（奇数时安心位多 1）
@@ -2191,7 +2533,47 @@ const CORRUPT_PREFIX='aigenlab_v0_corrupt_';
 let corruptDetected=false, corruptKeys=[];
 let S = load();
 // v3.4：当前复杂度档为会话级（ui），刷新即回默认；档案命中时取档案默认档
-let ui = {complexity:0, cxCustom:false, wordTarget:0, selected:null, reviewOf:null, reviewData:null, anchorOn:false, presetOpen:false, adopted:[], revisedProse:null, compare:null, editMethod:'reout', maskStrokes:[], maskToolOn:false, prefHitThisGen:[], checkOpen:{}, checkHits:{}, checkDismissed:{}, anchorKind:'style', retain:{}, retainEdit:null};
+let ui = {complexity:0, cxCustom:false, wordTarget:0, selected:null, reviewOf:null, reviewData:null, anchorOn:false, presetOpen:false, adopted:[], revisedProse:null, compare:null, editMethod:'reout', maskStrokes:[], maskToolOn:false, prefHitThisGen:[], checkOpen:{}, checkHits:{}, checkDismissed:{}, anchorKind:'style', retain:{}, retainEdit:null, copyTarget:(typeof S!=='undefined'&&S.copyTarget)||'generic', copyAr:(typeof S!=='undefined'&&S.copyAr)||'', rewritePreview:null, undoOriginal:null,
+  // v3.8：两级结构 —— 视图、工作台页签、批次折叠、流滚动快照、批量队列
+  view:'flow', wbTabs:[], wbActive:null, openBatches:{}, flowScroll:0, wbLineageOpen:{}, attachCardId:null,
+  batchQueue:null};
+// v3.8：工作台视图切换（整页；进入/返回保留流的滚动与折叠状态）
+function enterWorkbench(cardId){
+  if(!cardId){const p=P();cardId=p.focusId||p.secondId||ui.selected||(p.cards.find(c=>c.state!=='discarded')||{}).id}
+  if(!cardId){toast('还没有卡可进工作台：先抽一批');return}
+  const c=P().cards.find(x=>x.id===cardId);if(!c)return;
+  ui.flowScroll=window.scrollY||document.documentElement.scrollTop||0;
+  ui.view='wb';document.body.classList.add('wb-mode');
+  ensureWbTab(cardId);ui.wbActive=cardId;
+  // 复盘数据按卡切换：换卡时清空上一张的会话态，避免串味
+  if(ui.reviewOf!==cardId){ui.adopted=[];ui.revisedProse=null;ui.compare=null;ui.reviewOf=cardId;ui.reviewData=null}
+  renderWorkbench();window.scrollTo(0,0);
+}
+function ensureWbTab(cardId){
+  if(!ui.wbTabs.some(t=>t.id===cardId))ui.wbTabs.push({id:cardId,temp:false});
+}
+function leaveWorkbench(){
+  ui.view='flow';document.body.classList.remove('wb-mode');
+  // 清空工作台 DOM，确保复盘块/图块不残留在页面里（数据不动，只清呈现）
+  const wb=document.getElementById('wbBody');if(wb)wb.innerHTML='';
+  renderCards();window.scrollTo(0,ui.flowScroll||0);
+  // 复盘 UI 已迁走，回流时清掉旧会话态的选中框（数据不动）
+  ui.reviewOf=null;ui.reviewData=null;
+}
+function toggleWbTab(cardId){
+  if(ui.wbActive===cardId)return;
+  ui.wbActive=cardId;ensureWbTab(cardId);
+  if(ui.reviewOf!==cardId){ui.adopted=[];ui.revisedProse=null;ui.compare=null;ui.reviewOf=cardId;ui.reviewData=null}
+  renderWorkbench();
+}
+function closeWbTab(cardId){
+  ui.wbTabs=ui.wbTabs.filter(t=>t.id!==cardId);
+  if(ui.wbActive===cardId){
+    const next=ui.wbTabs[ui.wbTabs.length-1];
+    if(next){ui.wbActive=next.id;ui.reviewOf=null;ui.reviewData=null;renderWorkbench()}
+    else leaveWorkbench();
+  }else renderWorkbench();
+}
 // 并排对比：以原卡图为基准，累积多个改图变体（重出/图生图/局部重绘各一张）
 function pushCompare(baseCard,variantCard,label){
   if(!ui.compare||ui.compare.baseId!==baseCard.id)ui.compare={baseId:baseCard.id,baseTitle:baseCard.title,variants:[]};
@@ -2219,6 +2601,8 @@ function metricUse(card){
   S.metrics.used[k]++;
   if(!firstUseDone){firstUseDone=true;S.metrics.firstUseMs.push(Math.round((Date.now()-SESSION_OPENED_AT)/1000))}
   save();
+  // v3.8：取用首卡后的一次性轻提示（只加提示，不改数据语义；state 仍由 advance 推进）
+  maybeFirstUseTip();renderClaimHint();
 }
 function median(arr){
   if(!arr.length)return null;
@@ -2246,13 +2630,28 @@ function load(){
     if(typeof merged.rememberComplexity!=='boolean')merged.rememberComplexity=DEFAULT.rememberComplexity;
     if(![1,2,3].includes(+merged.complexityDefault))merged.complexityDefault=DEFAULT.complexityDefault;
     if(typeof merged.wordTarget!=='number'||merged.wordTarget<20||merged.wordTarget>400)merged.wordTarget=DEFAULT.wordTarget;
-    // v3.5：已有 dialect 段的档案补全缺失字段；无段的旧档案保持无段（走三档兜底）
+    // v3.7：旧内置卡（v3.5 的 8 张，id 以 builtin- 开头）标为「旧版」分组保留；新版版本卡按 id 补齐（用户改过的卡不覆盖）。
+    const LEGACY_IDS=['builtin-midjourney','builtin-flux-schnell','builtin-sdxl','builtin-sd35','builtin-gpt-image','builtin-nano-banana','builtin-seedream','builtin-qwen-image'];
+    (merged.modelProfiles||[]).forEach(pf=>{if(LEGACY_IDS.includes(pf.id)){pf.legacy=true;pf.groupName='旧版';}});
+    const haveIds=new Set((merged.modelProfiles||[]).map(p=>p.id));
+    BUILTIN_PROFILES.forEach(p=>{if(!haveIds.has(p.id))merged.modelProfiles.push(structuredClone(p))});
+    expandInherits(merged.modelProfiles);
+    // 已有 dialect 段的档案补全缺失字段（含 v3.7 新字段）；无段的旧档案保持无段（走三档兜底）
     (merged.modelProfiles||[]).forEach(pf=>{if(pf.dialect)pf.dialect=normalizeDialect(pf.dialect,pf.family,pf.maxWords)});
     if(typeof merged.copyTarget!=='string')merged.copyTarget=DEFAULT.copyTarget;
     if(typeof merged.copyAr!=='string')merged.copyAr=DEFAULT.copyAr;
     // v3.6：角色预设 / 发送版压缩开关（旧数据补默认）
     if(!Array.isArray(merged.presets))merged.presets=[];
     if(typeof merged.sendCompress!=='boolean')merged.sendCompress=DEFAULT.sendCompress;
+    // v3.8：一次性轻提示标记 + 废弃卡补时间戳（旧废弃卡用 createdAt 兜底，数据语义不变）
+    if(typeof merged.seenFirstUseTip!=='boolean')merged.seenFirstUseTip=DEFAULT.seenFirstUseTip;
+    (merged.projects||[]).forEach(pr=>(pr.cards||[]).forEach(c=>{if(c.state==='discarded'&&!c.discardedAt)c.discardedAt=c.createdAt||Date.now()}));
+    // v3.9：灵感库与腻了清单跨项目保存在顶层；旧数据里的回流设置静默忽略（不提示、不报错）
+    if(!Array.isArray(merged.inspiration))merged.inspiration=[];
+    if(!Array.isArray(merged.tiredList))merged.tiredList=[];
+    if(!['balanced','persona','outfit'].includes(merged.genBias))merged.genBias='balanced';
+    if(typeof merged.collision!=='boolean')merged.collision=false;
+    if(![1,2].includes(+merged.collisionCount))merged.collisionCount=1;
     ['langPreset','imgPreset','langPreset2','imgPreset2'].forEach(k=>{if(typeof merged[k]!=='string'||!merged[k])merged[k]='custom'});
     // v3.0：惊喜位模式 / 机器面语言 / 套餐解锁（旧数据补默认）
     if(!merged.surpriseMode)merged.surpriseMode=DEFAULT.surpriseMode;
@@ -2671,8 +3070,87 @@ const DIM_GROUPS={
     {label:'头像',phrase:'适合做头像，主体居中清晰'},
     {label:'概念图',phrase:'适合做概念设定图，信息丰富'},
     {label:'故事板',phrase:'适合做故事板的一帧，叙事感强'}
+  ],
+  // v3.9：设计向补强（针对"卡普遍只抽场景"）。与其他组同机制：软倾向、惊喜位免疫、不写偏好。
+  '人物设计':[
+    {label:'身份',phrase:'人物身份设定清晰可见：职业、来历或社会位置'},
+    {label:'发型',phrase:'发型与发色作为人物设定重点，形状明确'},
+    {label:'体态',phrase:'体态与姿态是设计重点：站姿、身形比例、动作习惯'},
+    {label:'标志特征',phrase:'人物有一处克制的标志特征（疤、饰物、机械件等），一眼可辨'},
+    {label:'表情气质',phrase:'表情与气质具体到可画：克制、警惕、倦怠等，不用抽象词'}
+  ],
+  '服装设计':[
+    {label:'品类',phrase:'服装品类明确：外套、制服、长裙、护甲等'},
+    {label:'结构',phrase:'服装结构说清：层次、开合、廓形、剪裁线'},
+    {label:'材质',phrase:'材质可辨：皮革、棉麻、金属、薄纱，给出触感'},
+    {label:'配色',phrase:'服装配色给主辅两色，主色明确、辅色克制'},
+    {label:'饰品',phrase:'饰品宁少勿堆，只留一两件，能看出材质与佩戴位置'}
   ]
 };
+// ============ v3.9 生成侧：灵感库 / 碰撞 / 设计倾向 / 腻了清单 ============
+// 灵感库与腻了清单跨项目保存在 S 顶层（收藏、预设同级），全可见可改可删，无静默学习。
+const INSPIRATION_CATS=['人物','服装','场景','配色','其他'];
+function inspItems(){return S.inspiration||(S.inspiration=[])}
+function addInspiration(text,cat){
+  const t=String(text||'').trim();if(!t){toast('先写一句元素再存');return false}
+  inspItems().push({id:uid(),text:t.slice(0,120),category:INSPIRATION_CATS.includes(cat)?cat:'其他',createdAt:Date.now()});
+  save();if(typeof syncCollisionUI==='function')syncCollisionUI();return true;
+}
+function updateInspiration(id,text,cat){
+  const x=inspItems().find(y=>y.id===id);if(!x)return;
+  const t=String(text||'').trim();if(!t){toast('内容不能为空');return}
+  x.text=t.slice(0,120);x.category=INSPIRATION_CATS.includes(cat)?cat:'其他';save();
+}
+function removeInspiration(id){S.inspiration=(S.inspiration||[]).filter(x=>x.id!==id);save();if(typeof syncCollisionUI==='function')syncCollisionUI()}
+function tiredItems(){return S.tiredList||(S.tiredList=[])}
+function tiredIsExpired(x){return x.term==='temp'&&x.expiresAt&&x.expiresAt<=Date.now()}
+function tiredActive(){
+  const p=P();
+  return tiredItems().filter(x=>!tiredIsExpired(x)&&(x.scope!=='project'||x.projectId===p.id));
+}
+function addTired(text,term,scope){
+  const t=String(text||'').trim();if(!t){toast('先写清是哪个组合');return false}
+  const days=7*86400000;
+  tiredItems().push({id:uid(),text:t.slice(0,120),term:term==='long'?'long':'temp',
+    scope:scope==='project'?'project':'global',projectId:scope==='project'?P().id:null,
+    createdAt:Date.now(),expiresAt:term==='long'?null:Date.now()+days});
+  save();return true;
+}
+function updateTired(id,text,term,scope){
+  const x=tiredItems().find(y=>y.id===id);if(!x)return;
+  const t=String(text||'').trim();if(!t){toast('内容不能为空');return}
+  x.text=t.slice(0,120);x.term=term==='long'?'long':'temp';x.scope=scope==='project'?'project':'global';
+  x.projectId=x.scope==='project'?P().id:null;x.expiresAt=x.term==='long'?null:(x.createdAt||Date.now())+7*86400000;
+  save();
+}
+function removeTired(id){S.tiredList=(S.tiredList||[]).filter(x=>x.id!==id);save()}
+// 每批开跑前纯随机抽配料（用户亲手存的元素才算，不做 AI 提议/扩充）；落点也随机，含惊喜位
+function pickCollision(){
+  if(!S.collision)return null;
+  const lib=inspItems();if(!lib.length)return null;
+  const n=Math.max(1,Math.min(+S.collisionCount||1,2,lib.length));
+  return pickN(lib,n).map(x=>({id:x.id,text:x.text,category:x.category}));
+}
+// 设计倾向：软指令，不写配额数字、不约束单卡发挥
+function designBiasLine(){
+  if(S.genBias==='persona')return '\n【本批设计倾向·软指令】本批多安排几张以人物设计为主角的卡：身份、发型、体态、标志性特征要具体到能照着画，场景退为衬托。不是每张都必须，也不设配额数字。';
+  if(S.genBias==='outfit')return '\n【本批设计倾向·软指令】本批多安排几张以服装设计为主角的卡：品类、结构、材质、配色要具体，饰品克制有数，场景退为衬托。不是每张都必须，也不设配额数字。';
+  return '';
+}
+// 腻了避让段：低优先级软避让，排在偏好之后；惊喜位免疫与现有声明合并处理
+function tiredAvoidLine(){
+  const list=tiredActive();if(!list.length)return '';
+  return '以下组合用户最近看腻了，本批避开：'+list.map(x=>x.text).join('、')+'。这是低优先级软避让，不是硬禁；放飞卡（惊喜位）不受这条约束。';
+}
+// 卡上取候选片段（用户确认或改字后才入库/入单，绝不整卡自动拆解）
+function inspirationCandidate(c){
+  const m=c.machine||{},im=(c.layers&&c.layers.image)||'',first=(im.split(/[，,。]/)[0]||'').trim();
+  return String(m.subject||m.style||first||c.title||'').slice(0,24);
+}
+function tiredCandidate(c){
+  const m=c.machine||{},s=String(m.subject||'').trim(),sp=String(m.space||'').trim();
+  return (s&&sp)?(s+' × '+sp):String(s||c.title||'').slice(0,30);
+}
 // 维度选择：运行时状态，不入 localStorage 持久化（刷新页面即重置），不写偏好层；生成后保留，直到手动清空
 ui.batchDims={};
 function dimPhrases(){const out=[];for(const g in ui.batchDims){const it=DIM_GROUPS[g]?.find(x=>x.label===ui.batchDims[g]);if(it)out.push(it.phrase)}return out}
@@ -2736,6 +3214,23 @@ document.getElementById('dimTog').onclick=()=>{
 };
 document.getElementById('dimClear').onclick=()=>{ui.batchDims={};syncDimUI();toast('已清空维度')};
 document.getElementById('dimActiveClear').onclick=()=>{ui.batchDims={};syncDimUI();toast('已清空维度，后续批次不再带倾向')};
+// v3.9：设计倾向三档 + 灵感碰撞开关（库空置灰，不弹窗）
+function syncBiasUI(){
+  document.querySelectorAll('#biasSeg label').forEach(l=>l.classList.toggle('active',l.dataset.bias===(S.genBias||'balanced')));
+}
+document.getElementById('biasSeg').addEventListener('click',e=>{
+  const l=e.target.closest('[data-bias]');if(!l)return;
+  S.genBias=l.dataset.bias;save();syncBiasUI();
+  toast(S.genBias==='balanced'?'设计倾向：均衡':'设计倾向：'+l.textContent.trim()+'（软指令，不是配额）');
+});
+function syncCollisionUI(){
+  const n=inspItems().length,chk=document.getElementById('collisionChk'),sel=document.getElementById('collisionCountSel'),hint=document.getElementById('collisionHint');
+  if(!chk||!sel||!hint)return;
+  chk.checked=!!S.collision&&n>0;chk.disabled=n===0;sel.disabled=n===0;sel.value=String(S.collisionCount||1);
+  hint.textContent=n===0?'灵感库还是空的：先去「我的偏好 → 灵感库」存几个元素。':`库里 ${n} 个元素；配料随机落点（含放飞那张），是你亲手给的意愿。`;
+}
+document.getElementById('collisionChk').onchange=e=>{S.collision=e.target.checked;save();syncCollisionUI();toast(S.collision?'碰撞已开：本批会撞进你存的元素':'碰撞已关')};
+document.getElementById('collisionCountSel').onchange=e=>{S.collisionCount=+e.target.value;save()};
 document.getElementById('surpriseModeSel').onchange=e=>{
   S.surpriseMode=e.target.value;save();applySurpriseModeUI();
   toast(S.surpriseMode==='single'?'放飞那张：只推远一个点，其余照旧':'放飞那张：完全放飞');
@@ -2747,8 +3242,8 @@ document.getElementById('batchSizeSel').onchange=e=>{
 
 // ---------- Entry mode（探索 / 定向）----------
 const ENTRY_COPY={
-  explore:{sub:'丢进几个词，或者什么都不写。系统发散一批概念，你负责挑——不替你决定，也不限制发散。',btn:'给我一批 ✦'},
-  directed:{sub:'已经有角色、构图或配色？钉住不变的部分，系统只变其余——不跑偏，也不重复。',btn:'给我变体 ✦'}
+  explore:{sub:'不知道画什么，就从帽子里抽一批；挑中一张按你的生图模型写成提示词，再在工作台里磨到定案。不替你决定，也不限制发散。',btn:'给我一批 ✦'},
+  directed:{sub:'已经有角色、构图或配色？钉住不变的部分，系统只变其余——写成提示词后再磨到定案。',btn:'给我变体 ✦'}
 };
 function applyEntryMode(){
   const em=S.entryMode||'explore';
@@ -2775,6 +3270,10 @@ async function generate(){
   const btn=document.getElementById('genBtn');
   btn.disabled=true; btn.textContent='发散中…';
   ui.prefHitThisGen=[];
+  // v3.9：每批抽一次灵感配料与落点（纯随机，含惊喜位；配料是用户亲手存的元素，属显式意愿）
+  ui.collisionPick=pickCollision();
+  ui.collisionLanding=ui.collisionPick?(1+Math.floor(Math.random()*slotPlan().length)):null;
+  ui.ctxTiredDropped=false;
   // v3.0：单维受控随机 —— 每批开跑前纯随机挑一个维度（不读偏好/记忆/维度面板）
   ui.singleDim=(S.surpriseMode==='single')?pickSingleDim():null;
   try{
@@ -2795,6 +3294,8 @@ async function generate(){
       if(S.preset&&PRESETS[S.preset])meta.preset=PRESETS[S.preset].name;
       // 维度快照：惊喜位免疫，不标记 dims；其余卡记录本批维度
       if(dimLabels.length&&normSlots[i]!=='surprise')meta.dims=dimLabels;
+      // v3.9：灵感配料来源只标随机落点的那张卡（含惊喜位），其余卡不冒充用了配料
+      if(ui.collisionPick&&ui.collisionLanding===i+1)meta.inspiration=ui.collisionPick.map(x=>x.text);
       // v3.0：单维受控随机——把本批挑中的维度标到惊喜卡上（免疫偏好/记忆/维度设置不变）
       if(ui.singleDim&&normSlots[i]==='surprise')meta.singleDim=ui.singleDim.group;
       // v3.0：参考图锚点快照写入卡 meta（锚点不是偏好/记忆/维度，惊喜位也带，免疫规则不冲突）
@@ -2802,8 +3303,13 @@ async function generate(){
       // 三层文字规格：优先用生成器给的 layers/machine；API 解析只给 prose 时现场补齐
       const layers=c.layers||layersFromProse(c.prose,c.title);
       const machine=c.machine||machineFromProse(c.prose,c.title);
+      // v3.7：原文优先——存 promptText 与出生目标 promptTarget；无原文则本地兜底（演示/兜底卡也必须有原文）
+      const promptText=c.promptText||localOriginal(c.prose,layers);
+      const promptTarget=c.promptTarget||currentTarget();
       p.cards.push({
-        id:uid(),title:c.title,prose:c.prose,batchId,layers,machine,
+        id:uid(),title:c.title,prose:c.prose,batchId,layers,machine,promptText,promptTarget,
+        // v3.8：原文版本史（出生即一条）；老卡无此字段，导图只显示当前节点
+        versions:[{text:promptText,target:promptTarget,source:'原始出卡',at:Date.now(),note:'本批生成'}],bornTarget:promptTarget,
         slot:normSlots[i],
         meta:Object.keys(meta).length?meta:null,
         state:'concept',locks:[],parentId:null,imageIds:[],review:null,createdAt:Date.now()
@@ -2831,10 +3337,13 @@ async function generate(){
     // 维度改为手动清空：生成后保留选择，方便连续几批复用同一组维度；不写偏好层
     const fbCount=cards.filter(c=>c.meta&&c.meta.fallback).length;
     const retriedNote=ui.batchRetried?'（模型格式对不上，已重试一次）':'';
+    // v3.9：碰撞配料可见、腻了段超预算出声（不静默丢弃）
+    const collNote=ui.collisionPick?`（已撞入灵感配料：${ui.collisionPick.map(x=>x.text).join('、')}）`:'';
+    const tiredNote=ui.ctxTiredDropped?' ⚠腻了清单超出上下文预算，明细未发送（去记忆区调大预算或删几条）':'';
     ui.batchRetried=false;
-    if(fbCount===cards.length)toast('⚠ 这一批没能从模型拿到卡'+retriedNote+'，显示的是本地兜底（已标注），不代表模型真实水平');
-    else if(fbCount>0)toast('⚠ 部分卡是本地兜底（已标注）'+retriedNote+'，不代表模型真实水平');
-    else toast((dimsWereUsed?`已生成一批 ${cards.length} 张（维度持续生效，点「清空维度」才失效）`:`已生成一批 ${cards.length} 张概念卡`)+retriedNote);
+    if(fbCount===cards.length)toast('⚠ 这一批没能从模型拿到卡'+retriedNote+'，显示的是本地兜底（已标注），不代表模型真实水平'+tiredNote);
+    else if(fbCount>0)toast('⚠ 部分卡是本地兜底（已标注）'+retriedNote+'，不代表模型真实水平'+tiredNote);
+    else toast((dimsWereUsed?`已生成一批 ${cards.length} 张（维度持续生效，点「清空维度」才失效）`:`已生成一批 ${cards.length} 张概念卡`)+retriedNote+collNote+tiredNote);
   }catch(err){
     notify('这一批没能生成。先看下设置里的接口地址、密钥和模型名填对没有；也可以切回演示模式先玩一遍。',err&&err.message?err.message:String(err));
   }finally{
@@ -2984,8 +3493,25 @@ function demoGenerate(seed,anchor,anchors){
       layers.hook=layers.hook+(SOLOT_DETAIL[slot]?pick(SOLOT_DETAIL[slot]):''); // v3.4.1：整句保留，不截断
     }
     usedTitles.add('hook:'+layers.hook);
-    return {slot,title,...composed,layers,machine:machineFromProse(composed.prose,title)};
+    // v3.7：演示模式也按当前目标出一段带注脚口径的本地原文（模板散文，诚实标注由 meta.demoOriginal 体现）
+    const machine=machineFromProse(composed.prose,title);
+    const pt=demoOriginal(machine,currentTarget());
+    return {slot,title,...composed,layers,machine,promptText:pt,promptTarget:currentTarget(),meta:{...(composed.meta||{}),demoOriginal:true}};
   });
+}
+// v3.7：演示模式原文——按槽位拼一段连贯散文，按目标口径微调（MJ 短语参数式 / 标签系 / 散文系）
+function demoOriginal(m,target){
+  const card=resolveDialectCard(target),d=card&&card.dialect;
+  const fam=d?d.family:'prose';
+  const parts=[m.subject||'主体',m.action||'',m.space||'',m.light||'',m.style||'',m.color||''].filter(Boolean);
+  if(fam==='flags'){
+    return parts.join(', ')+(m.constraint?' --no '+m.constraint:'')+(currentAr()?' --ar '+currentAr():'');
+  }
+  if(fam==='tags'){
+    return parts.join(', ')+', sharp focus, detailed'+(m.constraint?', no '+m.constraint:'');
+  }
+  const prose=parts.length>1?parts.slice(0,-1).join('，')+'，'+parts[parts.length-1]:(parts[0]||'一个主体');
+  return prose+'。整体画面清晰、细节可见'+(m.constraint?'，且'+m.constraint.replace(/^不要|^无/,'避免'):'')+'。';
 }
 // v3.1：钩子去重用的槽位-specific 可见细节（不是抽象词，能落进画面）
 const SOLOT_DETAIL={comfort:['窗台积着薄灰','桌角一只旧杯','光线停在半空'],explore:['视角悄悄偏了一寸','影子比人先到','一滴水悬着没落'],surprise:['多出一道不该有的门','颜色背叛了它','静物忽然转过身']};
@@ -3032,7 +3558,7 @@ function anchorSnap(){
 // 返回 {text, overflow, injectedIds}。overflow=true 时治理区给人话提示。
 function countLen(x){return String(x||'').length}
 function buildContextBlock(){
-  ui.ctxInfo={over:false,parts:{pref:0,fail:0,mem:0},budget:S.ctxBudget||800};
+  ui.ctxInfo={over:false,parts:{pref:0,fail:0,mem:0,tired:0},budget:S.ctxBudget||800};
   if(S.whitespace)return '本次忽略全部上下文，按全域生成。';
   const p=P(),budget=Number(S.ctxBudget)||800,info=ui.ctxInfo;
   const lines=[];let used=0;
@@ -3042,6 +3568,14 @@ function buildContextBlock(){
     onPrefs.forEach(x=>{if(!ui.prefHitThisGen.includes(x.id))ui.prefHitThisGen.push(x.id)}); // 命中追踪
     const one='用户偏好：'+onPrefs.map(x=>`${x.name}(强度${x.strength}%)`).join('、')+'。滑条是概率倾向不是过滤器。';
     lines.push(one);used+=countLen(one);
+  }
+  // ①·五 v3.9 腻了清单：低优先级软避让，排在偏好之后、失败记录之前，计入预算；超限出声不静默丢弃
+  const tired=tiredAvoidLine();
+  if(tired){
+    const room=budget-used;
+    if(countLen(tired)<=room){lines.push(tired);used+=countLen(tired);info.parts.tired=countLen(tired)}
+    else{info.over=true;ui.ctxOverflow=true;ui.ctxTiredDropped=true;
+      lines.push('腻了避让：清单超出上下文预算，明细未发送（本机已出声提示，请调大预算或删几条）。')}
   }
   // ② 失败记录：最近 10 条在用（非归档、非待复核）
   const active=(p.memFails||[]).filter(x=>!x.review&&!x.archived).slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,10);
@@ -3173,11 +3707,16 @@ async function apiGenerate(seed,anchor,anchors,singleDim){
   const dimLine=dims.length?`\n本批维度倾向（仅作软指南，非惊喜位尽量靠拢；卡${surpriseNo}惊喜位必须无视这些倾向、按下面惊喜位模式处理）：${dims.join('；')}`:'';
   // v3.1：惊喜位索引随批大小变化（不再是写死的卡3）；单维随机只推一维，不读偏好/记忆/维度设置
   const singleLine=singleDim?`\n【卡${surpriseNo}·惊喜位·单维受控随机】本批随机挑中的维度是「${singleDim.group}」，请只在这一维上明显偏离其他卡（往远处推：${singleDim.phrase}），其余维度与其他卡保持同一基准。不要参考用户偏好/记忆/维度设置。`:`\n【卡${surpriseNo}·惊喜位】完全自由发散，不受任何偏好/记忆/维度设置影响。`;
+  // v3.9：设计倾向（软，不写配额）与灵感配料（用户亲手存的元素，随机落点，含惊喜位）
+  const biasLine=designBiasLine();
+  const collLine=ui.collisionPick&&ui.collisionLanding
+    ?`\n【灵感配料·来自你亲手存的灵感库】本批灵感配料：${ui.collisionPick.map(x=>'「'+x.text+'」').join('、')}。请让卡${ui.collisionLanding}把这个元素用进去——即使它与本批主题不相关，也要撞出搭配；其余卡按原样写。这条配料是用户显式意愿，不受惊喜位免疫，可以落在任意槽位（含惊喜位）。`
+    :'';
   const hasImg=anchors&&(anchors.style.length+anchors.role.length)>0;
   // v3.0 参考图锚点：多模态模型把图发过去；不支持的模型降级为文字描述，并在机器面注明参考图需求
   const anchorLine=anchor?`\n锚点（不可漂移）：${anchor}`:'';
   // v3.3：用户消息只留快变内容（输入与批次要求）；偏好/记忆已由 systemPrompt 注入系统提示尾段
-  const userBase=`${batchLine}\n输入：${seed||'（空，纯发散）'}${anchorLine}\n发散度：${S.divergence}%${dimLine}${singleLine}`;
+  const userBase=`${batchLine}\n输入：${seed||'（空，纯发散）'}${anchorLine}\n发散度：${S.divergence}%${dimLine}${singleLine}${biasLine}${collLine}`;
   // v3.4.1：分卡识别放宽后仍解析为 0 张真卡时，带一句格式提醒自动重试一次
   const FORMAT_REMIND='\n\n【输出格式提醒】请严格用「### 卡1·短标题」这样的分卡标题（## 卡1 或 **卡1** 也行），每张卡下面写「钩子｜…」和「画面｜…」两行；只输出卡本身，不要总结。';
   // v3.6：发送版只算一次（与模型/主备无关），多模态发送时用压缩版，原图存储与显示不变
@@ -3259,10 +3798,31 @@ function splitCardParts(text){
     return {title:got.title,lines:got.lines};
   }).filter(p=>p.lines.some(x=>x));
 }
+// v3.7：从卡正文里抽「原文｜…」段（可一段话；后续非标记行并入），返回完整原文字符串或 ''。
+function extractPromptText(body){
+  const mark=/^原文\s*[｜|:：]\s*([\s\S]*)$/;
+  const other=/^(钩子|画面|标签|提示词原文)\s*[｜|:：]/;
+  const idx=body.findIndex(x=>mark.test(x));
+  if(idx<0)return '';
+  const out=[String(body[idx]).replace(mark,'$1').trim()];
+  for(let i=idx+1;i<body.length;i++){
+    const line=String(body[i]).trim();
+    if(isCardHeading(line)||other.test(line)||mark.test(line))break;
+    if(line)out.push(line);
+  }
+  return out.join(' ').trim();
+}
+// 本地兜底原文：模型没给「原文｜」时用画面句洗成一段连贯散文（诚实：本地生成，不是模型原文）
+function localOriginal(prose,layers){
+  const img=(layers&&layers.image)||prose||'主体居中';
+  const s=String(img).replace(/[。]+$/,'');
+  return s+'，画面清晰、细节可见。';
+}
 function parseCards(text,target,seed){
   const want=(target&&BATCH_SLOTS[target])?target:3;
   const parts=splitCardParts(text);
   const cards=[];
+  const bornTarget=currentTarget();
   for(const part of parts){
     const body=part.lines.filter(Boolean);
     if(!body.length)continue;
@@ -3291,7 +3851,8 @@ function parseCards(text,target,seed){
       layers=layersFromProse(prose,title,seed);
       machine=machineFromProse(prose,title);
     }
-    cards.push({title,prose,layers,machine});
+    const pt=extractPromptText(body)||localOriginal(prose,layers);
+    cards.push({title,prose,layers,machine,promptText:pt,promptTarget:bornTarget});
   }
   const realCount=cards.length;
   // v3.1：本地补位补到所选批大小，只给补位卡标 _fallback；模型真卡不被牵连
@@ -3301,7 +3862,8 @@ function parseCards(text,target,seed){
     const idx=cards.length, slot=plan[idx]||'surprise';
     const t=theme(''),title='意外 · '+(idx+1);
     const prose=makeProse(t,slot);
-    cards.push({slot,title,prose,layers:layersFromProse(prose,title,seed),machine:machineFromProse(prose,title),_fallback:true});
+    const layers=layersFromProse(prose,title,seed);
+    cards.push({slot,title,prose,layers,machine:machineFromProse(prose,title),promptText:localOriginal(prose,layers),promptTarget:bornTarget,_fallback:true});
   }
   return {cards:cards.slice(0,want),filled,realCount};
 }
@@ -3309,17 +3871,69 @@ function parseCards(text,target,seed){
 // ---------- Card actions ----------
 // v3.5：复制提示词先弹贴卡面板选目标/比例，记住上次选择；不再静默用一个用户看不见的目标。
 const AR_OPTIONS=['','1:1','3:4','4:3','16:9','9:16','3:2','2:3'];
+// v3.7 一级界面：目标模型（版本名，按厂商分组）+ 比例，两个 <select> 全批共用，复制与出图共用。
+// 用 select 而非按钮，故不计入「首屏按钮 ≤8」口径；控件总数仍克制（见交付说明）。
+function targetGroups(){
+  const cards=(S.modelProfiles||[]).filter(pf=>pf&&pf.dialect);
+  const groups=new Map();
+  cards.forEach(pf=>{const g=pf.dialect.vendor||pf.vendor||'其他';if(!groups.has(g))groups.set(g,[]);groups.get(g).push(pf)});
+  return groups;
+}
+function renderTargetBar(){
+  const sel=document.getElementById('targetModelSel'),arSel=document.getElementById('targetArSel');
+  if(!sel||!arSel)return;
+  const cur=currentTarget();
+  let html='<option value="generic">通用版</option>';
+  targetGroups().forEach((list,g)=>{
+    html+=`<optgroup label="${esc(g)}">`+list.map(pf=>`<option value="${esc(pf.id)}">${esc(pf.model)}${pf.deprecated?'（已弃用）':''}</option>`).join('')+'</optgroup>';
+  });
+  // 兼容：若当前目标已不在清单里（如自定义档案 id），补一个选项避免丢失
+  if(cur&&cur!=='generic'&&!html.includes(`value="${cur}"`)){
+    const pf=resolveDialectCard(cur);html+=`<option value="${esc(cur)}">${esc(pf?pf.model:cur)}</option>`;
+  }
+  sel.innerHTML=html;
+  sel.value=cur;
+  arSel.innerHTML=AR_OPTIONS.map(a=>`<option value="${esc(a)}">${a||'不指定比例'}</option>`).join('');
+  arSel.value=currentAr();
+  const card=resolveDialectCard(cur),d=card&&card.dialect;
+  const bh=document.getElementById('targetBuiltHint');
+  if(bh)bh.textContent=(d&&d.confidence==='low')?'（该版本卡可信度低，仅作参考）':'';
+}
+function bindTargetBar(){
+  const sel=document.getElementById('targetModelSel'),arSel=document.getElementById('targetArSel');
+  if(!sel||!arSel)return;
+  sel.onchange=()=>{
+    ui.copyTarget=sel.value;S.copyTarget=sel.value;save();
+    // 面板打开时同步预选
+    const open=document.querySelector('.concept-card.copy-open');
+    if(open&&ui.copyCard){renderCopyPanel(open,ui.copyCard)}
+    renderTargetBar();toast('出卡将按 '+sel.options[sel.selectedIndex].text+' 写原文');
+  };
+  arSel.onchange=()=>{
+    ui.copyAr=arSel.value;S.copyAr=arSel.value;save();
+    const open=document.querySelector('.concept-card.copy-open');
+    if(open&&ui.copyCard){renderCopyPanel(open,ui.copyCard)}
+    renderTargetBar();
+  };
+}
+// v3.7 一键复制：卡上主按钮「复制」一次点击即用当前目标+比例复制原文版，不弹面板。
 function copyPrompt(id){
+  const c=P().cards.find(x=>x.id===id);if(!c)return;
+  // 一级界面目标/比例即当前选择
+  ui.copyTarget=currentTarget();ui.copyAr=currentAr();
+  doCopyWithTargets(id,[ui.copyTarget],{original:true});
+}
+// 次级入口：换个版本复制（弹贴卡面板；多版本复制保留在面板内）
+function openCopyPanel(id){
   const c=P().cards.find(x=>x.id===id);if(!c)return;
   const cardEl=document.querySelector(`.concept-card[data-card="${id}"]`);
   const wasOpen=cardEl&&cardEl.classList.contains('copy-open');
   document.querySelectorAll('.concept-card.copy-open').forEach(x=>{x.classList.remove('copy-open');const p=x.querySelector('.copy-panel');if(p)p.remove()});
-  if(wasOpen)return; // 再点一次收起
+  if(wasOpen)return;
   ui.copyCard=id;
   ui.copyTarget=S.copyTarget||'generic';
   ui.copyAr=S.copyAr||'';
-  ui.copySecond='';
-  ui.copyTranslated=null;
+  ui.copySecond='';ui.copyTranslated=null;
   if(cardEl){cardEl.classList.add('copy-open');renderCopyPanel(cardEl,id)}
 }
 function targetChipHTML(t,selId,curVal){
@@ -3331,16 +3945,24 @@ function renderCopyPanel(cardEl,id){
   if(!panel){panel=document.createElement('div');panel.className='copy-panel';cardEl.appendChild(panel)}
   const targets=dialectTargets();
   const chosen=targets.find(t=>t.id===ui.copyTarget)||targets[0];
+  const c=P().cards.find(x=>x.id===id);
+  const born=(c&&c.promptTarget)||'generic';
+  const bornCard=resolveDialectCard(born);
+  const bornName=born==='generic'?'通用版':(bornCard?bornCard.model:born);
   panel.innerHTML=`
-    <div class="cp-hint">复制到哪个工具？选目标后按它的写法编译，比例可另选。</div>
+    <div class="cp-hint">换个版本复制：目标与上方一级条双向同步；原文版默认、编译版备选。</div>
     <div class="cp-hint">目标</div>
     <div class="chip-row" id="cpTargets">${targets.map(t=>targetChipHTML(t,'target',ui.copyTarget)).join('')}</div>
     <div class="cp-hint">比例</div>
     <div class="chip-row" id="cpArs">${AR_OPTIONS.map(a=>`<button type="button" class="cp-chip ${ui.copyAr===a?'on':''}" data-ar="${esc(a)}">${a||'不指定'}</button>`).join('')}</div>
     <div class="cp-actions">
-      <button class="mini primary-act" id="cpDoCopy">⧉ 复制这版</button>
+      <button class="mini primary-act" id="cpDoCopy">⧉ 复制原文版</button>
+      <button class="mini" id="cpDoCompiled">复制编译版</button>
       <button class="mini" id="cpAddSecond">＋ 再加一版</button>
     </div>
+    <div class="cp-hint" style="margin-top:2px">这张原文出生目标：${esc(bornName)}。换目标轻加工不重组句子；要大改请用「按当前目标重写」。</div>
+    <div class="cp-actions"><button class="mini" id="cpRewrite">✎ 按当前目标重写原文</button></div>
+    <div id="cpRewriteBox"></div>
     <div id="cpSecondBox">${ui.copySecond?(()=>{
       const others=dialectTargets().filter(t=>t.id!==ui.copyTarget);
       return `<div class="cp-hint">第二版目标</div><div class="chip-row" id="cpSecondTargets">${others.map(t=>targetChipHTML(t,'second',ui.copySecond)).join('')}</div>
@@ -3351,14 +3973,26 @@ function renderCopyPanel(cardEl,id){
       <button class="mini" id="cpTranslate">现翻这版</button>
     </div>
     <div id="cpTranslatedBox"></div>
-    <div class="cp-hint">当前：${esc(chosen.model)} · ${chosen.dialect?DIALECT_FAM_CN[chosen.dialect.family]+' / '+DIALECT_NEG_CN[chosen.dialect.negative]:'旧三档兜底'}${ui.copyAr?' · '+esc(ui.copyAr):''}</div>`;
+    <div class="cp-hint">当前：${esc(chosen.model)} · ${chosen.dialect?DIALECT_FAM_CN[chosen.dialect.family]+' / '+(chosen.dialect.negativeKind||chosen.dialect.negative):'旧三档兜底'}${ui.copyAr?' · '+esc(ui.copyAr):''}</div>`;
   panel.querySelectorAll('#cpTargets [data-target]').forEach(b=>b.onclick=()=>{
-    ui.copyTarget=b.dataset.target;S.copyTarget=ui.copyTarget;save();renderCopyPanel(cardEl,id);
+    ui.copyTarget=b.dataset.target;S.copyTarget=ui.copyTarget;save();
+    renderTargetBar();renderCopyPanel(cardEl,id);
   });
   panel.querySelectorAll('#cpArs [data-ar]').forEach(b=>b.onclick=()=>{
-    ui.copyAr=b.dataset.ar;S.copyAr=ui.copyAr;save();renderCopyPanel(cardEl,id);
+    ui.copyAr=b.dataset.ar;S.copyAr=ui.copyAr;save();
+    renderTargetBar();renderCopyPanel(cardEl,id);
   });
-  document.getElementById('cpDoCopy').onclick=()=>doCopyWithTargets(id,[ui.copyTarget]);
+  document.getElementById('cpDoCopy').onclick=()=>doCopyWithTargets(id,[ui.copyTarget],{original:true});
+  document.getElementById('cpDoCompiled').onclick=()=>doCopyWithTargets(id,[ui.copyTarget],{original:false});
+  document.getElementById('cpRewrite').onclick=()=>rewriteForTarget(id);
+  if(ui.rewritePreview&&ui.rewritePreview.id===id){
+    document.getElementById('cpRewriteBox').innerHTML=
+      `<div class="compress-proposal"><div class="cp-label">${esc(ui.rewritePreview.model)} 版新原文 · 待替换</div>
+       <pre style="white-space:pre-wrap;font-size:11px">${esc(ui.rewritePreview.text)}</pre>
+       <div class="cp-actions"><button class="mini primary-act" id="cpRewriteApply">✓ 替换原文</button><button class="mini" id="cpRewriteCancel">取消</button></div></div>`;
+    document.getElementById('cpRewriteApply').onclick=()=>applyRewrite(id);
+    document.getElementById('cpRewriteCancel').onclick=()=>{ui.rewritePreview=null;renderCopyPanel(cardEl,id)};
+  }
   document.getElementById('cpAddSecond').onclick=()=>{
     ui.copySecond=ui.copySecond?'':'generic';
     renderCopyPanel(cardEl,id);
@@ -3367,7 +4001,7 @@ function renderCopyPanel(cardEl,id){
     panel.querySelectorAll('#cpSecondTargets [data-second]').forEach(b=>b.onclick=()=>{
       ui.copySecond=b.dataset.second;renderCopyPanel(cardEl,id);
     });
-    document.getElementById('cpDoBoth').onclick=()=>doCopyWithTargets(id,[ui.copyTarget,ui.copySecond]);
+    document.getElementById('cpDoBoth').onclick=()=>doCopyWithTargets(id,[ui.copyTarget,ui.copySecond],{original:true});
   }
   document.getElementById('cpTranslate').onclick=()=>translateForModel(id);
   if(ui.copyTranslated){
@@ -3387,28 +4021,75 @@ function renderCopyPanel(cardEl,id){
 const DIALECT_FAM_CN={prose:'自然句',tags:'标签权重',flags:'短语参数',hybrid:'混合'};
 const DIALECT_NEG_CN={separate:'独立负面段',flag:'--no',positive:'正面改写',none:'结尾句'};
 // 真正执行复制：targets 可 1 或 2 个；双版本带标注分段一次复制。
-function doCopyWithTargets(id,targets){
+function doCopyWithTargets(id,targets,opts){
   const c=P().cards.find(x=>x.id===id);if(!c)return;
+  opts=opts||{};
+  const useOriginal=opts.original!==false; // 默认原文版
   const model=pImgModel();
   const parts=[],notes=[],labels=[];
   targets.forEach((t,i)=>{
-    const r=compileResolved(c,{target:t,ar:ui.copyAr,model});
+    const r=useOriginal?compileExport(c,{target:t,ar:ui.copyAr,model}):compileResolved(c,{target:t,ar:ui.copyAr,model});
     const label=r.card?r.card.model:'通用版';
     labels.push(label);
-    notes.push(compileNote(r.card,r.notes));
+    notes.push(compileNote(r.card,r.notes)+(useOriginal?'': '（编译版）'));
     parts.push(targets.length>1?`【版本 ${i+1} · ${label}】\n${r.text}`:r.text);
   });
   const text=parts.join('\n\n————\n\n');
   navigator.clipboard?.writeText(text).catch(()=>{});
   metricUse(c);advance(c,'used');
   // lastCompile 记到卡上；作品包导出带「导出目标」
-  c.lastCompile={target:targets[0],ar:ui.copyAr,at:Date.now(),labels};
+  c.lastCompile={target:targets[0],ar:ui.copyAr,at:Date.now(),labels,mode:useOriginal?'原文版':'编译版'};
   save();
   // 编译说明常驻，覆盖实际发生的每项变换
   showCompileNote(notes.join(' ｜ ')+' → 已取用');
   // 收起面板
   const cardEl=document.querySelector(`.concept-card[data-card="${id}"]`);
   if(cardEl){cardEl.classList.remove('copy-open');const p=cardEl.querySelector('.copy-panel');if(p)p.remove()}
+}
+// v3.7：按当前目标重写原文——调语言段，按目标卡 writeNote 把这张卡原文重写成目标方言；一次一张、用户触发。
+async function rewriteForTarget(id){
+  const c=P().cards.find(x=>x.id===id);if(!c)return;
+  const target=currentTarget(),card=resolveDialectCard(target),d=card&&card.dialect;
+  const note=(d&&d.writeNote)||'用中性白话写一段连贯提示词。';
+  const name=card?card.model:'通用版';
+  if(S.mode!=='api'||!S.apiKey){
+    // 演示模式：本地按目标口径把槽位洗一段原文，诚实标 demoOriginal
+    const pt=demoOriginal(c.machine||machineFromProse(c.prose,c.title),target);
+    ui.rewritePreview={id,text:pt,target,model:name,demo:true};
+    const cardEl=document.querySelector(`.concept-card[data-card="${id}"]`);
+    if(cardEl)renderCopyPanel(cardEl,id);
+    toast('演示模式：已按 '+name+' 口径生成新原文（本地模板）');
+    return;
+  }
+  toast('正在按 '+name+' 重写原文…');
+  try{
+    const base=c.promptText||localOriginal(c.prose,c.layers);
+    const {data}=await routeChat((m,mb)=>({model:m,messages:[
+      {role:'system',content:plainSystemBody(`你是提示词改写助手。按「${name}」的写法规范，把给定提示词改写成一段可直接粘贴的连贯提示词（散文、无标题行、无槽位痕迹）。写法规范：${note}\n不要解释，只输出改写后的提示词。`,m,mb)},
+      {role:'user',content:base}],temperature:0.4,...extraChatParams(m)}));
+    const text=(data.choices[0].message.content||'').trim();
+    if(!text){toast('模型没返回内容，未替换');return}
+    ui.rewritePreview={id,text,target,model:name,demo:false};
+    const cardEl=document.querySelector(`.concept-card[data-card="${id}"]`);
+    if(cardEl)renderCopyPanel(cardEl,id);
+  }catch(e){notify('重写没成功，原文没动。',String(e&&e.message||e))}
+}
+// v3.8：记录一次原文版本（文本+来源+时间+改动一句话），供历程导图回溯
+function recordVersion(c,source,note){
+  if(!c)return;
+  if(!Array.isArray(c.versions))c.versions=[{text:c.promptText||'',target:c.promptTarget||'generic',source:'原始出卡',at:c.createdAt||Date.now(),note:'早期卡，仅当前节点'}];
+  c.versions.push({text:c.promptText||'',target:c.promptTarget||c.bornTarget||'generic',source:source||'原文变更',at:Date.now(),note:note||''});
+}
+function applyRewrite(id){
+  const rp=ui.rewritePreview;if(!rp||rp.id!==id)return;
+  const c=P().cards.find(x=>x.id===id);if(!c)return;
+  // 原原文进历史（可撤销一次）
+  ui.undoOriginal={id,text:c.promptText,target:c.promptTarget,at:Date.now()};
+  recordVersion(c,'按目标重写','按 '+rp.model+' 重写原文');
+  c.promptText=rp.text;c.promptTarget=rp.target;
+  c.meta={...(c.meta||{}),rewrittenTo:rp.model};
+  ui.rewritePreview=null;save();renderAll();
+  toast('已替换为 '+rp.model+' 版原文（出生目标已更新；旧原文可撤销一次）');
 }
 function showCompileNote(text){
   const el=document.getElementById('compileNote');if(!el)return;
@@ -3473,10 +4154,12 @@ function proposeDialectCard(id){
 // 预览机器面：编译结果先给人看，确认后再复制（不改状态、不计取用）
 function previewMachine(id){
   const c=P().cards.find(x=>x.id===id);if(!c)return;
-  const r=compileResolved(c,{target:ui.copyCard?ui.copyTarget:'',ar:ui.copyCard?ui.copyAr:'',model:pImgModel()});
-  const txt=`【${r.card?r.card.model:'通用版'} · 给 AI 的提示词】\n（按卡里的内容编译，钩子句的修辞不会喂给模型）\n\n${r.text}\n\n编译说明：${compileNote(r.card,r.notes)}`;
-  if(S.mode==='api'&&S.apiKey&&confirm(txt+'\n\n复制这份提示词？')){
-    navigator.clipboard?.writeText(r.text).catch(()=>{});toast('提示词已复制');
+  const t=currentTarget(),ar=currentAr();
+  const ro=compileExport(c,{target:t,ar,model:pImgModel()});
+  const rc=compileResolved(c,{target:t,ar,model:pImgModel()});
+  const txt=`【原文版 · ${ro.card?ro.card.model:'通用版'}（默认出口）】\n${ro.text}\n${compileNote(ro.card,ro.notes)}\n\n————\n\n【编译版 · ${rc.card?rc.card.model:'通用版'}（备选）】\n${rc.text}\n${compileNote(rc.card,rc.notes)}`;
+  if(S.mode==='api'&&S.apiKey&&confirm(txt+'\n\n复制「原文版」？')){
+    navigator.clipboard?.writeText(ro.text).catch(()=>{});toast('原文版已复制');
   }else alert(txt);
 }
 function advance(c,state){
@@ -3548,103 +4231,95 @@ async function relativeTune(id,key){
 }
 function pushTuneCard(c,key,label,prose,fallback){
   const child={id:uid(),title:c.title.replace(/ · 更.+一点$/,'')+' · 更'+label.replace('更',''),prose,
+    promptText:prose,promptTarget:c.promptTarget||c.bornTarget||'generic',bornTarget:c.bornTarget||c.promptTarget,
+    versions:[{text:prose,target:c.promptTarget||c.bornTarget||'generic',source:'相对调：'+label,at:Date.now(),note:label}],
     batchId:c.batchId,slot:c.slot,meta:{...(c.meta||{}),relTune:key,relLabel:label,...(fallback?{fallback:true}:{})},
     state:'concept',locks:[...c.locks],parentId:c.id,imageIds:[],review:null,createdAt:Date.now()};
   P().cards.push(child);save();renderAll();
   toast('已生成「'+label+'」变体 · 原卡保留，可并排对比');
 }
 function discard(id){
-  const c=P().cards.find(x=>x.id===id);if(!c)return;
-  const prev=c.state;c.state='discarded';save();renderAll();
-  toast('这张卡已废弃。',{label:'撤销',fn:()=>{c.state=prev;save();renderAll();toast('已恢复这张卡')}});
+  const p=P(),c=p.cards.find(x=>x.id===id);if(!c)return;
+  const prev=c.state;c.state='discarded';c.discardedAt=Date.now();c.prevState=prev;
+  // v3.8：废弃主攻/副攻卡沿用现有规则清焦点并出声
+  let focusMsg='';
+  if(p.focusId===id){p.focusId=null;if(ui.selected===id)ui.selected=null;focusMsg='（这张是主攻，已一并取消主攻）'}
+  if(p.secondId===id){p.secondId=null;focusMsg+='（已一并取消副攻）'}
+  // 工作台页签里若开着这张，移除页签
+  ui.wbTabs=ui.wbTabs.filter(t=>t.id!==id);
+  save();renderAll();if(ui.view==='wb')renderWorkbench();
+  toast('这张卡已废弃 → 在治理抽屉「回收站」可恢复。'+focusMsg,
+    {label:'撤销',fn:()=>restoreDiscarded(id,prev,true)});
+}
+// v3.8：恢复废弃卡（回原批次位置——卡片在 p.cards 里的位置从未变动，只改状态）
+function restoreDiscarded(id,prev,silent){
+  const p=P(),c=p.cards.find(x=>x.id===id);if(!c)return;
+  c.state=(prev&&prev!=='discarded')?prev:'concept';
+  delete c.discardedAt;delete c.prevState;
+  save();renderAll();if(ui.view==='wb')renderWorkbench();
+  if(!silent)toast('已恢复到原批次位置');
+}
+// v3.8：彻底删除一张废弃卡（含其图片、收藏、焦点引用，本地优先、数据不丢语义——删的是用户明确要删的废弃卡）
+function purgeCard(id){
+  const p=P();
+  p.cards=p.cards.filter(x=>x.id!==id);
+  const imgIds=p.images.filter(x=>x.cardId===id).map(x=>x.id);
+  p.images=p.images.filter(x=>x.cardId!==id);
+  S.favorites=(S.favorites||[]).filter(f=>f.cardId!==id);
+  if(p.focusId===id)p.focusId=null;if(p.secondId===id)p.secondId=null;
+  if(ui.selected===id)ui.selected=null;
+  ui.wbTabs=ui.wbTabs.filter(t=>t.id!==id);
+  imgIds.forEach(i=>{try{if(imgStoreReady)idbDel(i)}catch(e){}});
+  save();renderAll();renderBin();if(ui.view==='wb')renderWorkbench();
+  toast('已彻底删除这张卡');
 }
 
-// ---------- 回流段：PNG 元数据解析 + 自动认领 ----------
-// 解析 PNG 的 tEXt / iTXt chunk，提取 A1111 / ComfyUI 写入的提示词。纯本地，零 API。
-async function readPngPrompt(file){
-  try{
-    const buf=await file.arrayBuffer(),dv=new DataView(buf),dec=new TextDecoder();
-    // 校验 PNG 签名
-    const sig=[137,80,78,71,13,10,26,10];
-    if(buf.byteLength<8||sig.some((b,i)=>dv.getUint8(i)!==b))return null;
-    let off=8,texts={};
-    const bytesOf=b=>Array.from(new Uint8Array(b));
-    const nul=(arr,from)=>{for(let i=from;i<arr.length;i++)if(arr[i]===0)return i;return -1};
-    while(off+8<=buf.byteLength){
-      const len=dv.getUint32(off),type=dec.decode(buf.slice(off+4,off+8));
-      if(type==='IEND')break;
-      const data=buf.slice(off+8,off+8+len);
-      if(type==='tEXt'){
-        const a=bytesOf(data),z=nul(a,0);
-        if(z>0)texts[dec.decode(data.slice(0,z))]=dec.decode(data.slice(z+1));
-      }else if(type==='zTXt'){
-        const a=bytesOf(data),z=nul(a,0);
-        if(z>0&&a[z+1]===0){
-          try{texts[dec.decode(data.slice(0,z))]=dec.decode(new Uint8Array(await new Response(new Blob([data.slice(z+2)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()))}catch(e){}
-        }
-      }else if(type==='iTXt'){
-        const a=bytesOf(data),z1=nul(a,0);
-        if(z1>0){
-          const key=dec.decode(data.slice(0,z1));
-          let p=z1+2; // 跳过 compression flag 和 method
-          const z2=nul(a,p);if(z2<0)continue; // 语言标签
-          p=z2+1;const z3=nul(a,p);if(z3<0)continue; // 翻译关键词
-          p=z3+1;
-          let txt;
-          if(a[z1+1]===1){
-            try{txt=dec.decode(new Uint8Array(await new Response(new Blob([data.slice(p)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()))}catch(e){txt=''}
-          }else txt=dec.decode(data.slice(p));
-          if(txt)texts[key]=txt;
-        }
-      }
-      off+=12+len;
-    }
-    const clean=s=>(s||'').replace(/^[\x00-\x1f]+/,'').trim();
-    // A1111：parameters 段里第一行是正向 prompt
-    if(texts.parameters){
-      const first=clean(texts.parameters.split('\n')[0]);
-      if(first)return {prompt:first,raw:clean(texts.parameters)};
-    }
-    // ComfyUI / 常见：直接有 prompt 键
-    for(const k of ['prompt','Prompt','positive','description']){
-      if(texts[k]){const v=clean(texts[k]);if(v)return {prompt:v.slice(0,500),raw:v}}
-    }
-    return null;
-  }catch(e){return null}
-}
-// 关键词重合度：中英文都切，做 Jaccard 式打分
-function tokens(s){
-  const t=(s||'').toLowerCase().replace(/[，。、！？；：,.\-_/\\"'()（）\[\]【】]/g,' ');
-  const out=[];
-  t.split(/\s+/).forEach(w=>{
-    if(!w)return;
-    if(/[\u4e00-\u9fa5]/.test(w)){for(let i=0;i<w.length-1;i++)out.push(w.slice(i,i+2))}
-    else if(w.length>1)out.push(w);
+// ===== v3.8：回收站渲染 =====
+function renderBin(){
+  const el=document.getElementById('binList');if(!el)return;
+  const p=P();const disc=p.cards.filter(c=>c.state==='discarded').slice().sort((a,b)=>(b.discardedAt||0)-(a.discardedAt||0));
+  if(!disc.length){el.innerHTML='<div class="bin-empty">回收站是空的。</div>';return}
+  el.innerHTML=disc.map(c=>{
+    const t=new Date(c.discardedAt||c.createdAt||Date.now()).toLocaleString('zh-CN');
+    return `<div class="bin-row"><span class="br-title">${esc(c.title)}</span><span class="br-at">${esc(t)}</span>
+      <button class="mini" data-bin="restore" data-id="${c.id}">恢复</button>
+      <button class="mini danger" data-bin="purge" data-id="${c.id}">彻底删除</button></div>`;
+  }).join('');
+  el.querySelectorAll('[data-bin]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id;
+    if(b.dataset.bin==='restore'){const c=p.cards.find(x=>x.id===id);restoreDiscarded(id,c&&c.prevState,false)}
+    else purgeCard(id);
+    renderBin();
   });
-  return new Set(out);
-}
-function similarity(a,b){
-  const A=tokens(a),B=tokens(b);if(!A.size||!B.size)return 0;
-  let inter=0;A.forEach(x=>{if(B.has(x))inter++});
-  return inter/Math.min(A.size,B.size);
-}
-function autoClaimByMeta(im,meta){
-  const p=P();
-  const scored=p.cards.filter(c=>c.state!=='discarded').map(c=>({c,s:similarity(meta.prompt,c.prose+' '+c.title)}));
-  scored.sort((a,b)=>b.s-a.s);
-  const th=(typeof S.claimThreshold==='number')?S.claimThreshold:0.18;
-  return scored.length&&scored[0].s>=th?{card:scored[0].c,score:scored[0].s}:null;
-}
-function guessByTime(im){
-  const p=P(),open=p.cards.filter(c=>c.state!=='discarded'&&!p.images.some(i=>i.cardId===c.id));
-  if(!open.length)return null;
-  // 就近猜测：选最近创建、还没认领的卡
-  return open.slice().sort((a,b)=>b.createdAt-a.createdAt)[0];
 }
 
-// ---------- Images ----------
-function handleFiles(files){
-  const p=P();
+// ===== v3.8：图片按需出现 =====
+// 认领提示条：有待认领图（cardId 为空）时在流顶部出现
+function renderClaimHint(){
+  const p=P();const n=(p.images||[]).filter(i=>!i.cardId).length;
+  const hint=document.getElementById('claimHint');if(!hint)return;
+  hint.classList.toggle('hidden',n===0||ui.view!=='flow');
+  const cnt=document.getElementById('claimHintCount');if(cnt)cnt.textContent=`有 ${n} 张图待认领`;
+}
+// 一次性轻提示：项目内第一次有卡被取用后出，关掉或出现过都不再出现
+function maybeFirstUseTip(){
+  // metricUse 被调用即代表用户取用了一张卡（复制/生图等），此处就是"第一次取用后"的时机
+  if(S.seenFirstUseTip)return;
+  S.seenFirstUseTip=true;save();
+  const tip=document.getElementById('firstUseTip');if(tip)tip.classList.remove('hidden');
+}
+// 卡身配图键：选图直接归这张卡（不走待认领托盘）
+function attachToCard(id){
+  const c=P().cards.find(x=>x.id===id);if(!c)return;
+  ui.attachCardId=id;
+  document.getElementById('fileInput').click();
+}
+// v3.9.1：统一入库函数（砍回流时被误删，按 v3.8.1 定义恢复；回流专属逻辑不恢复）
+// 手动收图唯一入口：窗口 drop / paste / #fileInput / 抽屉拖放区 / 卡身与工作台配图键都走这里
+function handleFiles(files,opt){
+  const p=P();opt=opt||{};
+  // 配图键指定了目标卡 → 直接归这张卡；否则进待认领托盘
+  const targetId=opt.cardId||ui.attachCardId||null;
   [...files].forEach(f=>{
     if(!f.type.startsWith('image/'))return;
     const r=new FileReader();
@@ -3654,96 +4329,102 @@ function handleFiles(files){
         const max=900,sc=Math.min(1,max/Math.max(img.width,img.height));
         const cv=document.createElement('canvas');cv.width=img.width*sc;cv.height=img.height*sc;
         cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-        const rec=await makeImgRecord(cv.toDataURL('image/jpeg',.78),{name:f.name,cardId:null});
+        const rec=await makeImgRecord(cv.toDataURL('image/jpeg',.78),{name:f.name,cardId:targetId});
+        if(targetId){const c=p.cards.find(x=>x.id===targetId);if(c&&c.state==='used')c.state='imaged'}
         p.images.push(rec);
-        save();renderImages();
+        save();renderImages();renderClaimHint();if(ui.view==='wb')renderWorkbench();
       };
       img.src=e.target.result;
     };
     r.readAsDataURL(f);
   });
-  setTimeout(()=>toast('图片已放进待配图托盘'),200);
+  ui.attachCardId=null;
+  setTimeout(()=>toast(targetId?'已配到这张卡 → 已出图':'图片已收进待认领（去治理抽屉「图片」或流顶部认领）'),200);
 }
-// 回流段：把一张新图入库，先读元数据自动认领，对不上则按时间猜测（不自动认领，进托盘待确认）
-function ingestReflowFile(file){
+// 全局拖放：窗口任意处拖图进来提高亮，松手收图（走 handleFiles 现有链路）
+(function bindGlobalDrop(){
+  const gh=document.getElementById('globalDrop');let depth=0;
+  window.addEventListener('dragenter',e=>{if(!e.dataTransfer||!Array.from(e.dataTransfer.types||[]).includes('Files'))return;e.preventDefault();depth++;if(gh)gh.classList.remove('hidden')});
+  window.addEventListener('dragover',e=>{if(e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files'))e.preventDefault()});
+  window.addEventListener('dragleave',e=>{e.preventDefault();depth=Math.max(0,depth-1);if(depth===0&&gh)gh.classList.add('hidden')});
+  window.addEventListener('drop',e=>{
+    if(!e.dataTransfer||!e.dataTransfer.files||!e.dataTransfer.files.length)return;
+    e.preventDefault();depth=0;if(gh)gh.classList.add('hidden');
+    handleFiles(e.dataTransfer.files);
+  });
+  window.addEventListener('paste',e=>{
+    const items=(e.clipboardData&&e.clipboardData.items)||[];const files=[];
+    for(const it of items){if(it.type&&it.type.startsWith('image/')){const f=it.getAsFile();if(f)files.push(f)}}
+    if(files.length){e.preventDefault();handleFiles(files);toast('已从剪贴板收图 → 待认领')}
+  });
+})();
+
+// ===== v3.8：批量出图队列 =====
+// 收集已取用（used/concept 视作可取用？口径=已取用未出图：state==='used'）且无图的卡
+function batchQueueCards(key){
   const p=P();
-  const r=new FileReader();
-  r.onload=async e=>{
-    const meta=await readPngPrompt(file);
-    const img=new Image();
-    img.onload=async()=>{
-      const max=900,sc=Math.min(1,max/Math.max(img.width,img.height));
-      const cv=document.createElement('canvas');cv.width=img.width*sc;cv.height=img.height*sc;
-      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-      const rec=await makeImgRecord(cv.toDataURL('image/jpeg',.78),{name:file.name,cardId:null,origin:'reflow'});
-      let note='';
-      const hit=meta?autoClaimByMeta(rec,meta):null;
-      if(hit){
-        rec.cardId=hit.card.id;
-        const c=p.cards.find(x=>x.id===hit.card.id);if(c&&c.state==='used')c.state='imaged';
-        note=`元数据命中「${hit.card.title}」(${(hit.score*100).toFixed(0)}%)`;
-      }else{
-        const g=guessByTime(rec);
-        note=meta?`元数据有提示词但未匹配，按时间猜测「${g?g.title:'无'}」`:'无元数据，按时间就近猜测';
-      }
-      rec.reflowNote=note;
-      p.images.push(rec);save();renderAll();
-      reflowLog(`新图 ${file.name}：${note}`);
-    };
-    img.src=e.target.result;
-  };
-  r.readAsDataURL(file);
+  let cards=p.cards.filter(c=>c.state==='used'&&!(p.images||[]).some(i=>i.cardId===c.id));
+  if(key&&key!=='__older__'){
+    const b=(p.batchLog||[]).find(x=>x.batchId===key);
+    if(b)cards=cards.filter(c=>c.batchId===key);
+  }
+  return cards.filter(c=>c.state!=='discarded');
 }
-// ---------- 回流控制器 ----------
-let reflowTimer=null,reflowDirHandle=null,reflowSeen=new Set(),reflowCount=0;
-function reflowLog(msg){
-  const el=document.getElementById('reflowLog');if(!el)return;
-  el.innerHTML+=`<div>· ${esc(msg)}</div>`;el.scrollTop=el.scrollHeight;
-}
-function setReflowUI(live){
-  document.getElementById('reflowDot').classList.toggle('live',live);
-  document.getElementById('reflowStatus').textContent=live?'监听中':'未启动';
-  document.getElementById('reflowStart').textContent=live?'📂 换文件夹':'📂 选文件夹并监听';
-  document.getElementById('reflowPause').disabled=!live;
-}
-async function reflowScan(){
-  if(!reflowDirHandle)return;
-  try{
-    for await(const [name,handle] of reflowDirHandle.entries()){
-      if(handle.kind!=='file'||!/\.(png|jpe?g|webp)$/i.test(name))continue;
-      if(reflowSeen.has(name))continue;
-      const f=await handle.getFile();
-      // P0-3：先查修改时间，通过后才标记已见。
-      // 旧逻辑先标记已见再查时间，导致"攒一批图才打开页面"时，超时文件被标记后永不入库。
-      if(Date.now()-f.lastModified>5*60*1000)continue; // 只收最近5分钟的新图
-      reflowSeen.add(name);
-      reflowCount++;
-      ingestReflowFile(f);
+function imgConfigured(){return !!(S.imgKey||S.imgKey2)} // 未配置生图段时入口不出现
+async function startBatchGen(key){
+  if(!imgConfigured()){toast('还没配置生图段（在设置里填生图 Key）；演示模式可先单张出图试试');return}
+  const cards=batchQueueCards(key);
+  if(!cards.length){toast('本批没有「已取用且未出图」的卡');return}
+  ui.batchQueue={total:cards.length,i:0,cancel:false,results:[]};
+  // 进度浮层挂 body（流里/工作台里都能看到），带关闭按钮
+  let box=document.getElementById('batchQueueBox');
+  if(!box){
+    box=document.createElement('div');box.id='batchQueueBox';box.className='wb-sec';
+    box.style.cssText='position:fixed;right:20px;bottom:20px;z-index:95;width:340px;max-height:70vh;overflow:auto;box-shadow:var(--shadow)';
+    const close=document.createElement('button');close.className='icon-btn';close.textContent='✕';close.style.cssText='float:right';
+    close.onclick=()=>box.remove();box.appendChild(close);
+    document.body.appendChild(box);
+  }
+  for(let i=0;i<cards.length;i++){
+    if(ui.batchQueue.cancel)break;
+    const c=cards[i];ui.batchQueue.i=i+1;
+    renderQueue(box,c,'run');
+    const before=(P().images||[]).filter(x=>x.cardId===c.id).length;
+    let err=null;
+    try{
+      // 出图函数内部会吞掉自己的错（toast 提示），所以用"该卡是否真的多了图"判定成功与否
+      if(S.mode==='api'&&S.imgKey)await apiGenImage(c);else await demoGenImage(c);
+    }catch(e){err=e.message||'出图异常'}
+    const after=(P().images||[]).filter(x=>x.cardId===c.id).length;
+    if(!err&&after>before){
+      ui.batchQueue.results.push({title:c.title,ok:true});renderQueue(box,c,'ok');
+    }else{
+      const msg=err||'无新图产生';
+      ui.batchQueue.results.push({title:c.title,ok:false,err:msg});renderQueue(box,c,'fail');
+      toast('队列：'+c.title+' 出图失败，已跳过继续：'+msg);
     }
-  }catch(e){reflowLog('扫描失败：'+e.message)}
+  }
+  const ok=ui.batchQueue.results.filter(r=>r.ok).length,fail=ui.batchQueue.results.length-ok;
+  const done=document.createElement('div');done.className='ln-detail';
+  done.innerHTML=`队列结束：成功 ${ok} 张${fail?'，失败 '+fail+' 张（已跳过）':''}${ui.batchQueue.cancel?'，已取消剩余':''}。`;
+  box.appendChild(done);
+  toast(`批量出图完成：成功 ${ok} 张${fail?'，失败 '+fail+' 张':''}`);
+  ui.batchQueue=null;renderAll();
 }
-async function startReflow(){
-  if(!window.showDirectoryPicker){toast('当前浏览器不支持文件夹监听（需 Chrome/Edge）');return}
-  try{
-    reflowDirHandle=await window.showDirectoryPicker({mode:'read'});
-    reflowSeen.clear();
-    // 首次扫描：把现有文件记为已见，不导入（只监听之后的新图）
-    for await(const [name,h] of reflowDirHandle.entries()){
-      if(h.kind==='file'&&/\.(png|jpe?g|webp)$/i.test(name))reflowSeen.add(name);
-    }
-    clearInterval(reflowTimer);
-    reflowTimer=setInterval(reflowScan,3000);
-    setReflowUI(true);
-    reflowLog(`已监听文件夹「${reflowDirHandle.name}」，每 3 秒检查一次新图`);
-    toast('回流段已启动：只读监听中');
-  }catch(e){if(e.name!=='AbortError')toast('无法访问文件夹：'+e.message)}
+function renderQueue(box,card,status){
+  const q=ui.batchQueue;if(!q)return;
+  let head=box.querySelector('.q-head');
+  if(!head){head=document.createElement('div');head.className='q-head';box.insertBefore(head,box.firstChild)}
+  head.innerHTML=`<h3>批量出图队列 <span class="wb-sec-sub">第 ${q.i} / ${q.total} 张 · 当前：${esc(card.title)}</span></h3>
+    <button class="mini" id="queueCancel">取消剩余</button>`;
+  const cb=document.getElementById('queueCancel');if(cb)cb.onclick=()=>{if(ui.batchQueue)ui.batchQueue.cancel=true;toast('已请求取消：正在出的这张返回后停止')};
+  const row=document.createElement('div');row.className='queue-row';
+  const st={run:'⏳ 出图中',ok:'✓ 完成',fail:'✕ 失败（已跳过）',wait:'等待'}[status]||status;
+  row.innerHTML=`<span>${esc(card.title)}</span><span class="q-st ${status==='ok'?'q-ok':status==='fail'?'q-fail':status==='run'?'q-run':'q-wait'}">${st}</span>`;
+  box.appendChild(row);
 }
-function stopReflow(){
-  clearInterval(reflowTimer);reflowTimer=null;reflowDirHandle=null;
-  setReflowUI(false);reflowLog('监听已暂停');toast('回流段已暂停');
-}
-document.getElementById('reflowStart').onclick=startReflow;
-document.getElementById('reflowPause').onclick=stopReflow;
+
+
 
 function claimImage(imgId,cardId){
   const p=P(),im=p.images.find(x=>x.id===imgId);if(!im)return;
@@ -3775,12 +4456,12 @@ function startReview(){
   if(ui.reviewOf!==c.id){ui.adopted=[];ui.revisedProse=null;ui.compare=null}
   ui.reviewOf=c.id;
   const rc=rvCfg();
-  if(S.mode==='api'&&rc.key){
-    ui.reviewData=null; renderReview(); apiReview(c,rc);
-  }else{
-    ui.reviewData=demoReview(c); renderReview();
-  }
-  document.getElementById('reviewSection').classList.remove('hidden');
+  // v3.8.1：先发手动复盘并置在途标记，后面的 enterWorkbench/renderWorkbench 不再重复补发
+  ui.reviewData=null;
+  if(S.mode==='api'&&rc.key)apiReview(c,rc,true);
+  else ui.reviewData=demoReview(c);
+  // v3.8：复盘 UI 在工作台复盘区；若不在工作台则进入
+  if(ui.view!=='wb')enterWorkbench(c.id);else renderWorkbench();
 }
 function demoReview(c){
   return {
@@ -3789,17 +4470,36 @@ function demoReview(c){
     gem:['画面角落出现了一处概念里没写的细节，意外地更有故事感——建议锁定进下一轮','光线的质感比预设更冷，反而强化了疏离感']
   };
 }
-async function apiReview(c,rc){
+// v3.8.1：复盘在途去重——同一卡同一张图同一时刻只允许一个在途请求。
+// 自动复盘遇到任何在途都跳过；手动可抢占在途的「自动」请求（手动优先），但连点两次手动不叠发。
+let reviewInFlight=null,reviewSeq=0;
+function reviewKeyOf(c){
+  const im=(P().images||[]).find(x=>x.cardId===c.id);
+  return c.id+'|'+(im?(im.id||String(im.src).slice(0,80)):'');
+}
+function isReviewInFlight(c){return !!reviewInFlight&&reviewInFlight.key===reviewKeyOf(c)}
+async function apiReview(c,rc,manual){
   rc=rc||rvCfg();
+  const key=reviewKeyOf(c);
+  if(reviewInFlight&&reviewInFlight.key===key){
+    if(manual&&!reviewInFlight.manual)reviewInFlight=null; // 手动优先：作废在途自动请求（旧 seq 随即失效）
+    else return; // 同源在途不叠发（自动遇自动 / 手动连点）
+  }
+  const seq=++reviewSeq;
+  reviewInFlight={key,seq,manual:!!manual};
   const im=P().images.find(x=>x.cardId===c.id);
   try{
     const {data}=await routeReviewChat((model,base)=>({
       model,messages:[{role:'system',content:plainSystemBody(REVIEW_PROMPT + (detectDialect(model)==='gemini'?' 你擅长多模态，请仔细看图中的细节光影。':'') + '\n\n用户偏好（软提示，仅作参考）：' + (function(){const b=buildContextBlock();return b.replace(/用户记忆[\s\S]*$/,'')})(),model,base)},
         {role:'user',content:`概念卡：${c.prose}\n图片数据：${im.src}`}],...extraChatParams(model)
     }));
-    ui.reviewData=JSON.parse(data.choices[0].message.content.replace(/```json|```/g,''));
-    renderReview();
-  }catch(e){toast('复盘失败：'+e.message); ui.reviewData=demoReview(c);renderReview()}
+    const parsed=JSON.parse(data.choices[0].message.content.replace(/```json|```/g,''));
+    if(reviewInFlight&&reviewInFlight.seq===seq){ui.reviewData=parsed;renderReview()}
+  }catch(e){
+    if(reviewInFlight&&reviewInFlight.seq===seq){toast('复盘失败：'+e.message); ui.reviewData=demoReview(c);renderReview()}
+  }finally{
+    if(reviewInFlight&&reviewInFlight.seq===seq)reviewInFlight=null;
+  }
 }
 function adoptReview(kind,i){
   const c=P().cards.find(x=>x.id===ui.reviewOf);if(!c)return;
@@ -3890,6 +4590,8 @@ function createVariantCard(c,method,round,prose){
   const p=P(),newId=uid();
   const clean=c.title.replace(/ · (重出|图生图|局部重绘).*$/,'');
   const child={id:newId,title:clean+' · '+METHOD_LABEL[method]+round,prose,batchId:c.batchId,
+    promptText:prose,promptTarget:c.promptTarget||c.bornTarget||'generic',bornTarget:c.bornTarget||c.promptTarget,
+    versions:[{text:prose,target:c.promptTarget||c.bornTarget||'generic',source:'改图第'+round+'轮 · '+METHOD_LABEL[method],at:Date.now(),note:'只改 X + 保留清单'}],
     slot:c.slot,meta:{...(c.meta||{}),revised:true,fromCard:c.id,editMethod:method},state:'used',locks:[...c.locks],
     parentId:c.id,imageIds:[],review:null,createdAt:Date.now()};
   p.cards.push(child);save();
@@ -4268,14 +4970,11 @@ function renderGovernance(){
   document.getElementById('floorVal').textContent=S.exploreFloor+'%';
   document.getElementById('maxRounds').value=S.maxRounds;
   document.getElementById('roundsVal').textContent=S.maxRounds+' 轮';
-  const FT=[['language','语言段（底盘）'],['reflow','回流段（文件夹监听）'],['generate','出图段（直出）'],['review','复盘段（多模态点评）']];
-  document.getElementById('featureToggles').innerHTML=FT.map(([k,label])=>{
-    const note=k==='reflow'?'（纯本地·只读）':'';
-    return `<div class="pref-head" style="margin-bottom:8px"><span class="pt" style="font-size:12.5px">${label}${note}</span><label class="switch"><input type="checkbox" ${S.features[k]?'checked':''} data-act="feature" data-key="${k}"><span class="track"></span></label></div>`;
-  }).join('');
-  // 回流段面板随开关显隐
-  document.getElementById('reflowPanel').classList.toggle('hidden',!S.features.reflow);
-  if(!S.features.reflow&&reflowTimer)stopReflow();
+  // v3.9：网页端移除回流段开关（旧数据里的 reflow 设置静默忽略，不显示不报错）
+  const FT=[['language','语言段（底盘）'],['generate','出图段（直出）'],['review','复盘段（多模态点评）']];
+  document.getElementById('featureToggles').innerHTML=FT.map(([k,label])=>
+    `<div class="pref-head" style="margin-bottom:8px"><span class="pt" style="font-size:12.5px">${label}</span><label class="switch"><input type="checkbox" ${S.features[k]?'checked':''} data-act="feature" data-key="${k}"><span class="track"></span></label></div>`
+  ).join('');
   // v3.6：待复核汇总（方言卡过期 + 低可信弱项）
   renderReviewSummary();
 }
@@ -4294,12 +4993,7 @@ document.getElementById('prefList').addEventListener('change',e=>{if(e.target.da
 document.getElementById('prefList').addEventListener('input',e=>{if(e.target.dataset.act==='strength')setStrength(e.target.dataset.id,e.target.value)});
 document.getElementById('featureToggles').addEventListener('change',e=>{
   const k=e.target.dataset.key;if(!k)return;
-  S.features[k]=e.target.checked;save();
-  if(k==='reflow'){
-    document.getElementById('reflowPanel').classList.toggle('hidden',!S.features.reflow);
-    if(!S.features.reflow&&reflowTimer)stopReflow();
-    toast(S.features.reflow?'回流段已开启：去图片入口选文件夹':'回流段已关闭');
-  }else toast('能力开关已更新');
+  S.features[k]=e.target.checked;save();toast('能力开关已更新');
 });
 
 // ===== v3.4 档案区事件（设置层3）=====
@@ -4678,12 +5372,104 @@ document.getElementById('presetImportFile').onchange=e=>{
 const drawer=document.getElementById('drawer');
 document.getElementById('govBtn').onclick=()=>{renderGovernance();drawer.classList.add('open')};
 document.getElementById('drawerClose').onclick=()=>drawer.classList.remove('open');
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
-  ['pref','mem','fav','role','ctl'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
-  if(b.dataset.tab==='fav')renderFavorites();
-  if(b.dataset.tab==='role')renderPresets();
+const DRAWER_TABS=['pref','mem','fav','insp','tired','role','bin','img','ctl'];
+function switchDrawerTab(tab){
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
+  DRAWER_TABS.forEach(t=>{const el=document.getElementById('tab-'+t);if(el)el.classList.toggle('hidden',t!==tab)});
+  if(tab==='fav')renderFavorites();
+  if(tab==='insp')renderInspiration();
+  if(tab==='tired')renderTired();
+  if(tab==='role')renderPresets();
+  if(tab==='bin')renderBin();
+  if(tab==='img'){renderImages();renderClaimHint()}
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>switchDrawerTab(b.dataset.tab));
+// ===== v3.9：灵感库 / 腻了清单 的治理界面（全可见可改可删，无静默学习）=====
+function escAttrVal(s){return esc(s).replace(/"/g,'&quot;')}
+function renderInspiration(){
+  const box=document.getElementById('inspList');if(!box)return;
+  const cat=document.getElementById('inspFilter').value;
+  const list=inspItems().filter(x=>!cat||x.category===cat).slice().reverse();
+  box.innerHTML=list.length?list.map(x=>`<div class="pref-item">
+    <div class="pref-head"><span class="pref-src">${esc(x.category)}</span><button class="mini-del" data-act="insp-del" data-id="${x.id}">✕</button></div>
+    <input class="insp-edit" data-id="${x.id}" value="${escAttrVal(x.text)}" style="width:100%">
+    <div style="margin-top:6px"><select class="insp-cat-edit" data-id="${x.id}">${INSPIRATION_CATS.map(c=>`<option${c===x.category?' selected':''}>${c}</option>`).join('')}</select>
+    <button class="mini" data-act="insp-save" data-id="${x.id}">保存</button></div>
+  </div>`).join(''):'<div class="note">还没有元素。在卡上「存进灵感库」，或在上面手打添加。</div>';
+}
+function renderTired(){
+  const box=document.getElementById('tiredList');if(!box)return;
+  const list=tiredItems().slice().reverse();
+  box.innerHTML=list.length?list.map(x=>{
+    const exp=tiredIsExpired(x),scopeText=x.scope==='project'?'本项目':'全局';
+    const when=x.expiresAt?new Date(x.expiresAt).toLocaleString('zh-CN'):'长期有效';
+    return `<div class="pref-item" style="${exp?'opacity:.55':''}">
+      <div class="pref-head"><span class="pref-src">${scopeText} · ${x.term==='long'?'长期':'暂时'}</span>${exp?'<span class="pref-src" style="color:var(--accent2)">已过期</span>':''}<button class="mini-del" data-act="tired-del" data-id="${x.id}">✕</button></div>
+      <input class="tired-edit" data-id="${x.id}" value="${escAttrVal(x.text)}" style="width:100%">
+      <div class="note">到期：${when}${x.scope==='project'?'（切到别的项目不注入）':''}</div>
+      <div style="margin-top:6px"><select class="tired-term-edit" data-id="${x.id}"><option value="temp"${x.term==='temp'?' selected':''}>暂时（7天）</option><option value="long"${x.term==='long'?' selected':''}>长期</option></select>
+      <select class="tired-scope-edit" data-id="${x.id}"><option value="global"${x.scope==='global'?' selected':''}>全局</option><option value="project"${x.scope==='project'?' selected':''}>只限本项目</option></select>
+      <button class="mini" data-act="tired-save" data-id="${x.id}">保存</button>
+      ${exp?'':`<button class="mini" data-act="tired-lift" data-id="${x.id}">提前解除</button>`}</div>
+    </div>`;
+  }).join(''):'<div class="note">还没有腻了清单。可在卡的「更多」里标记，或在上面手打添加。</div>';
+}
+const inspAddBtn=document.getElementById('inspAdd');
+if(inspAddBtn)inspAddBtn.onclick=()=>{
+  const t=document.getElementById('inspText').value,cat=document.getElementById('inspCat').value;
+  if(addInspiration(t,cat)){document.getElementById('inspText').value='';renderInspiration();toast('已存进灵感库')}
+};
+const inspFilterEl=document.getElementById('inspFilter');
+if(inspFilterEl)inspFilterEl.onchange=renderInspiration;
+const inspListEl=document.getElementById('inspList');
+if(inspListEl)inspListEl.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const id=b.dataset.id;
+  if(b.dataset.act==='insp-del'){removeInspiration(id);renderInspiration();toast('已删除')}
+  else if(b.dataset.act==='insp-save'){
+    const txt=inspListEl.querySelector(`.insp-edit[data-id="${id}"]`).value;
+    const cat=inspListEl.querySelector(`.insp-cat-edit[data-id="${id}"]`).value;
+    updateInspiration(id,txt,cat);renderInspiration();toast('已保存')}
 });
+const tiredAddBtn=document.getElementById('tiredAdd');
+if(tiredAddBtn)tiredAddBtn.onclick=()=>{
+  const t=document.getElementById('tiredText').value,term=document.getElementById('tiredTerm').value,scope=document.getElementById('tiredScope').value;
+  if(addTired(t,term,scope)){document.getElementById('tiredText').value='';renderTired();toast('已记入腻了清单')}
+};
+const tiredClearBtn=document.getElementById('tiredClearExpired');
+if(tiredClearBtn)tiredClearBtn.onclick=()=>{
+  const exp=tiredItems().filter(tiredIsExpired);
+  if(!exp.length){toast('没有已过期的条目');return}
+  exp.forEach(x=>removeTired(x.id));renderTired();toast(`已清除 ${exp.length} 条已过期记录`);
+};
+const tiredListEl=document.getElementById('tiredList');
+if(tiredListEl)tiredListEl.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const id=b.dataset.id;
+  if(b.dataset.act==='tired-del'){removeTired(id);renderTired();toast('已删除')}
+  else if(b.dataset.act==='tired-save'){
+    const txt=tiredListEl.querySelector(`.tired-edit[data-id="${id}"]`).value;
+    const term=tiredListEl.querySelector(`.tired-term-edit[data-id="${id}"]`).value;
+    const scope=tiredListEl.querySelector(`.tired-scope-edit[data-id="${id}"]`).value;
+    updateTired(id,txt,term,scope);renderTired();toast('已保存')}
+  else if(b.dataset.act==='tired-lift'){
+    const x=tiredItems().find(y=>y.id===id);if(x){x.term='temp';x.expiresAt=Date.now();save();renderTired();toast('已提前解除：这条不再注入')}
+  }
+});
+// v3.8：清空回收站——全产品唯一保留一次确认的废弃操作
+const binClearBtn=document.getElementById('binClearBtn');
+if(binClearBtn)binClearBtn.onclick=()=>{
+  const disc=P().cards.filter(c=>c.state==='discarded');
+  if(!disc.length){toast('回收站是空的');return}
+  if(!confirm(`彻底清空回收站里 ${disc.length} 张废弃卡？不可恢复。`))return;
+  const ids=new Set(disc.map(c=>c.id)),p=P();
+  const imgIds=p.images.filter(i=>ids.has(i.cardId)).map(i=>i.id);
+  p.cards=p.cards.filter(c=>!ids.has(c.id));
+  p.images=p.images.filter(i=>!ids.has(i.cardId));
+  S.favorites=(S.favorites||[]).filter(f=>!ids.has(f.cardId));
+  imgIds.forEach(i=>{try{if(imgStoreReady)idbDel(i)}catch(e){}});
+  save();renderAll();renderBin();toast('回收站已清空');
+};
 document.getElementById('anchorToggle').onclick=()=>{ui.anchorOn=!ui.anchorOn;document.getElementById('anchorBox').classList.toggle('hidden',!ui.anchorOn);document.getElementById('anchorToggle').classList.toggle('active',ui.anchorOn);if(ui.anchorOn)renderAnchors()};
 document.getElementById('anchorClear').onclick=()=>{document.getElementById('anchorInput').value='';ui.anchorOn=false;document.getElementById('anchorBox').classList.add('hidden');document.getElementById('anchorToggle').classList.remove('active')};
 
@@ -4738,13 +5524,13 @@ document.getElementById('anchorFile').onchange=e=>{
   }));
   e.target.value='';
 };
-// 从已回流图挑选：动态建一个选择 modal
+// 从本卡已配的图挑选（v3.9：文件夹回流已移除）
 document.getElementById('anchorPick').onclick=()=>{
   const imgs=P().images.filter(x=>x.src&&/^data:image\//.test(x.src));
-  if(!imgs.length){toast('还没有已回流的图片，先出图或导入一张');return}
+  if(!imgs.length){toast('还没有已配到卡的图片，先出图或配一张');return}
   let m=document.getElementById('anchorPickModal');
   if(!m){m=document.createElement('div');m.className='modal-back';m.id='anchorPickModal';
-    m.innerHTML=`<div class="modal"><h3>从已回流图选参考图</h3><p class="mdsub">点一张加入${ui.anchorKind==='style'?'风格锚':'角色锚'} · 原图不动</p><div id="anchorPickGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:52vh;overflow:auto"></div><div class="modal-foot"><button class="mini" id="anchorPickClose">关闭</button></div></div>`;
+    m.innerHTML=`<div class="modal"><h3>从已配图选参考图</h3><p class="mdsub">点一张加入${ui.anchorKind==='style'?'风格锚':'角色锚'} · 原图不动</p><div id="anchorPickGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:52vh;overflow:auto"></div><div class="modal-foot"><button class="mini" id="anchorPickClose">关闭</button></div></div>`;
     document.body.appendChild(m);
     document.getElementById('anchorPickClose').onclick=()=>m.classList.remove('open');
   }
@@ -4752,12 +5538,12 @@ document.getElementById('anchorPick').onclick=()=>{
   grid.innerHTML=imgs.map(im=>`<img class="anchor-thumb" src="${im.src}" data-iid="${im.id}" title="${esc(im.name||'图')}" style="width:100%;height:88px">`).join('');
   grid.querySelectorAll('[data-iid]').forEach(el=>el.onclick=()=>{
     const im=imgs.find(x=>x.id===el.dataset.iid);
-    if(im){addAnchorImg(ui.anchorKind,im.src,im.name||'回流图');m.classList.remove('open')}
+    if(im){addAnchorImg(ui.anchorKind,im.src,im.name||'已配图');m.classList.remove('open')}
   });
   m.classList.add('open');
 };
 document.getElementById('genBtn').onclick=generate;
-document.getElementById('reviewBtn').onclick=startReview;
+// v3.8：reviewBtn 已迁入工作台复盘区，动态生成时绑定（见 renderWorkbench）
 
 // theme
 function applyTheme(){
@@ -4820,11 +5606,14 @@ const API_PRESETS={
   ],
   img:[
     {id:'custom',name:'自定义（照旧手填）',base:'',models:[]},
-    {id:'openai',name:'OpenAI',base:'https://api.openai.com/v1',models:['gpt-image-1']},
-    {id:'siliconflow',name:'硅基流动',base:'https://api.siliconflow.cn/v1',models:['black-forest-labs/FLUX.1-schnell']},
+    {id:'openai',name:'OpenAI',base:'https://api.openai.com/v1',models:['gpt-image-1','gpt-image-1.5']},
+    // v3.7：生图预设补厚——模型名仅供参考、以拉取为准（口径不变）
+    {id:'ark',name:'火山方舟',base:'https://ark.cn-beijing.volces.com/api/v3',models:['doubao-seedream-5-5','doubao-seedream-4-5']},
+    {id:'gemini-img',name:'Google Gemini 生图',base:'https://generativelanguage.googleapis.com/v1beta/openai/',models:['gemini-3.6-flash-image','gemini-3-pro-image','gemini-2.5-flash-image']},
+    {id:'siliconflow',name:'硅基流动',base:'https://api.siliconflow.cn/v1',models:['black-forest-labs/FLUX.1-schnell','black-forest-labs/FLUX.1-dev','Kwai-Kolors/Kolors']},
     {id:'cloudflare',name:'Cloudflare Workers AI',base:'https://api.cloudflare.com/client/v4/accounts/{账号ID}/ai/v1',models:['@cf/black-forest-labs/flux-1-schnell'],placeholder:'{账号ID}'},
-    {id:'openrouter',name:'OpenRouter',base:'https://openrouter.ai/api/v1',models:[]},
-    {id:'dashscope',name:'通义千问兼容端',base:'https://dashscope.aliyuncs.com/compatible-mode/v1',models:['wanx2.1-t2i-turbo']},
+    {id:'openrouter',name:'OpenRouter',base:'https://openrouter.ai/api/v1',models:['google/gemini-3-pro-image-preview','black-forest-labs/flux-schnell']},
+    {id:'dashscope',name:'通义千问兼容端',base:'https://dashscope.aliyuncs.com/compatible-mode/v1',models:['wanx2.1-t2i-turbo','qwen-image-2.1']},
     {id:'ollama',name:'Ollama 本地',base:'http://localhost:11434/v1',models:[],noKey:true}
   ]
 };
@@ -4842,6 +5631,7 @@ function initPresetUI(kind,selId,prefix,hintId,savedId,baseId,modelId){
   const pr=presetById(kind,savedId);sel.value=pr.id;
   const dl=document.getElementById(prefix+'Models');if(dl)dl.innerHTML=suggestionHTML(pr.models);
   const hint=document.getElementById(hintId);if(hint)hint.textContent=presetHint(pr);
+  if(typeof renderModelChips==='function')renderModelChips(prefix,pr.models);
   sel.onchange=()=>{
     const p=presetById(kind,sel.value),base=document.getElementById(baseId),model=document.getElementById(modelId);
     const d=document.getElementById(prefix+'Models'),h=document.getElementById(hintId);
@@ -4849,10 +5639,24 @@ function initPresetUI(kind,selId,prefix,hintId,savedId,baseId,modelId){
     if(d)d.innerHTML=suggestionHTML(p.models);
     if(model&&p.models&&p.models.length&&!model.value.trim())model.value=p.models[0];
     if(h)h.textContent=presetHint(p);
+    if(typeof renderModelChips==='function')renderModelChips(prefix,p.models);
     if(p.placeholder)toast('记得把地址里的 '+p.placeholder+' 换成你自己的账号 ID');
   };
   const btn=document.getElementById(prefix+'FetchBtn');
   if(btn)btn.onclick=()=>fetchModels(prefix,kind==='lang'?'写提示词模型':'画图模型',baseId);
+}
+// v3.7：拉取/预设建议的模型名渲染成可点选 chips，点一下精确填入输入框（不用手打长字符串）
+const MODEL_INPUT_ID={lang:'apiModel',img:'imgModel',api2:'apiModel2',img2:'imgModel2'};
+function renderModelChips(prefix,list){
+  const inputId=MODEL_INPUT_ID[prefix];const input=document.getElementById(inputId);
+  if(!input)return;
+  let box=document.getElementById(prefix+'ModelChips');
+  if(!box){box=document.createElement('div');box.className='model-chips';box.id=prefix+'ModelChips';input.parentNode.insertBefore(box,input.nextSibling)}
+  const arr=(list||[]).slice(0,120);
+  box.innerHTML=arr.length?('<span class="cp-hint" style="margin:0;width:100%">点一个精确填入：</span>'+arr.map(m=>`<button type="button" class="model-chip" data-model="${esc(m)}">${esc(m)}</button>`).join('')):'';
+  box.querySelectorAll('[data-model]').forEach(b=>b.onclick=()=>{
+    input.value=b.dataset.model;input.focus();toast('已填入：'+b.dataset.model);
+  });
 }
 // 拉取模型列表：GET {base}/models；失败给人话提示，手填照旧可用；Key 留空也放行（本地服务）
 async function fetchModels(prefix,label,baseId){
@@ -4869,7 +5673,8 @@ async function fetchModels(prefix,label,baseId){
     const list=raw.map(x=>typeof x==='string'?x:(x&&x.id)).filter(Boolean);
     if(!list.length){toast(label+'这次没返回可用模型名，手填照旧可用');return}
     if(dl)dl.innerHTML=suggestionHTML(list.slice(0,300));
-    toast(label+'拉到 '+list.length+' 个模型，已在模型名输入框里，选一个或继续手填都行');
+    renderModelChips(prefix,list.slice(0,300));
+    toast(label+'拉到 '+list.length+' 个模型，可在下方点选精确填入，也可继续手填');
   }catch(e){
     notify('没拉到模型列表也不影响，模型名照旧可以手填。',label+'拉取失败：'+(e.status?('HTTP '+e.status):(e.message||e.name||'接口不支持或网络不通')));
   }finally{if(btn){btn.disabled=false;btn.textContent='⇩ 拉取模型列表'}}
@@ -5205,24 +6010,34 @@ document.getElementById('pkgImportFile').onchange=e=>{
 };
 
 // file / drop
-document.getElementById('fileInput').onchange=e=>handleFiles(e.target.files);
+document.getElementById('fileInput').onchange=e=>{handleFiles(e.target.files);e.target.value=''};
 const dz=document.getElementById('dropzone');
-dz.onclick=e=>{if(e.target.tagName!=='LABEL')document.getElementById('fileInput').click()};
-dz.ondragover=e=>{e.preventDefault();dz.classList.add('drag')};
-dz.ondragleave=()=>dz.classList.remove('drag');
-dz.ondrop=e=>{e.preventDefault();dz.classList.remove('drag');handleFiles(e.dataTransfer.files)};
+if(dz){
+  dz.onclick=e=>{if(e.target.tagName!=='LABEL')document.getElementById('fileInput').click()};
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('drag')};
+  dz.ondragleave=()=>dz.classList.remove('drag');
+  dz.ondrop=e=>{e.preventDefault();dz.classList.remove('drag');e.stopPropagation();handleFiles(e.dataTransfer.files)};
+}
+// v3.8：认领条入口 → 打开治理抽屉的「图片」tab；轻提示关闭（v3.9 已无选文件夹入口）
+const claimOpenBtn=document.getElementById('claimOpenBtn');
+if(claimOpenBtn)claimOpenBtn.onclick=()=>{drawer.classList.add('open');switchDrawerTab('img')};
+const tipClose=document.getElementById('tipClose');
+if(tipClose)tipClose.onclick=()=>{document.getElementById('firstUseTip').classList.add('hidden')};
 
 // ---------- Render ----------
 // P1-5：按流水线状态显隐空阶段——没卡不露图片入口，没图不露复盘，新用户只看到当前该用的部分
 function applyStageVisibility(){
-  const p=P();
-  const hasCards=p.cards.some(c=>c.state!=='discarded');
-  const hasImages=p.images.length>0;
-  const img=document.getElementById('imageSection'),rv=document.getElementById('reviewSection');
-  if(img)img.classList.toggle('hidden',!hasCards&&!hasImages);
-  if(rv)rv.classList.toggle('hidden',!hasImages);
+  // v3.8：图片区常驻入口已移除（改为按需触发）；复盘 UI 迁入工作台。
+  // 这里只负责目标二级条与批量出图入口的按需显隐——生图段未配置时流上看不到批量出图。
+  const bg=document.getElementById('batchGenWrap');if(bg)bg.classList.toggle('hidden',!imgConfigured());
 }
-function renderAll(){renderCards();renderImages();renderStats();renderSeries();renderReview();applyStageVisibility()}
+function renderAll(){
+  renderCards();renderImages();renderStats();renderSeries();renderTargetBar();applyStageVisibility();
+  renderClaimHint();renderBin();syncBiasUI();syncCollisionUI();
+  // 复盘只在工作台里渲染（数据不动）
+  if(ui.view==='wb')renderWorkbench();
+  else{const rc=document.getElementById('reviewContent');if(rc)rc.innerHTML=''}
+}
 
 function renderStats(){
   const p=P();
@@ -5274,6 +6089,15 @@ function layersHTML(c){
     <p class="cc-prose layer-image">${esc(t.image)}</p>
     <div class="layer-tags">${tags}</div>`;
 }
+// v3.7：卡面原文段（给机器读的完整提示词），折叠显示，不增加主按钮预算
+function origBlockHTML(c){
+  const pt=(c.promptText||'').trim();if(!pt)return '';
+  const born=c.promptTarget||'generic';
+  const bornCard=resolveDialectCard(born);
+  const bornName=born==='generic'?'通用版':(bornCard?bornCard.model:born);
+  return `<details class="more-sub orig-block"><summary>提示词原文（出生：${esc(bornName)}）▸</summary>
+    <div class="orig-text">${esc(pt)}</div></details>`;
+}
 // 体检建议卡面板：只列风险，逐条给一键改写与忽略；不自动改、不评好坏
 // 水面/倒影：按目标模型能力给中性信息条，不当雷区、不警告（v3.0 附则）。仅在模型名已知不擅长倒影时出现。
 function reflectionNoteHTML(c){
@@ -5320,39 +6144,60 @@ function humanMetaHTML(c){
 function cardLineageHTML(c){
   if(!c.parentId)return '';
   const par=P().cards.find(x=>x.id===c.parentId);
-  const why=(c.meta&&(c.meta.relLabel||c.meta.relTune||c.meta.editLabel))||'改了一处';
+  // v3.8.1：与导图连线同源取数——改图子卡继承了父卡 relLabel，不能拿它当本次动作
+  const why=lineageActionOf(c).source||'改了一处';
   return `<div class="cc-origin">由《${esc(par?par.title:'上一张')}》改来 · ${esc(why)} <a href="#" data-act="viewparent" data-id="${c.parentId}">看上一张</a></div>`;
 }
-function renderCards(){
+// v3.8：卡面内部 HTML（流与工作台共用，工作台不重复实现深活）
+function cardInnerHTML(c){
   const p=P();
-  const active=p.cards.filter(c=>c.state!=='discarded').slice().reverse();
-  const el=document.getElementById('cards');
-  if(!active.length){el.innerHTML='<div class="empty">还没有概念卡。在上方丢进半句话，点「给我一批」。</div>';return}
-  el.innerHTML=active.map(c=>`
-    <div class="concept-card ${c.slot==='surprise'?'surprise':''} ${ui.selected===c.id?'sel':''} ${p.focusId===c.id?'focused':''}" data-card="${c.id}" style="${ui.selected===c.id?'border-color:var(--accent)':''}">
+  return `
       <div class="cc-top">
         <button class="focus-star ${p.focusId===c.id?'on':''}" data-act="focus" data-id="${c.id}" title="${p.focusId===c.id?'取消主攻':'圈为主攻：出图/改图/复盘默认对着它'}" style="margin-right:auto">${p.focusId===c.id?'★':'☆'}</button>
         ${p.focusId===c.id?'<span class="focus-flag">主攻</span>':''}
         ${p.secondId===c.id?'<span class="focus-flag second">副攻</span>':''}
         <span class="slot-tag slot-${c.slot}">${SLOT_LABEL[c.slot]}</span>
         <span class="state-tag">${STATE_LABEL[c.state]}</span>
+        <span class="cc-corner">
+          ${(c.state==='used'||p.focusId===c.id||p.secondId===c.id)?`<button class="cc-icon attach" data-act="attach" data-id="${c.id}" title="给这张卡配图">⊕</button>`:''}
+          <button class="cc-icon discard" data-act="discard-x" data-id="${c.id}" title="废弃这张（可撤销）">✕</button>
+        </span>
       </div>
+      ${cardBadgesHTML(c)}
       ${cardLineageHTML(c)}
       <h3 class="cc-title">${esc(c.title)}</h3>
       <div class="cc-layers">${layersHTML(c)}</div>
+      ${origBlockHTML(c)}
       ${humanMetaHTML(c)}
       <div class="cc-actions">
-        <button class="mini primary-act" data-act="copy" data-id="${c.id}">⧉ 复制提示词</button>
+        <button class="mini primary-act" data-act="copy" data-id="${c.id}">⧉ 复制</button>
         <button class="mini primary-act" data-act="gen" data-id="${c.id}">🎨 生图</button>
-        <button class="mini" data-act="select" data-id="${c.id}">${ui.selected===c.id?'✓ 正在用这张':'◎ 继续改这张'}</button>
+        <button class="mini" data-act="enter-wb" data-id="${c.id}">${p.focusId===c.id||p.secondId===c.id?'↗ 进工作台':'◎ 继续改这张'}</button>
         <button class="mini" data-act="more" data-id="${c.id}" style="margin-left:auto">⋯ 更多</button>
         <div class="cc-more">
+          <button class="mini" data-act="copy-more" data-id="${c.id}">换个版本复制…</button>
+          ${ui.undoOriginal&&ui.undoOriginal.id===c.id?'<button class="mini" data-act="undo-original" data-id="'+c.id+'">↺ 撤销原文替换</button>':''}
           <button class="mini" data-act="reroll" data-id="${c.id}">留住我选的，其余重写</button>
           <button class="mini" data-act="preview" data-id="${c.id}">看最终提示词</button>
           <button class="mini" data-act="check" data-id="${c.id}">检查能不能画出来</button>
           <button class="mini" data-act="second" data-id="${c.id}">${p.secondId===c.id?'取消副攻':'设为副攻'}</button>
           <button class="mini" data-act="fav" data-id="${c.id}">🔖 ${isFavorited(c.id)?'取消收藏':'收起来'}</button>
-          <button class="mini danger" data-act="discard" data-id="${c.id}">废弃这张</button>
+          <details class="more-sub"><summary>✦ 存进灵感库 ▸</summary>
+            <div class="rel-tune-row" style="flex-wrap:wrap">
+              <input class="insp-card-text" data-id="${c.id}" value="${escAttrVal(inspirationCandidate(c))}" placeholder="改一改再存（只存这一个片段）" style="flex:1;min-width:130px">
+              <select class="insp-card-cat" data-id="${c.id}">${INSPIRATION_CATS.map(x=>`<option>${x}</option>`).join('')}</select>
+              <button class="mini" data-act="insp-card-save" data-id="${c.id}">存入</button>
+            </div>
+          </details>
+          <details class="more-sub"><summary>😮‍💨 这个组合腻了 ▸</summary>
+            <div class="rel-tune-row" style="flex-wrap:wrap">
+              <input class="tired-card-text" data-id="${c.id}" value="${escAttrVal(tiredCandidate(c))}" placeholder="主体 × 场景，可改" style="flex:1;min-width:130px">
+              <select class="tired-card-term" data-id="${c.id}"><option value="temp">暂时 7 天</option><option value="long">长期</option></select>
+              <select class="tired-card-scope" data-id="${c.id}"><option value="global">全局</option><option value="project">只限本项目</option></select>
+              <button class="mini" data-act="tired-card-add" data-id="${c.id}">记入</button>
+            </div>
+          </details>
+          <button class="mini" data-act="enter-wb" data-id="${c.id}">↗ 在工作台打开（临时页签）</button>
           <details class="more-sub"><summary>更 X 一点 ▸</summary>
             <div class="rel-tune-row">${REL_TUNES.map(t=>`<button class="mini rel-tune" data-act="rtune" data-id="${c.id}" data-key="${t.key}">${t.label}</button>`).join('')}</div>
           </details>
@@ -5363,16 +6208,295 @@ function renderCards(){
       </div>
       ${(p.images||[]).some(i=>i.cardId===c.id)||c.state==='reviewed'||c.state==='final'
         ?`<div class="cc-finalize"><span>满意这张了？</span><button class="mini" data-act="final" data-id="${c.id}">就它了 · 存成作品</button></div>`:''}
-      ${ui.checkOpen[c.id]?checkPanelHTML(c):''}
-    </div>`).join('');
+      ${ui.checkOpen[c.id]?checkPanelHTML(c):''}`;
 }
-document.getElementById('cards').addEventListener('click',e=>{
+// v3.8：流里主攻/副攻卡只留状态徽标，不再展开图与复盘块（图/复盘都在工作台）
+function cardBadgesHTML(c){
+  const p=P(),out=[];
+  // v3.9：只给碰撞落点卡标注来源，不冒充其他卡也用了配料
+  if(c.meta&&c.meta.inspiration&&c.meta.inspiration.length)out.push('<span class="cc-badge-mini">✦ 灵感来自你的灵感库：'+esc(c.meta.inspiration.join('、'))+'</span>');
+  if((p.images||[]).some(i=>i.cardId===c.id))out.push('<span class="cc-badge-mini">🖼 已出图</span>');
+  if(c.state==='reviewed')out.push('<span class="cc-badge-mini">↻ 已复盘</span>');
+  if(c.state==='final')out.push('<span class="cc-badge-mini">✓ 已定案</span>');
+  if(c.promptText&&c.promptTarget&&c.promptTarget!==c.bornTarget&&c.bornTarget)out.push('<span class="cc-badge-mini">✎ 原文已改</span>');
+  return out.length?`<div class="cc-badges">${out.join('')}</div>`:'';
+}
+// ===== v3.8 卡工作台：整页视图，五区深活 =====
+function wbFocusTabsHTML(p){
+  const tabs=[];
+  // 主攻固定页签
+  if(p.focusId){tabs.push(`<button class="wb-tab ${ui.wbActive===p.focusId?'active':''}" data-wbtab="${p.focusId}">★ ${esc((p.cards.find(c=>c.id===p.focusId)||{}).title||'主攻')}</button>`)}
+  else tabs.push(`<button class="wb-tab empty-tab" data-act="wb-goto-set" data-kind="focus">＋ 主攻空位 · 去流里圈</button>`);
+  // 副攻固定页签
+  if(p.secondId){tabs.push(`<button class="wb-tab ${ui.wbActive===p.secondId?'active':''}" data-wbtab="${p.secondId}">☆ 副攻 · ${esc((p.cards.find(c=>c.id===p.secondId)||{}).title||'副攻')}</button>`)}
+  else tabs.push(`<button class="wb-tab empty-tab" data-act="wb-goto-set" data-kind="second">＋ 副攻空位 · 去流里圈</button>`);
+  // 临时打开的其他卡页签（可关）
+  ui.wbTabs.forEach(t=>{
+    if(t.id===p.focusId||t.id===p.secondId)return;
+    const c=p.cards.find(x=>x.id===t.id);if(!c)return;
+    tabs.push(`<button class="wb-tab ${ui.wbActive===t.id?'active':''}" data-wbtab="${t.id}">${esc(c.title)} <span class="wbt-x" data-wbtabclose="${t.id}" title="关闭页签">×</span></button>`);
+  });
+  return tabs.join('');
+}
+function renderWorkbench(){
+  const p=P();
+  const tabsEl=document.getElementById('wbTabs');const body=document.getElementById('wbBody');
+  if(!tabsEl||!body)return;
+  if(!ui.wbActive||!p.cards.some(c=>c.id===ui.wbActive)){
+    const first=p.focusId||p.secondId||ui.wbTabs[0]||(p.cards.find(c=>c.state!=='discarded')||{}).id;
+    if(first){ui.wbActive=(first.id||first);ensureWbTab(ui.wbActive)}
+    else{body.innerHTML='<div class="empty">还没有卡可进工作台：先回抽卡流抽一批。</div>';tabsEl.innerHTML='';return}
+  }
+  const c=p.cards.find(x=>x.id===ui.wbActive);if(!c){body.innerHTML='<div class="empty">这张卡已不在。</div>';return}
+  tabsEl.innerHTML=wbFocusTabsHTML(p);
+  tabsEl.querySelectorAll('[data-wbtab]').forEach(b=>b.onclick=e=>{
+    if(e.target.closest('[data-wbtabclose]')){e.stopPropagation();closeWbTab(b.dataset.wbtab);return}
+    toggleWbTab(b.dataset.wbtab);
+  });
+  tabsEl.querySelectorAll('[data-wbtabclose]').forEach(x=>x.onclick=e=>{e.stopPropagation();closeWbTab(x.dataset.wbtabclose)});
+  tabsEl.querySelectorAll('[data-act="wb-goto-set"]').forEach(b=>b.onclick=()=>{
+    toast('回抽卡流点卡上的 ☆ 星标圈主攻/副攻，再进工作台');leaveWorkbench();
+  });
+  // 确保复盘数据（图到即可复盘）——v3.8.1：有在途请求就不补发，避免手动重发多花一次调用
+  const hasImg=(p.images||[]).some(i=>i.cardId===c.id);
+  if(hasImg&&!ui.reviewData&&!isReviewInFlight(c)){const rc=rvCfg();if(S.mode==='api'&&rc.key)apiReview(c,rc);else ui.reviewData=demoReview(c)}
+
+  const cardWB=cardInnerHTML(c).replace(/data-act="enter-wb"/g,'data-act="noop"');
+  const imgs=(p.images||[]).filter(i=>i.cardId===c.id);
+  const imgHTML=imgs.length?imgs.map(i=>`<div class="wb-shot"><img src="${i.src}" data-full="${i.src}" alt="${esc(i.name)}"><div class="ws-tag">${esc(i.name)}</div></div>`).join('')
+    :'<div class="empty" style="padding:16px">这张卡还没有图。点「🎨 生图」出一张，或点「⊕ 配图」把外面的图归进来。</div>';
+  const lineageOpen=!!ui.wbLineageOpen[c.id];
+  body.innerHTML=`
+    <section class="wb-sec" id="wbConcept">
+      <h3>① 概念与原文 <span class="wb-sec-sub">选、复制、重写、相对调、体检——一卡的全部文字活</span></h3>
+      <div class="concept-card ${ui.selected===c.id?'sel':''}" data-card="${c.id}">${cardWB}</div>
+    </section>
+    <section class="wb-sec" id="wbImages">
+      <h3>② 图区 <span class="wb-sec-sub">出图 / 配图 / 成图 / 改图轮次 / 全屏</span></h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="mini primary-act" data-act="gen" data-id="${c.id}">🎨 生图</button>
+        <button class="mini" data-act="attach" data-id="${c.id}">⊕ 配图（拖放/粘贴/选文件）</button>
+      </div>
+      <div class="wb-images" id="wbImgGrid">${imgHTML}</div>
+      ${editRoundsHTML(c)}
+    </section>
+    <section class="wb-sec" id="wbReview">
+      <h3>③ 复盘 <span class="wb-sec-sub">对上的 / 跑偏的 / 意外好的 · 采纳一条改一处，改完再复盘</span></h3>
+      <div class="review-box" id="reviewSection">
+        <button class="icon-btn" id="reviewBtn" style="margin-bottom:10px">↻ 重新复盘这张</button>
+        <div class="empty" id="reviewEmpty">这张卡还没有配图。配图或出图后即可复盘。</div>
+        <div id="reviewContent" class="hidden"></div>
+      </div>
+    </section>
+    <section class="wb-sec" id="wbLineage">
+      <h3>④ 历程导图 <span class="wb-sec-sub">从哪来、改了什么，是保险不是货架</span>
+        <button class="mini" id="wbLineageToggle">${lineageOpen?'收起':'展开'}导图 ▸</button></h3>
+      <div id="wbLineageBody" class="${lineageOpen?'':'hidden'}">${lineageOpen?lineageHTML(c):''}</div>
+    </section>
+    <section class="wb-sec" id="wbFinish">
+      <h3>⑤ 收尾 <span class="wb-sec-sub">定案 / 导出作品包</span></h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="mini" data-act="final" data-id="${c.id}">${c.state==='final'?'✓ 已定案':'就它了 · 定案'}</button>
+        <button class="mini" id="wbExportBtn">⬇ 导出作品包</button>
+      </div>
+    </section>`;
+  // 复盘区内容交给原 renderReview（数据语义不变）
+  renderReview();
+  // v3.8.1：手动重发一次只发一次——不走 renderWorkbench 的自动复盘补发，且带在途保护
+  const rb=document.getElementById('reviewBtn');if(rb)rb.onclick=()=>{
+    ui.reviewData=null;
+    const rc2=rvCfg();
+    if(S.mode==='api'&&rc2.key)apiReview(c,rc2,true);
+    else{ui.reviewData=demoReview(c);renderReview()}
+  };
+  // 导图开关
+  const lt=document.getElementById('wbLineageToggle');
+  if(lt)lt.onclick=()=>{ui.wbLineageOpen[c.id]=!ui.wbLineageOpen[c.id];renderWorkbench()};
+  // 成图全屏
+  body.querySelectorAll('.wb-shot img').forEach(im=>im.onclick=()=>{
+    const ov=document.createElement('div');ov.className='modal-back open';
+    ov.innerHTML=`<div class="modal" style="max-width:92vw"><img src="${im.src}" style="max-width:100%;max-height:78vh;border-radius:10px"><div class="modal-foot"><button class="mini" id="fsClose">关闭</button></div></div>`;
+    document.body.appendChild(ov);ov.querySelector('#fsClose').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove()};
+  });
+  const ex=document.getElementById('wbExportBtn');if(ex)ex.onclick=()=>document.getElementById('pkgBtn').click();
+  // noop：工作台里"进工作台"按钮已失效
+  body.querySelectorAll('[data-act="noop"]').forEach(b=>{b.textContent='✓ 已在工作台';b.disabled=true});
+  if(lineageOpen)bindLineage();
+}
+// ===== v3.8：历程导图（思维导图式横向树；节点=版本/状态，连线注明改了什么）=====
+// v3.8.1：连线标注按「产生该节点的实际动作」取——版本记录/节点来源优先，relLabel 只给相对调产生的节点用。
+// 改图子卡会整体继承父卡 meta（含 relLabel），所以不能再用 relLabel 猜动作，否则改图轮次被误标成相对调。
+function lineageActionOf(card){
+  const vs=Array.isArray(card.versions)?card.versions:[];
+  const v0=vs[0];
+  // 1) 相对调/改图子卡的 versions[0] 都写了产生它的动作，优先采信
+  if(v0&&v0.source&&!/^(原始出卡|早期卡)/.test(v0.source))return {source:v0.source,note:v0.note||''};
+  // 2) 老数据无版本记录时看本卡自带 meta：relTune 才算相对调（继承来的 relLabel 不算）
+  const m=card.meta||{};
+  if(m.relTune&&m.relLabel)return {source:'相对调：'+m.relLabel,note:m.relLabel};
+  if(m.editMethod)return {source:'改图 · '+METHOD_LABEL[m.editMethod],note:''};
+  return {source:'原始出卡',note:''};
+}
+function lineageNodes(c){
+  const p=P(),byId={};p.cards.forEach(x=>byId[x.id]=x);
+  // 血缘链：根 → ... → 当前卡
+  const chain=[];let cur=c,guard=0;
+  while(cur&&guard++<100){chain.unshift(cur);cur=cur.parentId?byId[cur.parentId]:null}
+  const nodes=[];
+  chain.forEach((card,ci)=>{
+    const im=(p.images||[]).find(i=>i.cardId===card.id&&/^data:image\//.test(i.src));
+    const act=lineageActionOf(card);
+    const why=ci===0?'原始出卡':act.source;
+    // 改图轮次写全「改图第 N 轮 · 方式：只改了什么」；相对调/重写沿用其自身说明
+    const linkNote=ci===0?'':(/^改图第/.test(act.source)&&act.note?act.source+'：'+act.note:(act.note||act.source));
+    nodes.push({kind:'card',id:card.id,title:card.title,src:im?im.src:null,text:card.promptText||card.prose||'',
+      source:why,at:card.createdAt,note:act.note,linkNote});
+    // 该卡的原文版本变更（去掉第一条"原始/当前"），作为子节点
+    if(Array.isArray(card.versions))card.versions.forEach((v,vi)=>{
+      if(vi===0)return;
+      nodes.push({kind:'version',id:card.id,vi,title:card.title+' · 原文 v'+(vi+1),src:null,text:v.text,
+        source:v.source,at:v.at,note:v.note||'',linkNote:v.note||v.source});
+    });
+    // 复盘标记：有图且已复盘的卡，附一个复盘节点
+    if(card.state==='reviewed'||card.state==='final'){
+      nodes.push({kind:'review',id:card.id,title:'复盘 / 定案',src:null,text:'',source:'复盘记录',at:card.createdAt,
+        note:card.state==='final'?'已定案':'已完成一轮复盘',linkNote:'复盘一圈'});
+    }
+  });
+  return nodes;
+}
+function lineageHTML(c){
+  const nodes=lineageNodes(c);
+  if(!nodes.length)return '<div class="empty">这张卡还没有来历记录。</div>';
+  const escAttr=s=>String(s||'').replace(/"/g,'&quot;');
+  const cells=[];
+  nodes.forEach((n,i)=>{
+    if(i>0){
+      const ln=n.linkNote||'改了什么';
+      cells.push(`<div class="ln-link" data-lnlink="${i}" title="点看这次改动"><div class="ln-line"></div><div class="ln-note">${esc(ln)}</div></div>`);
+    }
+    const thumb=n.src?`<img class="ln-thumb" src="${n.src}" alt="">`:`<div class="ln-thumb" style="display:grid;place-items:center;padding:4px;text-align:center;font-size:9.5px;color:var(--faint)">${esc((n.text||n.title||'卡面').slice(0,30))}</div>`;
+    cells.push(`<div class="ln-node" data-lnnode="${i}">
+      <div class="ln-label">${esc(n.title)}</div>
+      ${thumb}
+      <label class="ln-toggle"><input type="checkbox" data-lntext="${i}"> 显示提示词</label>
+      <div class="ln-txt hidden" data-lnshow="${i}">${esc(n.text||'（无原文文本）')}</div>
+    </div>`);
+  });
+  return `<div class="lineage-wrap"><div class="lineage-row">${cells.join('')}</div></div>
+    <div class="ln-detail" id="lnDetail">点节点或连线，看它是从哪来、什么时候、改了什么。</div>
+    <div style="margin-top:10px"><button class="mini" id="lnBackBtn">↶ 回到上一版</button>
+      <span class="note" style="margin-left:8px">回退只改原文一步，带一次撤销；这是保险，不做版本货架挑选。</span></div>`;
+}
+// 导图交互：开关显隐、点节点/连线出详情、回到上一版
+function bindLineage(){
+  const body=document.getElementById('wbBody');if(!body)return;
+  body.querySelectorAll('[data-lntext]').forEach(cb=>cb.onchange=()=>{
+    const i=cb.dataset.lntext,show=body.querySelector(`[data-lnshow="${i}"]`);if(show)show.classList.toggle('hidden',!cb.checked);
+  });
+  const nodes=lineageNodes(P().cards.find(x=>x.id===ui.wbActive)||{});
+  const detail=(i,isLink)=>{
+    const d=document.getElementById('lnDetail');if(!d)return;
+    // 连线 i 指向节点 i（连线插在节点 i 之前），节点序号 = i
+    const n=nodes[isLink?i:i];
+    if(!n){d.textContent='没有这条记录。';return}
+    const t=new Date(n.at||Date.now()).toLocaleString('zh-CN');
+    d.innerHTML=`<b>${esc(n.title)}</b><br>来源：${esc(n.source)} · 时间：${esc(t)}<br>
+      改动：${esc(n.note||n.linkNote||'（无改动说明）')}<br>
+      ${n.text?'提示词：'+esc(n.text.slice(0,300)):''}`;
+  };
+  body.querySelectorAll('[data-lnnode]').forEach(el=>el.onclick=e=>{if(e.target.closest('[data-lntext]'))return;detail(+el.dataset.lnnode,false)});
+  body.querySelectorAll('[data-lnlink]').forEach(el=>el.onclick=()=>detail(+el.dataset.lnlink,true));
+  const back=document.getElementById('lnBackBtn');
+  if(back)back.onclick=()=>{
+    const c=P().cards.find(x=>x.id===ui.wbActive);if(!c)return;
+    const vs=Array.isArray(c.versions)?c.versions:[];
+    if(vs.length<2){toast('这张卡没有更早的原文版本（老卡只有当前节点）');return}
+    const prev=vs[vs.length-2];
+    ui.undoOriginal={id:c.id,text:c.promptText,target:c.promptTarget,at:Date.now()};
+    recordVersion(c,'回到上一版','沿导图回退一步');
+    c.promptText=prev.text;c.promptTarget=prev.target;save();renderWorkbench();
+    toast('已回到上一版原文（可撤销一次）',{label:'撤销',fn:()=>{const cc=P().cards.find(x=>x.id===ui.wbActive);if(cc&&ui.undoOriginal.id===cc.id){cc.promptText=ui.undoOriginal.text;cc.promptTarget=ui.undoOriginal.target;ui.undoOriginal=null;save();renderWorkbench();toast('已撤销回退')}}});
+  };
+}
+
+// 改图轮次（只改 X + 保留清单，沿用现有数据；改图操作在复盘区完成）
+function editRoundsHTML(c){
+  const p=P();const kids=p.cards.filter(x=>x.parentId===c.id&&(x.meta&&x.meta.revised));
+  if(!kids.length)return '<div class="note">还没有改图轮次。在下面复盘区采纳点评、选方式「重出/图生图/局部重绘」即产生一轮，每轮都带完整保留清单。</div>';
+  return `<div class="rb-title" style="margin-top:14px">改图轮次 <span style="font-weight:400;color:var(--faint)">· 每轮「只改 X + 保留清单」</span></div>`+
+    kids.map(k=>{const im=(p.images||[]).find(i=>i.cardId===k.id);return `<div class="queue-row"><span>${esc(k.title)}</span>${im?'<img src="'+im.src+'" style="width:34px;height:34px;object-fit:cover;border-radius:6px">':''}<span class="q-st q-wait">${esc((k.meta&&k.meta.editMethod)||'改图')}</span></div>`}).join('');
+}
+
+function renderCards(){
+  const p=P();
+  const active=p.cards.filter(c=>c.state!=='discarded').slice();
+  const el=document.getElementById('cards');
+  if(!active.length){el.innerHTML='<div class="empty">还没有概念卡。在上方丢进半句话，点「给我一批」。</div>';return}
+  // 按批次分组：有 batchId 的按批次日志倒序，无 batchId 的老卡归"更早的卡"
+  const log=(p.batchLog||[]).slice().reverse();
+  const groups=[];const seen=new Set();
+  log.forEach(b=>{
+    const cards=active.filter(c=>c.batchId===b.batchId);
+    if(cards.length){groups.push({key:b.batchId,batch:b,cards:cards.slice().reverse()});seen.add(b.batchId)}
+  });
+  const loose=active.filter(c=>!c.batchId||!seen.has(c.batchId));
+  if(loose.length)groups.push({key:'__older__',batch:null,cards:loose.slice().reverse()});
+  // 只展开最近一批；用户手动展开的批次记在 ui.openBatches（会话级，不持久化）
+  el.innerHTML=groups.map((g,gi)=>{
+    const open=(gi===0)||!!ui.openBatches[g.key];
+    let title,meta='',mark='';
+    if(g.batch){
+      const t=new Date(g.batch.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+      title='第 '+(log.length-groups.findIndex(x=>x.key===g.key))+' 批 · '+t;
+      const used=g.cards.filter(c=>c.state!=='concept').length;
+      const focus=g.cards.some(c=>p.focusId===c.id)?' · 主攻':'';
+      meta=`${g.cards.length} 张${used?' · 已动 '+used+' 张':''}${focus}`;
+      let mn=null;if(g.batch.models&&g.batch.models.lang)mn=g.batch.models.lang.model;
+      if(mn)meta+=' · '+esc(mn)+(g.batch.switched?'（中途切换过模型）':'');
+    }else{title='更早的卡';meta=`${g.cards.length} 张`}
+    const cardsHTML=g.cards.map(c=>`<div class="concept-card ${c.slot==='surprise'?'surprise':''} ${ui.selected===c.id?'sel':''} ${p.focusId===c.id?'focused':''} ${p.secondId===c.id?'second-focused':''}" data-card="${c.id}" style="${ui.selected===c.id?'border-color:var(--accent)':''}">${cardInnerHTML(c)}</div>`).join('');
+    return `<div class="batch-group ${open?'open':''}" data-batch="${esc(g.key)}">
+      <div class="batch-bar" data-act="batch-toggle" data-key="${esc(g.key)}">
+        <span class="b-chevron">▶</span><span class="b-title">${esc(title)}</span>
+        <span class="b-meta">${meta}</span><span class="b-spacer"></span>
+        ${imgConfigured()?`<button class="mini" data-act="batch-gen" data-key="${esc(g.key)}" title="把本批已取用未出图的卡排队出图">批量出图</button>`:''}
+      </div>
+      <div class="batch-cards ${open?'':'hidden'}">${cardsHTML}</div>
+    </div>`;
+  }).join('');
+}
+// v3.8：从卡片动作直接对指定卡复盘（工作台复盘区入口）
+function startReviewFor(id){
+  const p=P(),c=p.cards.find(x=>x.id===id);if(!c)return;
+  const imgs=p.images.filter(x=>x.cardId===c.id);if(!imgs.length){toast('这张卡还没有配上的图片');return}
+  if(ui.reviewOf!==id){ui.adopted=[];ui.revisedProse=null;ui.compare=null}
+  ui.reviewOf=id;
+  const rc=rvCfg();
+  // v3.8.1：先发手动复盘并置在途标记，后面的 enterWorkbench/renderWorkbench 不再重复补发
+  ui.reviewData=null;
+  if(S.mode==='api'&&rc.key)apiReview(c,rc,true);
+  else ui.reviewData=demoReview(c);
+  if(ui.view!=='wb')enterWorkbench(id);else renderWorkbench();
+}
+// v3.8：卡片动作统一处理（流与工作台共用）；刷新按当前视图分派
+function refreshCurrentView(){if(ui.view==='wb')renderWorkbench();else renderCards()}
+function onCardAction(e){
   const t=e.target.closest('[data-act]');if(!t)return;
   const{act,id,dim}=t.dataset;
   if(act==='viewparent'){e.preventDefault();const par=document.querySelector(`[data-card="${id}"]`);if(par){par.scrollIntoView({behavior:'smooth',block:'center'});par.classList.add('flash');setTimeout(()=>par.classList.remove('flash'),1800)}return}
+  else if(act==='batch-toggle'){const key=t.dataset.key;ui.openBatches[key]=!ui.openBatches[key];refreshCurrentView();return}
+  else if(act==='batch-gen'){e.stopPropagation();startBatchGen(t.dataset.key);return}
+  else if(act==='enter-wb'){enterWorkbench(id);return}
+  else if(act==='attach'){attachToCard(id);return}
+  else if(act==='discard-x'){discard(id);return}
   else if(act==='lock')toggleLock(id,dim);
   else if(act==='more'){const el=t.closest('.concept-card');el.classList.toggle('more-open')}
   else if(act==='copy')copyPrompt(id);
+  else if(act==='copy-more'){openCopyPanel(id)}
+  else if(act==='undo-original'){
+    const u=ui.undoOriginal;if(u&&u.id===id){const c=P().cards.find(x=>x.id===id);if(c){recordVersion(c,'撤销重写','回到上一版原文');c.promptText=u.text;c.promptTarget=u.target;save();renderAll();toast('已恢复替换前的原文')}ui.undoOriginal=null}
+  }
   else if(act==='gen')genImage(id);
   else if(act==='reroll')reroll(id);
   else if(act==='rtune')relativeTune(id,t.dataset.key);
@@ -5383,10 +6507,10 @@ document.getElementById('cards').addEventListener('click',e=>{
       // v3.0：高等级命中尝试模型改写（API 模式）；演示模式会诚实标注不可用
       enrichCheckLLM(id);
     }
-    renderCards();
+    refreshCurrentView();
   }
   else if(act==='check-adopt'){adoptCheckFix(id,+t.dataset.idx);ui.checkHits[id]=checkCard(P().cards.find(x=>x.id===id));renderCards()}
-  else if(act==='check-ignore'){ui.checkHits[id]=(ui.checkHits[id]||[]).filter((_,i)=>i!==+t.dataset.idx);renderCards();toast('已忽略这条建议')}
+  else if(act==='check-ignore'){ui.checkHits[id]=(ui.checkHits[id]||[]).filter((_,i)=>i!==+t.dataset.idx);refreshCurrentView();toast('已忽略这条建议')}
   else if(act==='focus'){const p=P();if(p.focusId===id){p.focusId=null;ui.selected=null;
       if(p.secondId===id)toast('已取消主攻。副攻仍是副攻，不会自动升主攻——想换主攻请自己点星标');
       else toast('已取消主攻，批次可无主攻')}
@@ -5397,11 +6521,29 @@ document.getElementById('cards').addEventListener('click',e=>{
     else{if(p.focusId===id){toast('这张已是主攻，副攻要换一张不同的卡');return}
       p.secondId=id;toast('已设为副攻：这张的出图/改图/复盘默认对着自己；与主攻同批时可开「成系列」')}
     save();renderAll();return}
-  else if(act==='fav'){toggleFavorite(id);renderCards();return}
-  else if(act==='select'){ui.selected=id;renderCards();toast('已设为当前这张，可去出图或复盘')}
+  else if(act==='fav'){toggleFavorite(id);refreshCurrentView();return}
+  else if(act==='insp-card-save'){
+    const box=t.closest('.concept-card');
+    const txt=box.querySelector(`.insp-card-text[data-id="${id}"]`).value;
+    const cat=box.querySelector(`.insp-card-cat[data-id="${id}"]`).value;
+    if(addInspiration(txt,cat)){toast('已存进灵感库·可在治理抽屉改删');refreshCurrentView()}
+    return;
+  }
+  else if(act==='tired-card-add'){
+    const box=t.closest('.concept-card');
+    const txt=box.querySelector(`.tired-card-text[data-id="${id}"]`).value;
+    const term=box.querySelector(`.tired-card-term[data-id="${id}"]`).value;
+    const scope=box.querySelector(`.tired-card-scope[data-id="${id}"]`).value;
+    if(addTired(txt,term,scope)){toast('已记入腻了清单·可在治理抽屉改删');refreshCurrentView()}
+    return;
+  }
+  else if(act==='select'){ui.selected=id;refreshCurrentView();toast('已设为当前这张，可去出图或复盘')}
   else if(act==='discard')discard(id);
   else if(act==='final'){const c=P().cards.find(x=>x.id===id);if(c){c.state='final';save();renderAll();toast('这张收好了 → 去设置里「导出作品」')}}
-});
+  else if(act==='review'){startReviewFor(id)}
+}
+document.getElementById('cards').addEventListener('click',onCardAction);
+document.getElementById('workbenchView').addEventListener('click',onCardAction);
 
 function renderImages(){
   const p=P();
@@ -5455,10 +6597,10 @@ function effectiveEditProse(c){
   return ui.revisedProse||c.prose;
 }
 function renderReview(){
-  const sec=document.getElementById('reviewSection');
   const c=P().cards.find(x=>x.id===ui.reviewOf);
   const content=document.getElementById('reviewContent');
   const empty=document.getElementById('reviewEmpty');
+  if(!content||!empty)return; // v3.8：复盘容器在工作台内动态生成；不在工作台时无容器，安全返回
   if(!c||!S.features.review){
     content.classList.add('hidden'); empty.classList.remove('hidden');
     if(!S.features.review) empty.textContent='复盘还没开启。去设置 → 我的偏好 → 开关里打开。';
@@ -5722,6 +6864,11 @@ updatePresetChip();
 document.getElementById('ctxBudget').value=S.ctxBudget||800;
 // v3.4：复杂度控件初值 + 档案区 + 收藏夹
 updateComplexityUI();refreshProfileUI();renderFavorites();
+// v3.7：一级界面目标/比例二级条（选择器不计入按钮预算）
+ui.copyTarget=S.copyTarget||'generic';ui.copyAr=S.copyAr||'';
+bindTargetBar();renderTargetBar();
+// v3.8：工作台返回按钮
+document.getElementById('wbBackBtn').onclick=leaveWorkbench;
 // v3.4.1：服务商预设下拉（设置面板打开时还会再刷一次，这里先备好）
 initPresetUI('lang','langPreset','lang','langPresetHint',S.langPreset,'apiBase','apiModel');
 initPresetUI('img','imgPreset','img','imgPresetHint',S.imgPreset,'imgBase','imgModel');
@@ -5735,7 +6882,7 @@ archiveOverflowIn(P());
 if(corruptDetected)notify('本地数据读取异常，已从空白开始；旧数据原文已保留，可在设置里导出查看。',corruptKeys.join('、'));
 applyTheme();
 applyEntryMode();
-document.getElementById('reflowPanel').classList.toggle('hidden',!S.features.reflow);
+syncBiasUI();syncCollisionUI();
 renderAll();renderGovernance();renderProjList();
 // v3.1：启动后自动迁移/校验图片到 IndexedDB（异步，不阻塞首屏）；失败保留旧数据并提示
 initImageStore();
