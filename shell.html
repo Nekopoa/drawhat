@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DrawHat v3.12 · 不知道画什么，从帽子里抽一批</title>
+<style>
+:root{
+  --bg:#0e1014; --panel:#15181f; --card:#1b1f28; --card2:#222734;
+  --border:#2b313d; --border2:#383f4d;
+  --text:#e6e9ef; --muted:#8d95a5; --faint:#5f6878;
+  --accent:#8b7cf6; --accent2:#4fc3f7; --warm:#f2a65a; --green:#5ecb8a;
+  --red:#f0717a;
+  --shadow:0 8px 30px rgba(0,0,0,.35);
+  --r:14px;
+}
+[data-theme="light"]{
+  --bg:#f4f5f8; --panel:#ffffff; --card:#ffffff; --card2:#f0f2f6;
+  --border:#e2e5ec; --border2:#d3d8e2;
+  --text:#1d2230; --muted:#5f6878; --faint:#939bad;
+  --accent:#6c5ce7; --accent2:#0aa5d8; --warm:#d98324; --green:#2fa36b;
+  --red:#d94b55;
+  --shadow:0 8px 30px rgba(20,25,40,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px; line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+button,input,textarea,select{font-family:inherit; font-size:inherit; color:inherit}
+button{cursor:pointer}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- Layout ---------- */
+.app{max-width:1400px;margin:0 auto;padding:0 22px 80px}
+header.top{
+  display:flex;align-items:center;gap:14px;padding:18px 0 16px;
+  border-bottom:1px solid var(--border);margin-bottom:26px;position:sticky;top:0;
+  background:var(--bg);z-index:30;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.2px}
+.brand .logo{
+  width:30px;height:30px;border-radius:9px;flex:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:grid;place-items:center;font-size:15px;box-shadow:0 4px 14px rgba(139,124,246,.35)
+}
+.brand small{color:var(--faint);font-weight:500;font-size:11px;margin-left:2px}
+.top .spacer{flex:1}
+.icon-btn{
+  background:var(--panel);border:1px solid var(--border);border-radius:9px;
+  padding:7px 12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;
+  transition:.15s;
+}
+.icon-btn:hover{border-color:var(--accent);color:var(--text)}
+.icon-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(139,124,246,.08)}
+
+/* ---------- Composer ---------- */
+.composer{
+  background:linear-gradient(160deg,var(--panel),var(--card));
+  border:1px solid var(--border);border-radius:var(--r);padding:26px;
+  box-shadow:var(--shadow);margin-bottom:24px;
+}
+.composer h1{margin:0 0 4px;font-size:20px;letter-spacing:.3px}
+.composer .sub{color:var(--muted);margin:0 0 14px;font-size:13px}
+.entry-switch{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
+/* v2 · 入口套餐（可选、默认收起，不抬高默认路径） */
+.preset-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 16px}
+.preset-tog{background:transparent;border:1px dashed var(--border2);border-radius:8px;padding:5px 10px;color:var(--muted);font-size:12px}
+.preset-tog:hover{border-color:var(--accent);color:var(--text)}
+.preset-chip{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:5px 12px;color:var(--muted);font-size:12px}
+.preset-chip:hover{border-color:var(--accent)}
+.preset-chip.active{border-color:var(--accent);color:var(--accent);background:rgba(139,124,246,.10)}
+.preset-chip b{font-weight:600;color:var(--text)}
+.preset-chip.active b{color:var(--accent)}
+/* v2.1 · 批次级维度面板 */
+.dim-panel{border:1px solid var(--border);border-radius:var(--r);background:var(--panel);padding:14px 16px;margin:-6px 0 16px}
+.dim-panel.hidden{display:none}
+.dim-group{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--border)}
+.dim-group:last-child{border-bottom:none}
+.dim-label{width:74px;flex:none;font-size:12px;color:var(--muted);font-weight:600;padding-top:5px}
+.dim-opts{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.dim-opt{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:4px 11px;font-size:11.5px;color:var(--muted);transition:.12s}
+.dim-opt:hover{border-color:var(--accent);color:var(--text)}
+.dim-opt.active{border-color:var(--accent);color:var(--accent);background:rgba(139,124,246,.10);font-weight:600}
+.dim-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:11px;color:var(--faint)}
+/* v2 · 指标看板 */
+.metric-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)}
+.metric-row:last-of-type{border-bottom:none}
+.metric-row .mk{font-size:13px;color:var(--muted)}
+.metric-row .mv{font-size:17px;font-weight:700;color:var(--accent)}
+.metric-row .mv small{font-size:11px;color:var(--faint);font-weight:500}
+.mbar{height:5px;border-radius:3px;background:var(--card2);overflow:hidden;margin-top:6px}
+.mbar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.entry-pill{
+  flex:1;min-width:190px;text-align:left;cursor:pointer;
+  background:var(--card2);border:1px solid var(--border);border-radius:10px;
+  padding:9px 13px;color:var(--muted);transition:.15s;
+}
+.entry-pill:hover{border-color:var(--accent)}
+.entry-pill b{display:block;font-size:13px;color:var(--text);font-weight:600}
+.entry-pill span{display:block;font-size:11px;margin-top:2px;opacity:.85}
+.entry-pill.active{border-color:var(--accent);background:rgba(139,124,246,.10);box-shadow:inset 0 0 0 1px var(--accent)}
+.entry-pill.active b{color:var(--accent)}
+.input-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.input-main{flex:1;min-width:260px}
+.input-actions{display:flex;flex-direction:column;gap:8px}
+.roll-btn{
+  background:var(--card2);border:1px solid var(--accent);color:var(--accent);
+  border-radius:11px;padding:9px 16px;font-weight:700;font-size:13px;white-space:nowrap;transition:.15s
+}
+.roll-btn:hover{background:rgba(139,124,246,.12)}
+.roll-panel{
+  margin-top:12px;background:var(--card2);border:1px solid var(--border);
+  border-radius:12px;padding:14px 16px
+}
+.roll-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.roll-title{font-size:13px;font-weight:700;color:var(--text)}
+.roll-modes{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.roll-label{font-size:12px;color:var(--muted)}
+.roll-mode{
+  background:var(--card);border:1px solid var(--border);color:var(--muted);
+  border-radius:9px;padding:7px 12px;font-size:12px;cursor:pointer;transition:.15s
+}
+.roll-mode.on{border-color:var(--accent);color:var(--accent);background:rgba(139,124,246,.10);font-weight:600}
+.roll-pieces{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;min-height:34px}
+.roll-piece{
+  display:inline-flex;align-items:center;gap:6px;background:var(--card);
+  border:1px solid var(--border);border-radius:10px;padding:6px 8px 6px 12px
+}
+.roll-piece.locked{border-color:var(--accent2);background:rgba(204,122,60,.10)}
+.rp-w{font-size:14px;font-weight:600;color:var(--text)}
+.rp-slot{font-size:10px;color:var(--muted);background:var(--card2);border-radius:5px;padding:1px 6px}
+.rp-act{
+  background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;
+  padding:1px 4px;line-height:1;border-radius:5px
+}
+.rp-act:hover{color:var(--accent);background:var(--card2)}
+.roll-empty{font-size:12px;color:var(--muted);font-style:italic}
+.roll-hint{font-size:11px;color:var(--muted);margin-top:10px}
+.roll-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.roll-set-toggle{
+  background:none;border:none;color:var(--muted);font-size:11.5px;cursor:pointer;
+  margin-top:12px;padding:4px 0;text-decoration:underline
+}
+.roll-set-toggle.on{color:var(--accent)}
+.roll-settings{margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)}
+.roll-set-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.roll-set-row input[type=number]{width:54px;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:4px 6px;color:var(--text)}
+.roll-set-row select{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:4px 8px;color:var(--text)}
+.roll-slot-group{margin-top:12px}
+.roll-slot-group b{font-size:12px;color:var(--text)}
+.roll-slot-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.roll-slot-chip{
+  font-size:11px;color:var(--muted);background:var(--card);border:1px solid var(--border);
+  border-radius:7px;padding:3px 7px;cursor:pointer;display:inline-flex;gap:4px;align-items:center
+}
+.roll-slot-chip input{accent-color:var(--accent)}
+.input-main label,.field-label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600}
+textarea#seed{
+  width:100%;min-height:64px;resize:vertical;background:var(--card2);
+  border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);
+  outline:none;transition:.15s;line-height:1.55
+}
+textarea#seed:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,124,246,.12)}
+.primary{
+  background:linear-gradient(135deg,var(--accent),#6d5ce0);color:#fff;border:none;
+  border-radius:11px;padding:13px 22px;font-weight:700;font-size:14px;
+  box-shadow:0 6px 18px rgba(139,124,246,.35);transition:.15s;white-space:nowrap
+}
+.primary:hover{transform:translateY(-1px);box-shadow:0 9px 24px rgba(139,124,246,.45)}
+.primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.controls{display:flex;gap:22px;align-items:center;margin-top:18px;flex-wrap:wrap}
+.knob{min-width:230px}
+.knob-top{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+.knob-top b{color:var(--text)}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.anchor-box{margin-top:14px;padding-top:14px;border-top:1px dashed var(--border)}
+.anchor-row{display:flex;gap:8px;align-items:center}
+.anchor-row input{
+  flex:1;background:var(--card2);border:1px solid var(--border);border-radius:9px;
+  padding:9px 12px;outline:none
+}
+.anchor-row input:focus{border-color:var(--accent)}
+
+/* ---------- Section ---------- */
+.section-head{display:flex;align-items:center;gap:10px;margin:26px 0 14px}
+.section-head h2{margin:0;font-size:16px}
+.section-head .badge{
+  font-size:11px;color:var(--muted);background:var(--panel);
+  border:1px solid var(--border);border-radius:20px;padding:2px 10px
+}
+.section-head .line{flex:1;height:1px;background:var(--border)}
+
+/* ---------- Cards ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.concept-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:18px;position:relative;transition:.15s;display:flex;flex-direction:column
+}
+.concept-card:hover{border-color:var(--border2);box-shadow:var(--shadow)}
+.concept-card.surprise{border-color:rgba(242,166,90,.45);background:linear-gradient(160deg,var(--card),rgba(242,166,90,.06))}
+.cc-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.slot-tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:.3px}
+.slot-comfort{background:rgba(94,203,138,.14);color:var(--green)}
+.slot-explore{background:rgba(79,195,247,.14);color:var(--accent2)}
+.slot-surprise{background:rgba(242,166,90,.16);color:var(--warm)}
+.state-tag{font-size:10px;padding:2px 8px;border-radius:20px;background:var(--card2);color:var(--muted);border:1px solid var(--border)}
+.cc-title{font-size:15px;font-weight:700;margin:0 0 8px;line-height:1.4}
+.cc-prose{margin:0;color:#c9cfdb;font-size:13.5px;line-height:1.7;flex:1}
+[data-theme="light"] .cc-prose{color:#3a4252}
+/* 三层文字规格：钩子行 / 画面句 / 槽位标签 */
+.cc-layers{display:flex;flex-direction:column;gap:8px;flex:1}
+.layer-hook{font-size:14px;font-weight:700;line-height:1.5;color:var(--accent2);border-left:3px solid var(--accent2);padding-left:9px}
+[data-theme="light"] .layer-hook{color:#6a3fd6;border-left-color:#6a3fd6}
+.layer-image{font-size:13px;line-height:1.7}
+.layer-tags{display:flex;gap:5px;flex-wrap:wrap}
+.layer-tag{font-size:10px;padding:2px 7px;border-radius:5px;background:var(--card2);border:1px solid var(--border);color:var(--muted)}
+/* 体检建议卡 */
+.check-panel{margin-top:10px;padding:10px;border:1px dashed rgba(242,166,90,.5);border-radius:9px;background:rgba(242,166,90,.05)}
+.check-head{font-size:11px;font-weight:700;color:var(--warm);margin-bottom:6px}
+.check-item{font-size:11.5px;line-height:1.6;padding:6px 0;border-top:1px solid var(--border)}
+.check-item:first-of-type{border-top:0}
+.check-lv{font-size:9px;padding:1px 5px;border-radius:4px;margin-right:5px;font-weight:700}
+.check-lv.high{background:rgba(217,75,85,.18);color:#c0392b}
+.check-lv.mid{background:rgba(242,166,90,.18);color:#b8702a}
+.check-lv.low{background:rgba(139,124,246,.16);color:var(--accent)}
+.check-quote{color:var(--muted);font-style:italic}
+.check-fix{display:block;margin-top:4px;padding:5px 8px;border-radius:6px;background:var(--card2);font-size:11px}
+.check-actions{display:flex;gap:6px;margin-top:5px}
+.check-empty{font-size:11px;color:var(--green)}
+.cc-meta{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 2px}
+.meta-chip{font-size:10px;padding:2px 7px;border-radius:6px;border:1px solid var(--border);background:var(--card2);color:var(--muted)}
+.meta-chip.immune{border-color:rgba(242,166,90,.4);color:var(--warm)}
+.meta-chip.pref{border-color:rgba(139,124,246,.4);color:var(--accent)}
+.meta-chip.anchor{border-color:rgba(79,195,247,.4);color:var(--accent2)}
+.cc-locks{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0 4px}
+.lock-chip{
+  font-size:10.5px;padding:3px 8px;border-radius:7px;border:1px solid var(--border);
+  background:var(--card2);color:var(--faint);transition:.12s;user-select:none
+}
+.lock-chip:hover{border-color:var(--accent2);color:var(--accent2)}
+.lock-chip.locked{background:rgba(139,124,246,.16);border-color:var(--accent);color:var(--accent);font-weight:600}
+.cc-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.cc-actions .mini.primary-act{background:var(--accent);border-color:var(--accent);color:#fff}
+.cc-more{display:none;gap:6px;flex-wrap:wrap;width:100%;padding-top:8px}
+.concept-card.more-open .cc-more{display:flex}
+.rel-tune-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;width:100%;padding-top:9px;margin-top:3px;border-top:1px dashed var(--border)}
+.rel-tune-label{font-size:10.5px;color:var(--muted);white-space:nowrap;margin-right:2px}
+button.mini.rel-tune{border-color:rgba(139,124,246,.35);color:var(--accent)}
+.meta-chip.rtune{border-color:rgba(139,124,246,.45);color:var(--accent);font-weight:600}
+.mini{
+  background:var(--card2);border:1px solid var(--border);border-radius:8px;
+  padding:6px 10px;font-size:11.5px;color:var(--muted);transition:.12s
+}
+.mini:hover{border-color:var(--accent);color:var(--text)}
+.mini.on{border-color:var(--green);color:var(--green)}
+.mini.danger:hover{border-color:var(--red);color:var(--red)}
+.cc-arrow{position:absolute;top:14px;right:16px;color:var(--faint);font-size:13px}
+
+/* ---------- Images ---------- */
+.dropzone{
+  border:2px dashed var(--border2);border-radius:var(--r);padding:30px;text-align:center;
+  color:var(--muted);transition:.15s;background:var(--panel)
+}
+.dropzone.drag{border-color:var(--accent);background:rgba(139,124,246,.06);color:var(--accent)}
+.dropzone b{color:var(--text)}
+.reflow-panel{border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px;background:var(--card2)}
+.reflow-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.reflow-head .badge{margin-left:0}
+.reflow-actions{display:flex;gap:8px;flex-wrap:wrap}
+.reflow-status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted);margin-right:5px}
+.reflow-status-dot.live{background:#4caf50;box-shadow:0 0 0 3px rgba(76,175,80,.15)}
+.reflow-log{margin-top:10px;font-size:11.5px;color:var(--muted);max-height:90px;overflow:auto;line-height:1.6}
+.tray{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.thumb{
+  width:120px;border-radius:10px;overflow:hidden;border:1px solid var(--border);
+  background:var(--card);position:relative;cursor:grab
+}
+.thumb img{width:100%;height:90px;object-fit:cover;display:block}
+.thumb .tlabel{font-size:10px;color:var(--muted);padding:5px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb .tclaim{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.6);color:#fff;font-size:10px;text-align:center;padding:3px;opacity:0;transition:.15s}
+.thumb:hover .tclaim{opacity:1}
+.thumb.claimed{border-color:var(--green)}
+
+/* ---------- Review ---------- */
+.review-box{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:20px}
+.review-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+@media(max-width:760px){.review-grid{grid-template-columns:1fr}}
+.rev-col{border-radius:12px;padding:14px;border:1px solid var(--border)}
+.rev-col.good{background:rgba(94,203,138,.06);border-color:rgba(94,203,138,.25)}
+.rev-col.bad{background:rgba(240,113,122,.06);border-color:rgba(240,113,122,.25)}
+.rev-col.gem{background:rgba(242,166,90,.07);border-color:rgba(242,166,90,.35)}
+.rev-col h4{margin:0 0 10px;font-size:12.5px;display:flex;align-items:center;gap:6px}
+.rev-col ul{margin:0;padding-left:18px;font-size:12.5px;color:#c4cad6}
+[data-theme="light"] .rev-col ul{color:#485064}
+.rev-col li{margin-bottom:6px}
+.adopt{margin-top:10px;font-size:11px;background:transparent;border:1px solid var(--border2);border-radius:7px;padding:5px 9px;color:var(--muted)}
+.adopt:hover{border-color:var(--accent);color:var(--accent)}
+.adopt.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* v2.2 · 改图/重出循环 */
+.revise-box{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:14px}
+.revise-box .rb-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.revise-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.revise-cmp .rc-col{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px}
+.revise-cmp .rc-col h5{margin:0 0 6px;font-size:11px;color:var(--muted)}
+.revise-cmp .rc-col p{margin:0;font-size:11.5px;line-height:1.6;color:var(--text)}
+.revise-cmp .rc-col.new{border-color:var(--accent)}
+.compare-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.compare-row .cmp{position:relative;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--card2)}
+.compare-row .cmp img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.compare-row .cmp .cmp-tag{position:absolute;top:8px;left:8px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;background:rgba(0,0,0,.6);color:#fff}
+.compare-row .cmp.new .cmp-tag{background:var(--accent)}
+.compare-row.multi{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+/* v2.3 · 改图方式（文生图重出 / 图生图 / 局部重绘） */
+.edit-methods{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.edit-methods button{font-size:11px;padding:6px 11px;border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:8px;cursor:pointer;transition:.12s}
+.edit-methods button:hover{border-color:var(--accent);color:var(--accent)}
+.edit-methods button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.mask-stage{position:relative;margin-top:10px;border:1px solid var(--border);border-radius:10px;overflow:hidden;max-width:460px;background:var(--card2)}
+.mask-stage canvas{display:block;width:100%;height:auto;cursor:crosshair;touch-action:none}
+.mask-tools{display:flex;align-items:center;gap:9px;margin-top:8px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.mask-tools input[type=range]{width:110px;accent-color:var(--accent)}
+.migrate-warn{position:fixed;top:0;left:0;right:0;z-index:120;background:#c9762e;color:#fff;padding:8px 16px;font-size:12.5px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.backup-cfg{margin-top:6px}.backup-cfg summary{cursor:pointer;font-size:11.5px;color:var(--accent2);padding:4px 0;list-style:none}
+.backup-cfg summary::-webkit-details-marker{display:none}.backup-cfg[open] summary{color:var(--accent)}
+@media(max-width:760px){.revise-cmp,.compare-row{grid-template-columns:1fr}}
+.round-brake{display:flex;align-items:center;gap:8px;margin-top:10px}
+.round-brake input[type=range]{flex:1;accent-color:var(--accent)}
+
+/* ---------- v3.0 新增：参考图锚点 / 保留清单 / 套餐时机 / 惊喜位模式 ---------- */
+/* 参考图锚点 */
+.anchor-tabs{display:flex;gap:6px;margin-bottom:8px}
+.anchor-tabs button{font-size:11px;padding:5px 10px;border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:7px;cursor:pointer;transition:.12s}
+.anchor-tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.anchor-img-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.anchor-img{position:relative;width:62px;height:62px;border-radius:9px;overflow:hidden;border:2px solid var(--border2);background:var(--card2)}
+.anchor-img.style-anchor{border-color:var(--accent2)}
+.anchor-img.role-anchor{border-color:var(--warm)}
+.anchor-img img{width:100%;height:100%;object-fit:cover;display:block}
+.anchor-img .aimg-x{position:absolute;top:-1px;right:-1px;background:rgba(0,0,0,.62);color:#fff;border:none;border-radius:0 0 0 7px;font-size:12px;line-height:1;padding:3px 5px;cursor:pointer}
+.anchor-img .aimg-tag{position:absolute;bottom:0;left:0;right:0;font-size:9px;text-align:center;background:rgba(0,0,0,.55);color:#fff;padding:1px 0}
+.anchor-add{width:62px;height:62px;border:1px dashed var(--border2);border-radius:9px;background:var(--card2);color:var(--muted);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.3;padding:4px}
+.anchor-add:hover{border-color:var(--accent);color:var(--accent)}
+img.anchor-thumb{width:34px;height:34px;object-fit:cover;border-radius:5px;border:1px solid var(--border2);cursor:pointer;flex:none}
+/* 复盘锚点并排 */
+.anchor-review{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 12px}
+.anchor-review .ar-cell{text-align:center;font-size:10px;color:var(--muted)}
+.anchor-review .ar-cell img{width:96px;height:96px;object-fit:cover;border-radius:9px;border:2px solid var(--border2);display:block;margin-bottom:4px}
+.anchor-review .ar-cell.style-anchor img{border-color:var(--accent2)}
+.anchor-review .ar-cell.role-anchor img{border-color:var(--warm)}
+.anchor-review .ar-empty{font-size:10.5px;color:var(--faint);align-self:center}
+/* 改图保留清单模板 */
+.retain-box{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:12px}
+.retain-box .rb-title{font-size:12px;font-weight:700;margin-bottom:6px}
+.retain-items{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.retain-item{display:inline-flex;align-items:center;gap:5px;background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:4px 8px;font-size:11px}
+.retain-item input[type=checkbox]{accent-color:var(--accent)}
+.retain-item input[type=text]{background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--text);font-size:11px;width:100px;outline:none;padding:1px 0}
+.retain-edited{color:var(--accent2);font-size:10px}
+.edit-instruction{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:11.5px;line-height:1.6;color:var(--text);white-space:pre-wrap;word-break:break-word;margin-top:8px}
+/* 套餐时机轻提示 */
+.preset-teaser{margin:10px 0 0;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.preset-teaser .pt-link{color:var(--accent);cursor:pointer;font-weight:600}
+.preset-teaser .pt-link:hover{text-decoration:underline}
+/* v3.7 一级界面：目标模型 + 比例常驻二级条（选择器不计入按钮口径） */
+.target-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin:0 0 14px}
+.target-bar .tb-label{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+.target-bar select{background:var(--card2);color:var(--text);border:1px solid var(--border2);border-radius:7px;padding:5px 8px;font-size:12px;outline:none;max-width:210px}
+.target-bar .tb-hint{font-size:10.5px;color:var(--faint);margin-left:auto}
+.target-bar .tb-built{font-size:10px;color:var(--muted)}
+/* v3.10：输入建议框（纯本地即时层，单行横滑，不撑高输入区） */
+.suggest-bar{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding:6px 0 2px;scrollbar-width:thin}
+.suggest-chip{flex:none;font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--border2);background:var(--card2);color:var(--muted);cursor:pointer}
+.suggest-chip:hover{border-color:var(--accent2);color:var(--text)}
+.suggest-chip b{font-weight:600;color:var(--accent)}
+/* 原文段展示 */
+.orig-block{margin-top:8px;padding:8px 10px;border-left:2px solid var(--accent2);background:var(--card2);border-radius:0 8px 8px 0}
+.orig-block .orig-label{font-size:9.5px;color:var(--accent2);font-weight:700;margin-bottom:3px}
+.orig-block .orig-text{font-size:11.5px;line-height:1.6;color:var(--text)}
+/* 拉取模型列表后可点选的建议 chips */
+.model-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;max-height:96px;overflow:auto}
+.model-chip{font-size:10.5px;padding:3px 8px;border-radius:12px;border:1px solid var(--border2);background:var(--panel);color:var(--muted);cursor:pointer}
+.model-chip:hover{border-color:var(--accent);color:var(--accent)}
+/* 惊喜位模式开关 */
+.surprise-mode{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.surprise-mode select{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:4px 8px;font-size:11.5px;outline:none}
+.meta-chip.rdim{border-color:rgba(242,166,90,.5);color:var(--warm);font-weight:600}
+/* 体检改写来源标注 */
+.check-src{font-size:9px;padding:1px 5px;border-radius:4px;margin-left:5px}
+.check-src.llm{background:rgba(79,195,247,.16);color:var(--accent2)}
+.check-src.local{background:rgba(139,124,246,.14);color:var(--accent)}
+.check-lv.effect{background:rgba(139,124,246,.14);color:var(--accent)}
+.reflection-note{font-size:10.5px;color:var(--muted);background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:6px 9px;margin-top:8px}
+@media(max-width:760px){.anchor-review .ar-cell img{width:78px;height:78px}}
+
+/* ---------- Branch ---------- */
+.branch-list{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.branch-node{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;transition:.12s}
+.branch-node:hover{background:var(--card2)}
+.branch-node .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.branch-node.child{margin-left:26px;position:relative}
+.branch-node.child::before{content:"";position:absolute;left:-16px;top:-8px;bottom:50%;width:1px;background:var(--border2)}
+.branch-node.child .dot{background:var(--accent2)}
+.branch-node .bn-title{flex:1;font-size:12.5px}
+.branch-node .bn-state{font-size:10px;color:var(--faint)}
+
+/* ---------- Governance drawer ---------- */
+.drawer{
+  position:fixed;top:0;right:0;height:100vh;width:380px;max-width:92vw;
+  background:var(--panel);border-left:1px solid var(--border);z-index:60;
+  transform:translateX(105%);transition:transform .25s cubic-bezier(.4,0,.2,1);
+  box-shadow:-10px 0 40px rgba(0,0,0,.3);display:flex;flex-direction:column
+}
+.drawer.open{transform:translateX(0)}
+.drawer-head{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.drawer-head h3{margin:0;font-size:15px;flex:1}
+.drawer-body{padding:20px;overflow-y:auto;flex:1}
+.tabs{display:flex;gap:4px;background:var(--card2);border-radius:9px;padding:4px;margin-bottom:18px}
+.tabs button{flex:1;background:transparent;border:none;border-radius:7px;padding:7px;color:var(--muted);font-size:12px;font-weight:600}
+.tabs button.active{background:var(--panel);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tabs button{flex:1 1 0;min-width:0;padding:7px 3px;white-space:nowrap;font-size:11.5px}
+.preset-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
+.preset-item.applied{border-color:var(--accent)}
+.preset-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.preset-head .pn{font-weight:700;font-size:13px;flex:1;min-width:90px}
+.preset-meta{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+.preset-imgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.preset-imgs .anchor-img{width:46px;height:46px}
+.preset-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.cur-preset-line{background:var(--card);border:1px dashed var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:12px}
+.review-summary{background:rgba(242,166,90,.10);border:1px solid var(--warm);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:12px;line-height:1.6}
+.review-summary b{color:var(--warm)}
+.pref-item,.mem-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
+.pref-head{display:flex;align-items:center;gap:8px}
+.pref-head .pt{flex:1;font-size:13px;font-weight:600}
+.pref-src{font-size:10px;color:var(--faint);background:var(--card2);border-radius:20px;padding:1px 8px}
+.switch{position:relative;width:36px;height:20px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch .track{position:absolute;inset:0;background:var(--border2);border-radius:20px;transition:.2s;cursor:pointer}
+.switch .track::after{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+.track{background:var(--accent)}
+.switch input:checked+.track::after{transform:translateX(16px)}
+.strength{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:var(--muted)}
+.strength input[type=range]{flex:1}
+.mini-del{background:transparent;border:none;color:var(--faint);font-size:11px;padding:2px 5px}
+.mini-del:hover{color:var(--red)}
+textarea#memory{width:100%;min-height:220px;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;outline:none;resize:vertical;font-size:12.5px;line-height:1.6}
+textarea#memory:focus{border-color:var(--accent)}
+.whitespace-box{background:rgba(242,166,90,.07);border:1px solid rgba(242,166,90,.3);border-radius:10px;padding:12px;margin-bottom:16px}
+.whitespace-box .desc{font-size:11.5px;color:var(--muted);margin-top:6px}
+.proposal{background:rgba(79,195,247,.07);border:1px solid rgba(79,195,247,.3);border-radius:10px;padding:12px;margin-bottom:12px;font-size:12px}
+.proposal button{margin-top:8px}
+
+/* ---------- Modal ---------- */
+.modal-back{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:80;display:none;
+  align-items:center;justify-content:center;padding:20px
+}
+.modal-back.open{display:flex}
+.modal{
+  background:var(--panel);border:1px solid var(--border);border-radius:16px;
+  width:100%;max-width:520px;max-height:88vh;overflow-y:auto;padding:24px;box-shadow:var(--shadow)
+}
+.modal h3{margin:0 0 6px;font-size:17px}
+.modal .mdsub{color:var(--muted);font-size:12px;margin:0 0 20px}
+.form-row{margin-bottom:14px}
+.form-row label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600}
+.form-row input,.form-row select{
+  width:100%;background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:9px 11px;outline:none
+}
+.form-row input:focus,.form-row select:focus{border-color:var(--accent)}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+.mode-pill{display:inline-flex;gap:3px;background:var(--card2);border-radius:9px;padding:3px;margin-bottom:16px}
+.mode-pill button{flex:1;background:transparent;border:none;border-radius:7px;padding:8px;color:var(--muted);font-size:12px;font-weight:600}
+.mode-pill button.active{background:var(--accent);color:#fff}
+.note{font-size:11.5px;color:var(--faint);margin-top:8px;line-height:1.5}
+/* v2 · API 分组 */
+.api-group{border-top:1px solid var(--border);padding-top:14px;margin-top:16px}
+.api-group:first-of-type{border-top:none;padding-top:0;margin-top:0}
+.api-group-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px}
+.api-group-title .g-icon{font-size:15px}
+.api-group-title .g-badge{margin-left:auto;font-size:10px;font-weight:600;color:var(--accent2);background:var(--card2);border:1px solid var(--border);border-radius:20px;padding:2px 8px}
+.api-group .g-sub{font-size:11px;color:var(--faint);margin:0 0 12px}
+.reuse-line{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:12px;cursor:pointer}
+.reuse-line input{width:auto;accent-color:var(--accent)}
+
+/* ---------- Toast ---------- */
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--text);color:var(--bg);padding:10px 20px;border-radius:24px;font-size:12.5px;
+  font-weight:600;opacity:0;transition:.25s;z-index:100;pointer-events:none;box-shadow:var(--shadow)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast .toast-undo{pointer-events:auto}
+
+.empty{text-align:center;color:var(--faint);padding:40px 20px;font-size:13px;border:1px dashed var(--border);border-radius:var(--r)}
+.hidden{display:none!important}
+
+/* ===== v3.8 结构轮：两级视图 / 批次折叠 / 回收站 / 工作台 / 导图 ===== */
+/* 视图切换：抽卡流 vs 工作台（整页切换） */
+.view-flow,.view-wb{}
+body.wb-mode .view-flow{display:none!important}
+body:not(.wb-mode) .view-wb{display:none!important}
+body.wb-mode .top .wb-back-btn{display:inline-flex}
+.wb-back-btn{display:none}
+
+/* 批次折叠 */
+.batch-group{border:1px solid var(--border);border-radius:var(--r);margin-bottom:14px;overflow:hidden;background:var(--card)}
+.batch-bar{display:flex;align-items:center;gap:10px;padding:11px 15px;cursor:pointer;user-select:none;background:var(--card2);flex-wrap:wrap}
+.batch-bar:hover{background:var(--panel)}
+.batch-bar .b-chevron{color:var(--muted);font-size:12px;transition:transform .15s}
+.batch-group.open .b-chevron{transform:rotate(90deg)}
+.batch-bar .b-title{font-weight:700;font-size:13px}
+.batch-bar .b-meta{font-size:11px;color:var(--muted)}
+.batch-bar .b-mark{font-size:10.5px;padding:1px 7px;border-radius:20px;background:rgba(139,124,246,.14);color:var(--accent)}
+.batch-bar .b-spacer{flex:1}
+.batch-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;padding:15px}
+
+/* 卡面角标：废弃图标钮 + 配图键（不计主按钮口径） */
+.cc-corner{display:flex;align-items:center;gap:4px;margin-left:auto}
+.cc-icon{background:transparent;border:1px solid transparent;color:var(--faint);font-size:14px;line-height:1;padding:3px 6px;border-radius:7px;cursor:pointer;transition:.15s}
+.cc-icon:hover{border-color:var(--border2);color:var(--text)}
+.cc-icon.discard:hover{border-color:var(--red);color:var(--red)}
+.cc-icon.attach:hover{border-color:var(--accent2);color:var(--accent2)}
+.cc-badges{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 8px}
+.cc-badge-mini{font-size:10px;padding:1px 7px;border-radius:20px;background:var(--card2);color:var(--muted);border:1px solid var(--border)}
+
+/* 认领提示条 + 一次性轻提示 + 全局拖放遮罩 */
+.claim-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(79,195,247,.08);border:1px solid rgba(79,195,247,.4);border-radius:11px;padding:10px 14px;margin:0 0 16px;font-size:12.5px}
+.claim-hint b{color:var(--accent2)}
+.claim-hint .ch-spacer{flex:1}
+.soft-tip{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:96;max-width:min(560px,92vw);display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:12px 15px;box-shadow:var(--shadow);font-size:12.5px}
+.soft-tip .st-x{background:none;border:none;color:var(--faint);font-size:15px;cursor:pointer;margin-left:auto}
+.global-drop{position:fixed;inset:0;z-index:120;display:grid;place-items:center;background:rgba(108,92,231,.16);border:3px dashed var(--accent);pointer-events:none;font-size:22px;font-weight:700;color:var(--accent)}
+
+/* 回收站 */
+.bin-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:12.5px;flex-wrap:wrap}
+.bin-row .br-title{flex:1;min-width:120px;font-weight:600}
+.bin-row .br-at{color:var(--faint);font-size:11px}
+.bin-empty{color:var(--faint);font-size:12.5px;padding:14px;text-align:center}
+.bin-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
+
+/* 工作台 */
+.wb-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.wb-tabs{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.wb-tab{padding:7px 13px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--muted);font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.wb-tab.active{border-color:var(--accent);color:var(--accent);background:rgba(139,124,246,.08)}
+.wb-tab .wbt-x{background:none;border:none;color:var(--faint);cursor:pointer;font-size:13px;padding:0 2px}
+.wb-tab.empty-tab{opacity:.6;border-style:dashed}
+.wb-sec{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:16px}
+.wb-sec>h3{margin:0 0 12px;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wb-sec>h3 .wb-sec-sub{font-size:11px;color:var(--muted);font-weight:400}
+.wb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.wb-images{display:flex;gap:10px;flex-wrap:wrap}
+.wb-shot{position:relative;width:150px;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--card2)}
+.wb-shot img{width:100%;height:150px;object-fit:cover;display:block;cursor:zoom-in}
+.wb-shot .ws-tag{font-size:10px;color:var(--muted);padding:4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 血缘导图 */
+.lineage-wrap{overflow:auto;padding:6px 2px 14px}
+.lineage-row{display:flex;align-items:stretch;gap:0;min-width:max-content}
+.ln-node{flex:none;width:150px;min-height:118px;border:1px solid var(--border);border-radius:10px;background:var(--card);padding:8px;cursor:pointer;display:flex;flex-direction:column;gap:5px;position:relative}
+.ln-node:hover{border-color:var(--accent)}
+.ln-node .ln-thumb{width:100%;height:56px;object-fit:cover;border-radius:6px;background:var(--card2)}
+.ln-node .ln-txt{font-size:10.5px;color:var(--muted);line-height:1.4;max-height:44px;overflow:hidden}
+.ln-node .ln-label{font-size:10px;color:var(--accent);font-weight:700}
+.ln-node .ln-toggle{font-size:10px;color:var(--accent2);display:flex;align-items:center;gap:3px}
+.ln-link{flex:none;width:118px;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;padding:0 4px}
+.ln-link .ln-line{height:2px;width:100%;background:var(--border2);position:relative}
+.ln-link .ln-line::after{content:'';position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:var(--border2)}
+.ln-link .ln-note{font-size:9.5px;color:var(--muted);text-align:center;max-width:114px;line-height:1.3;margin-top:4px;cursor:pointer}
+.ln-link .ln-note:hover{color:var(--accent);text-decoration:underline}
+.ln-detail{background:var(--card2);border-radius:9px;padding:10px 12px;margin-top:10px;font-size:11.5px;color:var(--muted);line-height:1.6}
+.ln-detail b{color:var(--text)}
+
+/* 批量出图队列 */
+.queue-row{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:12px;border-bottom:1px solid var(--border)}
+.queue-row .q-st{margin-left:auto;font-size:11px}
+.q-ok{color:var(--green)}.q-fail{color:var(--red)}.q-run{color:var(--accent2)}.q-wait{color:var(--faint)}
+
+.notice-bar{position:sticky;top:8px;z-index:99;max-width:1040px;margin:8px auto 0;background:rgba(217,75,85,.10);border:1px solid rgba(217,75,85,.45);border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;box-shadow:var(--shadow)}
+.notice-bar .nb-main{flex:1;min-width:220px;font-size:13px;line-height:1.6;color:var(--text);font-weight:600}
+.notice-bar .nb-detail{flex-basis:100%;font-size:11px;color:var(--muted)}
+.notice-bar .nb-detail summary{cursor:pointer;color:var(--accent2)}
+.notice-bar .nb-detail pre{white-space:pre-wrap;word-break:break-all;margin:6px 0 0;padding:8px;background:var(--card2);border-radius:8px;font-size:10.5px}
+.toast-undo{margin-left:12px;background:transparent;border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:2px 9px;cursor:pointer;font-size:12px}
+.set-layer{border:1px solid var(--border);border-radius:12px;margin:12px 0;padding:0 12px}
+.set-layer>summary{cursor:pointer;padding:12px 2px;font-size:13px;font-weight:700;color:var(--text);list-style:none}
+.set-layer>summary::-webkit-details-marker{display:none}
+.set-layer>summary:hover{color:var(--accent)}
+.manage-row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.cc-origin{font-size:11px;color:var(--muted);margin:-2px 0 8px}
+.cc-origin a{color:var(--accent2);text-decoration:none;margin-left:6px}
+.cc-origin a:hover{text-decoration:underline}
+.cc-finalize{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);font-size:11px;color:var(--muted)}
+.more-sub{width:100%}
+.more-sub>summary{cursor:pointer;font-size:11px;color:var(--muted);padding:5px 0;list-style:none}
+.more-sub>summary::-webkit-details-marker{display:none}
+.more-sub[open]>summary{color:var(--accent)}
+.lock-sub{display:flex;gap:5px;flex-wrap:wrap;padding-top:6px}
+.concept-card.flash{animation:cardflash 1.8s ease}
+@keyframes cardflash{0%,100%{box-shadow:var(--shadow)}30%{box-shadow:0 0 0 3px var(--accent)}}
+.meta-chip.warn{background:rgba(217,75,85,.14);color:#c0392b;border-color:rgba(217,75,85,.4);font-weight:700}
+
+/* ===== v3.3 项目 / 主攻 / 上下文预算 / 压缩提案 ===== */
+.proj-chip{font-size:11.5px;color:var(--muted);background:var(--card2);border:1px solid var(--border);border-radius:20px;padding:4px 12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:default}
+.modal-x{float:right;padding:2px 9px;font-size:13px;line-height:1.2}
+.proj-new{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.proj-new input{flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:var(--card2);color:var(--text);font-size:13px}
+.proj-list{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.proj-item{border:1px solid var(--border);border-radius:11px;padding:11px 13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card2)}
+.proj-item.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.proj-item .pj-name{font-weight:700;font-size:13.5px;color:var(--text);flex:1;min-width:120px}
+.proj-item .pj-cur{font-size:10px;color:var(--accent);border:1px solid var(--accent);border-radius:20px;padding:1px 8px}
+.proj-item .pj-stat{font-size:11px;color:var(--muted)}
+.focus-star{background:none;border:none;cursor:pointer;font-size:18px;line-height:1;padding:0 4px;color:var(--faint);transition:transform .12s}
+.focus-star:hover{transform:scale(1.2)}
+.focus-star.on{color:#ffb400;text-shadow:0 0 8px rgba(255,180,0,.5)}
+.concept-card.focused{border-color:#ffb400!important;box-shadow:0 0 0 2px rgba(255,180,0,.28),var(--shadow)}
+.cc-top .focus-flag{font-size:10px;color:#b8860b;background:rgba(255,180,0,.14);border-radius:20px;padding:2px 8px}
+.ctx-meter{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:11.5px;color:var(--muted)}
+.ctx-meter.over{border-color:rgba(217,75,85,.5);background:rgba(217,75,85,.07);color:var(--text)}
+.ctx-meter .bar{height:6px;background:var(--card2);border-radius:6px;margin:7px 0;overflow:hidden}
+.ctx-meter .bar i{display:block;height:100%;background:var(--green);border-radius:6px}
+.ctx-meter.over .bar i{background:#d94b55}
+.compress-box{border:1px dashed var(--border);border-radius:10px;padding:11px 12px;margin-top:10px}
+.compress-proposal,.archive-item{border:1px solid var(--border);border-radius:9px;padding:10px;margin-top:8px;background:var(--card2)}
+.compress-proposal .cp-label{font-size:11px;color:var(--accent2);font-weight:700;margin-bottom:6px}
+.compress-proposal pre,.archive-item pre{white-space:pre-wrap;word-break:break-word;font-size:11px;line-height:1.6;margin:6px 0;color:var(--text)}
+.compress-proposal .cp-actions,.archive-item .ar-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.mem-archived{opacity:.62;border-style:dashed}
+.notice-bar.corrupt{background:rgba(94,203,138,.10);border-color:rgba(94,203,138,.5)}
+/* ===== v3.4 复杂度 / 模型档案 / 收藏 / 副攻 / 成系列 ===== */
+.complexity-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.complexity-row .cx-label{font-size:12px;font-weight:700;color:var(--text)}
+.cx-seg{display:inline-flex;background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:3px;gap:2px}
+.cx-seg label{border:none;background:transparent;color:var(--muted);font-size:12px;font-weight:600;padding:5px 14px;border-radius:7px;cursor:pointer;user-select:none}
+.cx-seg label.active{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.cx-seg label input{display:none}
+.complexity-row .cx-note{font-size:11px;color:var(--faint)}
+.cx-slider-row{display:flex;align-items:center;gap:10px;margin:-2px 0 10px;flex-wrap:wrap}
+.cx-slider-row input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+.cx-slider-row .cx-slider-val{font-size:12px;font-weight:700;color:var(--accent);min-width:56px;text-align:right}
+.cx-slider-row .cx-slider-hint{font-size:11px;color:var(--faint);width:100%;margin-top:-4px;line-height:1.5}
+.cc-top .focus-flag.second{color:#2e8b8b;background:rgba(46,139,139,.14)}
+.concept-card.second-focused{border-color:#2e8b8b!important;box-shadow:0 0 0 2px rgba(46,139,139,.22),var(--shadow)}
+.profile-active{font-size:11.5px;color:var(--muted);background:var(--card2);border-radius:9px;padding:8px 10px;margin:8px 0}
+.profile-active .pa-row{padding:3px 0}
+.profile-active code{background:var(--panel);border-radius:4px;padding:1px 5px;font-size:11px}
+.pa-src{font-size:10px;color:var(--faint);border:1px solid var(--border);border-radius:20px;padding:1px 7px;margin-left:6px}
+.profile-list{display:flex;flex-direction:column;gap:10px}
+.profile-item{border:1px solid var(--border);border-radius:11px;padding:11px 13px;background:var(--card2)}
+.profile-item.active{border-color:var(--accent2)}
+.pf-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:13px}
+.pf-line{font-size:11px;color:var(--muted);line-height:1.7;margin:3px 0}
+.pf-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.fav-item{border:1px solid var(--border);border-radius:11px;padding:11px 13px;background:var(--card2);margin-bottom:9px}
+.fav-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.fav-hook{font-size:12px;color:var(--text);margin:6px 0;line-height:1.6}
+.series-switch{font-size:12px;color:var(--text);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+
+/* P2: 3 步快速开始 + 高级选项折叠 */
+.quickstart{background:linear-gradient(135deg,rgba(108,92,231,.10),rgba(139,124,246,.06));border:1px solid rgba(108,92,231,.28);border-radius:12px;padding:13px 15px;margin:0 0 16px}
+.qs-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;color:var(--accent);margin-bottom:8px}
+.qs-head .qs-x{margin-left:auto;cursor:pointer;color:var(--faint);font-size:15px;line-height:1;padding:0 3px}
+.qs-head .qs-x:hover{color:var(--text)}
+.qs-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.qs-step{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;line-height:1.55;color:var(--muted)}
+.qs-step i{flex:none;width:19px;height:19px;border-radius:50%;background:var(--accent);color:#fff;font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.qs-step b{color:var(--text)}
+@media(max-width:640px){.qs-steps{grid-template-columns:1fr;gap:6px}}
+.dim-active{display:flex;align-items:center;gap:10px;margin-top:12px;padding:8px 12px;border-radius:9px;background:rgba(139,124,246,.10);border:1px solid rgba(139,124,246,.35);font-size:12px;color:var(--accent)}
+.dim-active .mini{margin-left:auto}
+.adv-toggle{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px dashed var(--border2);color:var(--muted);border-radius:9px;padding:7px 13px;font-size:12px;cursor:pointer;margin-top:14px}
+.adv-toggle:hover{border-color:var(--accent);color:var(--accent)}
+.advanced-box{margin-top:10px;padding:14px;border:1px solid var(--border);border-radius:12px;background:rgba(127,127,127,.03)}
+.advanced-box .preset-bar{margin-top:0}
+code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
+.pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.stat{font-size:11px;color:var(--muted);background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:3px 10px}
+/* v3.5 编译说明常驻行 */
+.compile-note{display:none;font-size:11.5px;line-height:1.6;color:var(--accent2);background:rgba(139,124,246,.08);border:1px solid rgba(139,124,246,.28);border-radius:9px;padding:7px 11px;margin:0 0 12px}
+.compile-note.show{display:block}
+/* v3.5 复制目标面板（贴卡展开，不占首屏按钮预算） */
+.copy-panel{display:none;position:absolute;left:8px;right:8px;top:calc(100% + 6px);z-index:30;background:var(--card);border:1px solid var(--border2);border-radius:11px;padding:11px;box-shadow:var(--shadow)}
+.concept-card.copy-open{position:relative}
+.concept-card.copy-open .copy-panel{display:block}
+.concept-card:last-child .copy-panel{bottom:calc(100% + 6px);top:auto}
+.cp-hint{font-size:10.5px;color:var(--faint);margin:7px 0 5px}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap}
+.cp-chip{font-size:11px;padding:4px 9px;border-radius:16px;border:1px solid var(--border2);background:var(--panel);color:var(--muted);cursor:pointer;line-height:1.4}
+.cp-chip:hover{border-color:var(--accent)}
+.cp-chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.cp-chip.review::after{content:'建议复核';font-size:9px;margin-left:4px;opacity:.85}
+.copy-panel .cp-actions{margin-top:9px}
+.cp-other{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.cp-other input{flex:1;min-width:90px;font-size:11px;padding:5px 8px;border:1px solid var(--border);border-radius:7px;background:var(--panel);color:var(--text)}
+.cp-flash{animation:cardflash 1.8s ease}
+
+/* ---------- Top actions（桌面横排；窄屏可横向滚动） ---------- */
+.top-actions{display:flex;gap:8px;align-items:center;flex:none}
+.top-actions .icon-btn{white-space:nowrap;flex:none}
+
+/* ================= 移动端适配 ================= */
+/* 平板及以下 */
+@media(max-width:900px){
+  .app{padding:0 16px 70px}
+  header.top{gap:10px;padding:14px 0 12px;margin-bottom:20px}
+  .composer{padding:20px}
+  .cards{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+}
+
+/* 手机：顶栏改两行，按钮条横向滚动，绝不撑破视口 */
+@media(max-width:640px){
+  .app{padding:0 12px 64px}
+  header.top{flex-wrap:wrap;gap:8px 10px;padding:12px 0 10px}
+  header.top .brand{width:100%;font-size:15px}
+  header.top .brand small{font-size:10px}
+  header.top .spacer{display:none}
+  .top-actions{
+    width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
+    padding-bottom:4px;scrollbar-width:none;
+  }
+  .top-actions::-webkit-scrollbar{display:none}
+  .top-actions .icon-btn{padding:6px 11px;font-size:12px}
+
+  .composer{padding:16px 15px;border-radius:12px;margin-bottom:18px}
+  .composer h1{font-size:18px;line-height:1.35}
+  .composer .sub{font-size:12px}
+  .entry-switch{gap:6px}
+  .entry-pill{min-width:0;flex:1 1 46%;padding:8px 10px}
+  .entry-pill b{font-size:12px}
+  .entry-pill span{font-size:10px}
+  .preset-bar{gap:6px;margin:0 0 12px}
+  .preset-tog,.preset-chip{font-size:11px;padding:4px 9px}
+
+  /* 维度面板：标签独占一行，选项铺满 */
+  .dim-panel{padding:12px;margin:0 0 12px}
+  .dim-group{flex-direction:column;gap:6px;padding:8px 0}
+  .dim-label{width:auto;padding:0;font-size:11.5px}
+  .dim-opt{font-size:11px;padding:4px 10px}
+  .dim-foot{flex-direction:column;align-items:flex-start;gap:8px;font-size:10.5px}
+
+  .input-row{gap:8px}
+  .input-main{min-width:100%}
+  .primary{width:100%;padding:13px;text-align:center}
+  textarea#seed{min-height:72px;font-size:14px}
+  .controls{gap:14px;margin-top:14px}
+  .knob{min-width:100%}
+  .anchor-row{flex-wrap:wrap}
+  .anchor-row input{min-width:100%}
+
+  .section-head{margin:20px 0 10px;flex-wrap:wrap;gap:8px}
+  .section-head h2{font-size:15px}
+  .section-head .badge{font-size:10px}
+  .section-head .line{display:none}
+  .cards{grid-template-columns:1fr}
+  .concept-card{padding:15px}
+  .cc-prose{font-size:13px}
+  .cc-actions{gap:5px}
+  .mini{font-size:11px;padding:6px 9px}
+
+  .dropzone{padding:22px 14px;font-size:13px}
+  .reflow-actions .icon-btn{flex:1;justify-content:center}
+
+  /* 抽屉、弹窗贴边铺满，按钮可换行 */
+  .drawer{width:100%;max-width:100vw}
+  .modal{padding:18px;max-height:90vh;border-radius:14px}
+  .modal-foot{flex-wrap:wrap}
+  .modal-foot .mini{flex:1;text-align:center}
+  .metric-row{flex-wrap:wrap;gap:2px}
+  .metric-row .mv{font-size:15px}
+
+  #toast{max-width:88vw;text-align:center;font-size:12px}
+}
+
+/* 极窄屏（≤360px）再收紧一次 */
+@media(max-width:360px){
+  .entry-pill{flex:1 1 100%}
+  .dim-opt{font-size:10.5px;padding:3px 8px}
+  .concept-card{padding:13px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">✦</div>
+      <span>DrawHat</span><small>v3.12</small>
+    </div>
+    <span class="proj-chip" id="curProjName" title="当前项目">我的探索</span>
+    <span class="proj-chip hidden" id="curPresetChip" title="当前套用的角色预设"></span>
+    <div class="spacer"></div>
+    <div class="top-actions">
+      <button class="icon-btn wb-back-btn" id="wbBackBtn" title="返回抽卡流">← 返回抽卡流</button>
+      <button class="icon-btn" id="themeBtn" title="切换亮色/暗色">☀ 亮色</button>
+      <button class="icon-btn" id="setBtn">⚙ 设置</button>
+    </div>
+  </header>
+  <div id="migrateWarn" class="migrate-warn" style="display:none"></div>
+  <div id="noticeBar" class="notice-bar hidden">
+    <div class="nb-main" id="noticeMain"></div>
+    <details class="nb-detail"><summary>详情</summary><pre id="noticeDetail"></pre></details>
+    <button class="mini" id="noticeClose">关闭</button>
+  </div>
+
+  <!-- ===== v3.8：抽卡流视图（与工作台整页切换） ===== -->
+  <div class="view-flow" id="flowView">
+  <!-- Composer -->
+  <section class="composer">
+    <h1>把半句话，变成一批想画的画面</h1>
+    <p class="sub" id="composerSub">不知道画什么，就从帽子里抽一批；挑中一张按你的生图模型写成提示词，再在工作台里磨到定案。系统发散，你负责挑——不替你决定，也不限制发散。</p>
+    <div class="quickstart" id="quickstart">
+      <div class="qs-head">✦ 三步上手 <span class="qs-x" id="qsClose" title="收起">×</span></div>
+      <div class="qs-steps">
+        <div class="qs-step"><i>1</i><span><b>丢半句话</b><br>输入几个词或留空，点「给我一批」</span></div>
+        <div class="qs-step"><i>2</i><span><b>挑一张卡</b><br>读概念，取用你最想画的那张提示词</span></div>
+        <div class="qs-step"><i>3</i><span><b>直接出图</b><br>卡上点「🎨 生图」，不满意再复盘改图</span></div>
+      </div>
+    </div>
+    <div class="entry-switch" id="entrySwitch">
+      <button class="entry-pill active" data-entry="explore"><b>我还没想好画什么</b><span>从半句话发散一批</span></button>
+      <button class="entry-pill" data-entry="directed"><b>我有设定，要变体</b><span>钉住不变项，只变其余</span></button>
+    </div>
+    <div class="input-row">
+      <div class="input-main">
+        <label>灵感输入（可留空，纯发散）</label>
+        <textarea id="seed" placeholder="例如：猫娘、雨后　／　孤独感　／　留空给我一批…"></textarea>
+        <div id="suggestBar" class="suggest-bar hidden"></div>
+      </div>
+      <div class="input-actions">
+        <button class="primary" id="genBtn">给我一批 ✦</button>
+        <button class="roll-btn" id="rollBtn" title="掷一组随机词找画面感（纯本地）">🎲 灵感骰子</button>
+      </div>
+    </div>
+    <!-- v3.12 Roll 灵感骰子面板（默认收起，不占首屏步数） -->
+    <div class="roll-panel hidden" id="rollPanel">
+      <div class="roll-head">
+        <span class="roll-title">🎲 先掷几个词，找点画面感 · 纯本地，不联网</span>
+        <button class="mini" id="rollPanelClose" title="收起">×</button>
+      </div>
+      <div class="roll-modes">
+        <span class="roll-label">怎么掷：</span>
+        <button class="roll-mode on" id="rollModeCoherent">连贯 · 顺着能同框的词走</button>
+        <button class="roll-mode" id="rollModeClash">撞击 · 把不相干的词凑一起</button>
+      </div>
+      <div class="roll-pieces" id="rollPieces"></div>
+      <div class="roll-hint" id="rollHint">先出骨架，再加细节；锁住的片整组重掷会保留</div>
+      <div class="roll-actions">
+        <button class="mini" id="rollAddDetail">＋ 加细节</button>
+        <button class="mini" id="rollRerollAll">↻ 整组重掷</button>
+        <button class="mini" id="rollFillInput">填入输入框</button>
+        <button class="mini primary-act" id="rollUseSeed">用这组词抽卡</button>
+      </div>
+      <button class="roll-set-toggle" id="rollSettingsToggle">⚙ 设置（参与的词类 · 每层片数 · 默认模式）</button>
+      <div class="roll-settings hidden" id="rollSettings">
+        <div class="roll-set-row">
+          <label>骨架层片数</label><input type="number" id="rollSkN" min="1" max="6" value="3">
+          <label>细节层片数</label><input type="number" id="rollDtN" min="1" max="6" value="2">
+          <label>默认模式</label>
+          <select id="rollModeDefault"><option value="coherent">连贯</option><option value="clash">撞击</option></select>
+        </div>
+        <div id="rollSlotsBox"></div>
+      </div>
+    </div>
+    <div class="target-bar" id="targetBar">
+      <span class="tb-label">目标模型</span>
+      <select id="targetModelSel" aria-label="目标模型"></select>
+      <span class="tb-label">比例</span>
+      <select id="targetArSel" aria-label="比例"></select>
+      <span class="tb-hint" id="targetBarHint">出卡将按所选目标写原文 · 复制/出图共用此选择</span>
+      <span class="tb-built" id="targetBuiltHint"></span>
+    </div>
+    <div class="claim-hint hidden" id="claimHint">
+      <b id="claimHintCount">有图片待认领</b>
+      <span class="ch-spacer"></span>
+      <button class="mini" id="claimOpenBtn">打开认领</button>
+    </div>
+    <div class="dim-active hidden" id="dimActive">
+      <span id="dimActiveText">🎛 维度生效中</span>
+      <button class="mini" id="dimActiveClear">清空</button>
+    </div>
+    <div class="complexity-row">
+      <span class="cx-label">画面复杂度</span>
+      <div class="cx-seg" id="cxSeg">
+        <label data-cx="1"><input type="radio" name="cxLevel">简单</label>
+        <label class="active" data-cx="2"><input type="radio" name="cxLevel">标准</label>
+        <label data-cx="3"><input type="radio" name="cxLevel">丰富</label>
+      </div>
+      <span class="cx-note" id="cxNote">当前：标准 · 全批生效（含放飞那张）</span>
+    </div>
+    <div class="cx-slider-row">
+      <span class="cx-label">画面句目标字数</span>
+      <input type="range" id="cxSlider" min="20" max="400" step="1" value="75" aria-label="画面句目标字数">
+      <span class="cx-slider-val" id="cxSliderVal">75 字</span>
+      <span class="cx-slider-hint">拖一拖自己定字数（20–400，拖动按 10 字跳）；上面三档是快捷预设，保留 45/75/110 精确值。这是给模型的方向感，应用不会拿它截断句子。</span>
+    </div>
+    <button class="adv-toggle" id="advToggle">＋ 更多玩法（套餐 · 留意方向 · 放飞程度 · 参考图）</button>
+    <div class="advanced-box hidden" id="advancedBox">
+      <div class="preset-bar" id="presetBar">
+        <span id="presetLockedWrap" class="hidden">
+          <button class="preset-tog" id="presetTog">＋ 入口套餐（可选 · 一键倾向）</button>
+          <span id="presetChips" style="display:flex;gap:8px;flex-wrap:wrap"></span>
+        </span>
+        <button class="preset-tog" id="dimTog">＋ 高级维度（可选 · 手动清空前持续生效）</button>
+      </div>
+      <div class="dim-panel hidden" id="dimPanel">
+        <div id="dimGroups"></div>
+        <div class="dim-foot">
+          <span>只是软倾向，不硬禁；放飞那张不受影响。选了会一直生效，直到你点「清空」。</span>
+          <button class="mini" id="dimClear">清空维度</button>
+        </div>
+      </div>
+      <!-- v3.9：设计倾向（软）+ 灵感碰撞 -->
+      <div class="cx-slider-row" id="genBiasRow">
+        <span class="cx-label">设计倾向</span>
+        <div class="cx-seg" id="biasSeg">
+          <label data-bias="balanced" class="active"><input type="radio" name="biasLevel">均衡</label>
+          <label data-bias="persona"><input type="radio" name="biasLevel">偏人物设计</label>
+          <label data-bias="outfit"><input type="radio" name="biasLevel">偏服装设计</label>
+        </div>
+        <span class="cx-note" id="biasNote">本批多安排几张设计向的卡，不是配额；场景退为衬托。</span>
+      </div>
+      <div class="surprise-mode" id="collisionRow">
+        <label class="switch"><input type="checkbox" id="collisionChk"><span class="track"></span></label>
+        <label for="collisionChk">碰撞：从你的灵感库随机抽元素当配料</label>
+        <select id="collisionCountSel"><option value="1">抽 1 个</option><option value="2">抽 2 个</option></select>
+        <span id="collisionHint" style="font-size:10.5px;color:var(--muted)"></span>
+      </div>
+      <div class="surprise-mode">
+        <label>放飞那张：</label>
+        <select id="surpriseModeSel">
+          <option value="free">完全放飞（默认）</option>
+          <option value="single">只推远一个点（其余照旧）</option>
+        </select>
+        <span id="surpriseModeHint" style="font-size:10.5px">完全放飞，不受我的偏好和留意方向影响</span>
+      </div>
+      <div class="controls">
+        <div class="knob">
+          <div class="knob-top"><span>放飞程度</span><b id="divLabel">稳 ↔ 野 · 居中</b></div>
+          <input type="range" id="divergence" min="0" max="100" value="50">
+        </div>
+        <button class="icon-btn" id="anchorToggle">＋ 钉一张参考图（可选）</button>
+      </div>
+      <div class="anchor-box hidden" id="anchorBox">
+        <div class="anchor-row">
+          <input id="anchorInput" placeholder="文字参考：一张角色卡 / 一句世界观——整批绕它转">
+          <button class="mini" id="anchorClear">清除文字</button>
+        </div>
+        <div class="anchor-tabs" style="margin-top:10px">
+          <button class="active" data-akind="style">🎨 风格参考（画风/色调/质感）</button>
+          <button data-akind="role">👤 角色参考（长相/造型）</button>
+        </div>
+        <div class="anchor-img-row" id="anchorImgs"></div>
+        <div class="anchor-row" style="margin-top:8px;gap:6px">
+          <button class="mini" id="anchorUpload">＋ 上传图片</button>
+          <button class="mini" id="anchorPick">从已配图选</button>
+          <input type="file" id="anchorFile" accept="image/*" multiple hidden>
+        </div>
+        <div class="note">参考图：整批概念绕着它转，出图和复盘都会用上。图只存本机，除你主动发起的调用外不上传。可以只写一句文字，图片是可选增强；两者也能一起用。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cards -->
+  <div class="section-head">
+    <h2>概念批次</h2>
+    <span class="badge" id="batchBadge">0 张</span>
+    <div class="line"></div>
+    <span class="pill-row" id="statRow"></span>
+    <span class="pill-row" id="usageRow"></span>
+    <span class="pill-row" id="seriesRow"></span>
+  </div>
+  <p class="preset-teaser hidden" id="presetTeaser">💡 有初稿了，想换个方向？<span class="pt-link" id="presetTeaserOpen">试试几个冷门倾向套餐</span> · 只在高级选项里，随时可忽略</p>
+  <div class="compile-note" id="compileNote"></div>
+  <div id="dialectProposal"></div>
+  <div id="cards" class="cards"></div>
+
+  </div><!-- /view-flow -->
+
+  <!-- ===== v3.8 卡工作台视图（整页切换，非弹层） ===== -->
+  <div class="view-wb" id="workbenchView">
+    <div class="wb-head">
+      <div class="wb-tabs" id="wbTabs"></div>
+    </div>
+    <div id="wbBody"></div>
+  </div>
+</div>
+
+<!-- v3.8：全局拖放高亮遮罩 + 取用首卡后的一次性轻提示 -->
+<div class="global-drop hidden" id="globalDrop" style="z-index:120">松手收图 · 图只存本机</div>
+<div class="soft-tip hidden" id="firstUseTip">
+  <span>💡 图画好了可以直接<b>拖进来</b>、<b>Ctrl+V 粘贴</b>，或点卡上的<b>配图键</b>归到那张卡。</span>
+  <button class="st-x" id="tipClose" title="不再提示">×</button>
+</div>
+
+<!-- Governance drawer -->
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h3>我的偏好</h3>
+    <button class="icon-btn" id="drawerClose">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div id="reviewSummary" class="review-summary hidden"></div>
+    <div class="tabs">
+      <button data-tab="pref" class="active">偏好</button>
+      <button data-tab="mem">记忆</button>
+      <button data-tab="fav">收藏夹</button>
+      <button data-tab="insp">灵感库</button>
+      <button data-tab="tired">腻了</button>
+      <button data-tab="log">输入流水</button>
+      <button data-tab="prop">提案箱</button>
+      <button data-tab="tag">标签</button>
+      <button data-tab="search">语义检索</button>
+      <button data-tab="role">角色预设</button>
+      <button data-tab="bin">回收站</button>
+      <button data-tab="img">图片</button>
+      <button data-tab="ctl">开关</button>
+    </div>
+    <div id="tab-pref">
+      <div id="proposals"></div>
+      <div id="prefList"></div>
+      <button class="mini" id="addPref">＋ 手动添加偏好</button>
+    </div>
+    <div id="tab-mem" class="hidden">
+      <div class="note" style="margin-bottom:10px">一份你能改能删的 Markdown 笔记本。写法：观察，不是法律。</div>
+      <div class="note" style="margin-bottom:10px;color:var(--accent)">💡 固定人设请放「角色预设」，不要在下面记忆里写人设——放预设里逐字固定，命中模型缓存更稳。</div>
+      <textarea id="memory" placeholder="失败原因：…&#10;成功配方：…&#10;一致性要点：…"></textarea>
+      <button class="mini" id="saveMem" style="margin-top:10px">保存记忆</button>
+      <div class="pref-item" style="margin-top:16px">
+        <b style="font-size:13px">失败记忆（绑定模型）</b>
+        <div class="note">记下"某模型在某种情况崩过"。模型换了会自动标灰待复核，不拿旧模型的毛病冤枉新版本。</div>
+        <textarea id="memFailText" placeholder="例：画双手交叉时手指粘连" style="min-height:56px;margin-top:8px"></textarea>
+        <div class="form-row" style="margin-top:8px"><label>绑定模型</label><input id="memFailModel" placeholder="留空=当前生图模型"></div>
+        <button class="mini" id="addMemFail" style="margin-top:8px">＋ 记入失败记忆</button>
+        <div id="ctxMeter" class="ctx-meter hidden"></div>
+        <div id="compressBox" class="compress-box hidden">
+          <b style="font-size:12.5px">旧记录太多？</b>
+          <div class="note">把旧的记忆 / 失败记录压成要点，发给模型时更省地方。先给你看提案，你确认了才替换，原文留档可恢复。</div>
+          <button class="mini" id="compressBtn" style="margin-top:8px">✂ 压缩旧记录</button>
+          <div id="compressProposal"></div>
+        </div>
+        <div id="memFailList" style="margin-top:12px"></div>
+        <div id="memArchiveBox" class="hidden" style="margin-top:14px">
+          <b style="font-size:12.5px">留档原文（可查看 / 恢复）</b>
+          <div id="memArchiveList" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+    <div id="tab-fav" class="hidden">
+      <div class="note" style="margin-bottom:10px">收藏跟人不跟项目：切到别的项目也能看到。收藏卡可作为下一批的参考方向。</div>
+      <div id="favList"></div>
+      <div id="favExportWrap" style="margin-top:12px"><button class="mini" id="favExport">⬇ 导出收藏为作品文件</button></div>
+    </div>
+    <!-- v3.9：个人灵感库（跨项目，手养） -->
+    <div id="tab-insp" class="hidden">
+      <div class="note" style="margin-bottom:10px">你亲手存的元素片段，跨项目可见。系统不会自动提议、也不会自动扩充；全都能改能删。开「碰撞」时从这里随机抽元素当配料。</div>
+      <div class="form-row"><label>分类</label><select id="inspCat"><option>人物</option><option>服装</option><option>场景</option><option>配色</option><option>其他</option></select></div>
+      <div class="form-row"><label>一句元素描述</label><input id="inspText" placeholder="例：戴铜制护目镜的机械师"></div>
+      <button class="mini" id="inspAdd" style="margin-top:8px">＋ 存进灵感库</button>
+      <div class="form-row" style="margin-top:14px"><label>只看分类</label><select id="inspFilter"><option value="">全部分类</option><option>人物</option><option>服装</option><option>场景</option><option>配色</option><option>其他</option></select></div>
+      <div id="inspList" style="margin-top:8px"></div>
+    </div>
+    <!-- v3.9：腻了清单（组合级，与失败记忆分开） -->
+    <div id="tab-tired" class="hidden">
+      <div class="note" style="margin-bottom:10px">粒度是「组合」不是单个元素（如「主体 × 场景」）。与失败记忆严格分开：失败绑模型，腻了不绑模型。暂时项 7 天后自动失效并灰置标已过期，可提前解除或清除。</div>
+      <div class="form-row"><label>看腻的组合</label><input id="tiredText" placeholder="例：雨夜 × 猫娘"></div>
+      <div class="form-row"><label>期限</label><select id="tiredTerm"><option value="temp">暂时（7 天）</option><option value="long">长期</option></select></div>
+      <div class="form-row"><label>作用域</label><select id="tiredScope"><option value="global">全局</option><option value="project">只限本项目</option></select></div>
+      <button class="mini" id="tiredAdd" style="margin-top:8px">＋ 记入腻了清单</button>
+      <button class="mini" id="tiredClearExpired" style="margin-top:8px">清除已过期</button>
+      <div id="tiredList" style="margin-top:12px"></div>
+    </div>
+    <!-- v3.10：输入流水（只记录不注入；梳理才发一次请求） -->
+    <div id="tab-log" class="hidden">
+      <div class="note" style="margin-bottom:10px">每批输入原文、相对调指令、复盘意见各留一份，跨项目可见。这里<b>只记录、不自动喂给生成</b>。想从流水里提炼偏好/雷点，点「梳理一下」才发一次请求；梳理过的会打标，不重复发送。复制前手改默认不收，要在「开关」里显式打开才记。</div>
+      <div class="row" style="margin-bottom:10px;flex-wrap:wrap">
+        <button class="mini" id="logReviewBtn">🧪 梳理一下</button>
+        <button class="mini danger" id="logClearBtn">🗑 清空流水</button>
+      </div>
+      <div id="logInfo" class="note" style="margin-bottom:8px"></div>
+      <div id="logList"></div>
+    </div>
+    <!-- v3.10：提案箱（未采纳不生效；采纳才写入） -->
+    <div id="tab-prop" class="hidden">
+      <div class="note" style="margin-bottom:10px">梳理产出的候选，每条都附<b>逐字出处</b>。你看过再决定：采纳按建议落点写入、改字后采纳、忽略。没采纳的一条都不会生效，更不会进生成请求。与现有条目冲突的会标出来，由你决定保留哪边。</div>
+      <div id="propList"></div>
+      <button class="mini" id="propClearIgnored" style="margin-top:10px">清空已忽略</button>
+    </div>
+    <!-- v3.10：标签（全库批量改名/合并） -->
+    <div id="tab-tag" class="hidden">
+      <div class="note" style="margin-bottom:10px">tag 由卡的槽位、目标模型、比例、画面词自动派生（不额外发请求），图随卡共享。改名对<b>全库所有卡</b>生效；两个 tag 可手动合并（选保留名，被合并的全部替换）。检索回写来的 tag 标了来源，可区分、可删。</div>
+      <div id="tagList"></div>
+    </div>
+    <!-- v3.10：语义检索（第一层本地、第二层手动请求）+ 智能合集 -->
+    <div id="tab-search" class="hidden">
+      <div class="note" style="margin-bottom:10px">第一层按 tag 本地筛选，立即出结果；第二层「AI 语义找」要你点一下才发请求，只查当前项目。命中的理由可一键「存为 tag」写进那张卡。查询可存成智能合集，打开时按存下的查询重跑（第二层仍需手动点）。</div>
+      <div class="form-row"><label>自然语言查询</label><input id="searchQ" placeholder="例：紫色服装、雨夜、机械感"></div>
+      <div class="row" style="margin-top:8px;flex-wrap:wrap">
+        <button class="mini" id="searchLocalBtn">本地筛选</button>
+        <button class="mini" id="searchAIBtn">🤖 AI 语义找</button>
+        <button class="mini" id="searchSaveBtn">＋ 存为智能合集</button>
+      </div>
+      <div id="searchResult" style="margin-top:12px"></div>
+      <div class="pref-item" style="margin-top:16px"><b style="font-size:13px">智能合集</b><div id="collectionList" style="margin-top:8px"></div></div>
+    </div>
+    <div id="tab-role" class="hidden">
+      <div class="note" style="margin-bottom:10px">角色预设 = 人设 + 角色图/风格图 + 备注，跟人不跟项目。套用时把内容复制进当前项目（不是引用），改预设不会自动改已套用的项目。</div>
+      <div class="form-row"><label>预设名字</label><input id="presetNameIn" placeholder="给这个角色起个名"></div>
+      <div class="form-row"><label>固定人设（进系统提示固定位，逐字稳定）</label><textarea id="presetPersonaIn" placeholder="例：一只总在雨夜窗台等主人回来的猫娘，说话简短、不主动抬头…" style="min-height:72px"></textarea></div>
+      <div class="form-row"><label>偏好备注（可空，只给自己看，不发给模型）</label><textarea id="presetNotesIn" style="min-height:48px" placeholder="例：常画雨夜、冷蓝调；别给她加伞"></textarea></div>
+      <div class="note" style="margin:8px 0">图片可选：先在项目里钉好角色/风格参考图，再点「从当前项目带图建预设」；或在预设条目里单独加图。</div>
+      <div class="row" style="margin:8px 0;flex-wrap:wrap">
+        <button class="mini" id="presetCreate">＋ 新建预设</button>
+        <button class="mini" id="presetFromProject">从当前项目带图建预设</button>
+        <button class="mini" id="presetImportBtn">⬆ 导入角色包</button>
+        <input type="file" id="presetImportFile" accept=".json,application/json" class="hidden">
+      </div>
+      <div id="presetList"></div>
+      <div class="note" style="margin-top:12px">项目套用 / 更新预设 / 取消套用在下方「当前项目」一行操作；导出单个角色包在预设条目里。</div>
+    </div>
+    <!-- v3.8：回收站 -->
+    <div id="tab-bin" class="hidden">
+      <div class="note" style="margin-bottom:10px">废弃的卡留在这里，可逐张恢复回原批次位置，也可彻底删除。清空需确认一次——这是全产品唯一保留确认的废弃操作。收藏独立于项目卡：废弃不会动收藏。</div>
+      <div class="bin-actions">
+        <button class="mini danger" id="binClearBtn">🗑 清空回收站</button>
+      </div>
+      <div id="binList"></div>
+    </div>
+    <!-- v3.9：图片只保留手动来源（拖放/粘贴/选文件/配图键），文件夹回流整套移除 -->
+    <div id="tab-img" class="hidden">
+      <div class="note" style="margin-bottom:10px">图不上传、只存本机。拖图到窗口任意处、Ctrl+V 粘贴、点这里选文件，或在卡/工作台里点配图键直接归到那张卡。选中的图进「待认领」，点一下配到当前卡。</div>
+      <div class="dropzone" id="dropzone">
+        <b>点这里选图</b>（或拖到窗口 / Ctrl+V）
+        <input type="file" id="fileInput" accept="image/*" multiple hidden>
+        <div class="note">选中的图进「待认领」，点一下配到当前卡。</div>
+      </div>
+      <span id="imgProfileBadge" class="cx-note"></span>
+      <div class="note" style="margin-top:12px"><b>待认领图片</b>（点一张配到当前卡）：</div>
+      <div class="tray" id="tray"></div>
+    </div>
+    <div id="tab-ctl" class="hidden">
+      <div class="whitespace-box">
+        <b>白纸模式</b>
+        <label class="switch" style="float:right"><input type="checkbox" id="whitespace"><span class="track"></span></label>
+        <div class="desc">一键切断全部偏好与记忆，本次按全域生成。</div>
+      </div>
+      <div class="pref-item">
+        <b style="font-size:13px">能力开关</b>
+        <div class="note">按流水线拼装：语言段（底盘）、出图段（直出）、复盘段（多模态点评）。默认开语言段；演示模式额外开了出图/复盘段以便跑通全流程。网页版不做文件夹自动回流。</div>
+        <div id="featureToggles" style="margin-top:10px"></div>
+      </div>
+      <div class="pref-item">
+        <b style="font-size:13px">输入建议框</b>
+        <label class="switch" style="float:right"><input type="checkbox" id="suggestOn"><span class="track"></span></label>
+        <div class="note">输入时从灵感库/偏好/历史/维度词/tag 即时给候选，纯本地、不发请求。关掉后候选条彻底不出现。</div>
+      </div>
+      <div class="pref-item">
+        <b style="font-size:13px">记录复制前手改</b>
+        <label class="switch" style="float:right"><input type="checkbox" id="recordCopyEdit"><span class="track"></span></label>
+        <div class="note">默认关。开启后，复制前对手改过的提示词会把「原文→改后」摘要记进输入流水。不开启就不收。</div>
+      </div>
+      <div class="pref-item">
+        <b style="font-size:13px">探索下限</b>
+        <div class="strength"><span>≥20%</span><input type="range" id="exploreFloor" min="0" max="50" value="20"><span id="floorVal">20%</span></div>
+        <div class="note">拉不到零——保证不会困在你的口味里。放飞那张不受影响。</div>
+      </div>
+      <div class="pref-item">
+        <b style="font-size:13px">循环刹车</b>
+        <div class="round-brake"><span>重出上限</span><input type="range" id="maxRounds" min="1" max="8" value="3"><span id="roundsVal">3 轮</span></div>
+        <div class="note">同一脉络最多重出几轮，到顶即停——防止反复重出烧掉 API 费用。到顶后可在复盘里换个参考方向重开一轮。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Project manager modal -->
+<div class="modal-back" id="projModal">
+  <div class="modal">
+    <h3>项目管理 <button class="icon-btn modal-x" id="projClose" title="关闭">✕</button></h3>
+    <p class="mdsub">一个项目 = 一个主题的一摊事（卡片、图片、偏好、记忆各自独立）。切换项目会把那一摊完整读回来。</p>
+    <div class="proj-new">
+      <input id="projNewName" placeholder="新项目名字，例如：角色设定 / 封面探索">
+      <button class="primary" id="projCreate">＋ 新建并切过去</button>
+    </div>
+    <div id="projList" class="proj-list"></div>
+    <div class="note" style="margin-top:10px">清空某个项目请到「设置 → 高级 → 清空本项目」；改名用列表里的「改名」。</div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-back" id="setModal">
+  <div class="modal">
+    <h3>设置 <button class="icon-btn modal-x" id="setClose" title="关闭">✕</button></h3>
+    <p class="mdsub">演示模式零配置就能玩；接上自己的模型后用真实 API 生成。密钥只存在本机，不会上传。部分改动需点「保存」才生效，直接关闭则放弃未保存的改动。</p>
+    <div class="mode-pill">
+      <button data-mode="demo" class="active">演示模式</button>
+      <button data-mode="api">真实 API（自带密钥）</button>
+    </div>
+
+    <details class="set-layer" id="setLayer1" open>
+      <summary>① 连接 · 让哪两个 AI 帮你</summary>
+      <div class="api-group">
+        <div class="api-group-title"><span class="g-icon">✍️</span>写提示词的 AI</div>
+        <p class="g-sub">把半句话发散成概念卡，也负责重写和点评。填一个 OpenAI 兼容的文字接口。</p>
+        <div class="form-row"><label>选服务商（可选）</label><select id="langPreset"></select></div>
+        <div class="form-row"><label>接口地址</label><input id="apiBase" placeholder="https://api.openai.com/v1"></div>
+        <div class="form-row"><label>密钥</label><input id="apiKey" type="password" placeholder="sk-..."></div>
+        <div class="form-row"><label>模型名</label><input id="apiModel" list="langModels" placeholder="gpt-4o-mini"><datalist id="langModels"></datalist></div>
+        <div class="note" id="langPresetHint"></div>
+        <button class="mini" id="langFetchBtn" style="margin-top:8px">⇩ 拉取模型列表</button>
+      </div>
+      <div class="api-group">
+        <div class="api-group-title"><span class="g-icon">🎨</span>画图的 AI</div>
+        <p class="g-sub">把提示词直接送进去出图。走 OpenAI 兼容的 <code>/images/generations</code>，支持返回图片或链接。</p>
+        <div class="form-row"><label>选服务商（可选）</label><select id="imgPreset"></select></div>
+        <div class="form-row"><label>接口地址</label><input id="imgBase" placeholder="https://api.openai.com/v1"></div>
+        <div class="form-row"><label>密钥</label><input id="imgKey" type="password" placeholder="sk-..."></div>
+        <div class="form-row"><label>模型名</label><input id="imgModel" list="imgModels" placeholder="gpt-image-1"><datalist id="imgModels"></datalist></div>
+        <div class="note" id="imgPresetHint"></div>
+        <button class="mini" id="imgFetchBtn" style="margin-top:8px">⇩ 拉取模型列表</button>
+        <div class="form-row"><label>出图尺寸</label>
+          <select id="imgSize">
+            <option value="1024x1024">1024 × 1024（方形）</option>
+            <option value="1536x1024">1536 × 1024（横）</option>
+            <option value="1024x1536">1024 × 1536（竖）</option>
+          </select>
+        </div>
+        <div class="note">常见接口：OpenAI <code>https://api.openai.com/v1</code> · 中转服务填它给你的地址。</div>
+      </div>
+      <div class="manage-row">
+        <button class="mini" id="projMgrBtn">📁 项目管理</button>
+        <button class="mini" id="govBtn">我的偏好</button>
+        <button class="mini" id="metricsBtn">使用记录</button>
+        <button class="mini" id="pkgBtn">导出作品</button>
+      </div>
+    </details>
+
+    <details class="set-layer" id="setLayer2">
+      <summary>② 常用 · 每次出图前顺手定一下</summary>
+      <div class="form-row"><label>每批张数</label>
+        <select id="batchSizeSel">
+          <option value="3">3 张（稳妥 1 · 换思路 1 · 放飞 1）</option>
+          <option value="4">4 张（稳妥 2 · 换思路 1 · 放飞 1）</option>
+          <option value="5">5 张（稳妥 2 · 换思路 2 · 放飞 1）</option>
+          <option value="6">6 张（稳妥 3 · 换思路 2 · 放飞 1）</option>
+        </select>
+      </div>
+      <div class="form-row"><label>提示词语言</label>
+        <select id="machineLang">
+          <option value="auto">跟随界面语言（默认）</option>
+          <option value="zh">中文</option>
+          <option value="en">英文</option>
+        </select>
+      </div>
+      <div class="form-row"><label>提示词格式</label>
+        <select id="outDialect">
+          <option value="auto">自动（按模型判断，默认）</option>
+          <option value="llm">自然句 · GPT Image / Seedream / FLUX</option>
+          <option value="clip">标签+权重 · SD1.5 / SDXL</option>
+          <option value="midjourney">短语+参数 · Midjourney</option>
+        </select>
+      </div>
+      <div class="note" id="formatHint">默认按你填的模型自动判断格式。</div>
+      <div id="cnWeakHint" class="note hidden" style="color:var(--accent2)"></div>
+      <label class="reuse-line" style="margin-top:10px"><input type="checkbox" id="cxRemember"> 记住我的复杂度选择（默认关：关着只本次会话生效，刷新后回到模型档案建议的档）</label>
+      <div class="form-row" style="margin-top:10px"><label>项目名</label><input id="projName"></div>
+    </details>
+
+    <details class="set-layer" id="setLayer3">
+      <summary>③ 高级 · 备用模型、价格、配图严格程度、数据管理</summary>
+      <div class="form-row"><label>写提示词模型的价格（可选，填了才帮你算钱）</label><input id="apiPrice" type="number" min="0" step="any" placeholder="留空不算钱"></div>
+      <details class="backup-cfg">
+        <summary>＋ 备用写提示词模型（主模型失败/限流/超时自动换一次，会告诉你）</summary>
+        <div class="form-row"><label>选服务商（可选）</label><select id="apiPreset2"></select></div>
+        <div class="form-row"><label>备用接口地址</label><input id="apiBase2" placeholder="留空=未启用"></div>
+        <div class="form-row"><label>备用密钥</label><input id="apiKey2" type="password" placeholder="sk-..."></div>
+        <div class="form-row"><label>备用模型名</label><input id="apiModel2" list="api2Models" placeholder="留空=未启用"><datalist id="api2Models"></datalist></div>
+        <div class="note" id="api2PresetHint"></div>
+        <button class="mini" id="api2FetchBtn" style="margin-bottom:8px">⇩ 拉取模型列表</button>
+        <div class="form-row"><label>备用模型的价格（可选）</label><input id="apiPrice2" type="number" min="0" step="any" placeholder="留空不算钱"></div>
+        <div class="note">三项（地址 / 密钥 / 模型名）填齐才启用；只填一部分不会换。换用备用模型后会按它重新判断格式和参数。</div>
+      </details>
+      <details class="backup-cfg">
+        <summary>＋ 备用画图模型（主模型失败/限流/超时自动换一次，会告诉你）</summary>
+        <div class="form-row"><label>选服务商（可选）</label><select id="imgPreset2"></select></div>
+        <div class="form-row"><label>备用接口地址</label><input id="imgBase2" placeholder="留空=未启用"></div>
+        <div class="form-row"><label>备用密钥</label><input id="imgKey2" type="password" placeholder="sk-..."></div>
+        <div class="form-row"><label>备用模型名</label><input id="imgModel2" list="img2Models" placeholder="留空=未启用"><datalist id="img2Models"></datalist></div>
+        <div class="note" id="img2PresetHint"></div>
+        <button class="mini" id="img2FetchBtn" style="margin-bottom:8px">⇩ 拉取模型列表</button>
+        <div class="note">三项填齐才启用；出图和改图都走同一条路，一次操作只换一次。</div>
+      </details>
+      <label class="reuse-line" style="margin-top:12px"><input type="checkbox" id="sendCompress"> 发送参考图时自动压缩（省用量）</label>
+      <div class="note">打开时，发给多模态模型的参考图会先压到长边 1568 像素（质量 0.85）再发送；本机存的原图和界面显示都不变。图本来就小则不重复压缩。默认开。</div>
+      <div class="form-row" style="margin-top:12px"><label>上下文预算（字）</label><input id="ctxBudget" type="number" min="200" max="4000" step="100" placeholder="800"></div>
+      <div class="note">每次发给模型的「偏好 + 记忆 + 历史经验」合计上限，默认 800 字。超出的旧内容可在「我的偏好 → 记忆」里压缩。</div>
+      <div class="form-row" style="margin-top:12px"><label>配图严格程度</label><input id="claimThreshold" type="number" min="0" max="1" step="0.01" placeholder="0.18"></div>
+      <div class="note">新图按相似度猜它属于哪张卡时的最低门槛，越高越保守。默认 0.18。</div>
+      <div class="api-group" style="margin-top:16px">
+        <div class="api-group-title"><span class="g-icon">🔍</span>点评用的视觉 AI（可选）</div>
+        <p class="g-sub">对比「卡想要什么」和「图里实际有什么」。可复用写提示词 AI 的配置。</p>
+        <label class="reuse-line"><input type="checkbox" id="rvReuse"> 复用「写提示词的 AI」</label>
+        <div id="rvFields" class="hidden">
+          <div class="form-row"><label>接口地址</label><input id="rvBase" placeholder="https://api.openai.com/v1"></div>
+          <div class="form-row"><label>密钥</label><input id="rvKey" type="password" placeholder="sk-..."></div>
+          <div class="form-row"><label>视觉模型名</label><input id="rvModel" placeholder="gpt-4o-mini"></div>
+        </div>
+      </div>
+      <div class="api-group" style="margin-top:16px" id="profileGroup">
+        <div class="api-group-title"><span class="g-icon">🪪</span>模型档案 <span class="g-badge" id="profileMatchBadge">当前：无档案</span></div>
+        <p class="g-sub">给生图模型建一份"怎么读提示词"的档案，提示词格式默认、复杂度默认档、体检提醒会按它走。档案是提示与默认值，不是硬规则；每次生效都会写明档案名与来源。</p>
+        <div id="profileActive" class="profile-active">检测中…</div>
+        <div class="row" style="margin:10px 0;flex-wrap:wrap">
+          <button class="mini" id="profileImportBtn">⬆ 粘贴 JSON / 选文件导入</button>
+          <button class="mini" id="profileNewBtn">＋ 手动新建</button>
+          <button class="mini hidden" id="profileDistillBtn">🧪 从我的失败记录生成草案</button>
+        </div>
+        <input type="file" id="profileFile" accept=".json,application/json" class="hidden">
+        <div id="profileImportBox" class="hidden">
+          <textarea id="profileJson" placeholder="粘贴档案 JSON（profileVer:1）…" style="min-height:110px"></textarea>
+          <div class="row" style="margin-top:8px"><button class="mini" id="profilePreviewBtn">预览</button><button class="mini" id="profileImportCancel">取消</button></div>
+          <div id="profilePreview"></div>
+        </div>
+        <div id="profileEditBox" class="hidden"></div>
+        <div id="profileList" class="profile-list" style="margin-top:10px"></div>
+        <div class="note" style="margin-top:8px">想让 AI 帮你调研一份档案？把任务包里《模型档案调研包》的"调研任务书"整段发给任意能联网的 AI，把回包的 JSON 粘到上面即可。</div>
+      </div>
+      <div class="api-group" style="margin-top:16px">
+        <div class="api-group-title"><span class="g-icon">💾</span>数据备份与恢复</div>
+        <p class="g-sub">导出/恢复全部项目、卡片、图片、偏好、记忆、模型档案与收藏夹。换设备或清缓存前建议导出；密钥不会写进备份。</p>
+        <div class="row" style="margin:8px 0">
+          <button class="mini" id="backupExport">⧉ 导出全量备份</button>
+          <button class="mini" id="backupImportBtn">⬆ 导入备份恢复</button>
+          <input type="file" id="backupFile" accept=".json" class="hidden">
+        </div>
+        <div class="note" id="backupHint">导入时让你选：覆盖当前全部数据，或只把备份里的项目追加进来。</div>
+      </div>
+      <div class="note" id="storageStat" style="margin-top:12px">本机占用：计算中…</div>
+      <button class="mini danger" id="resetProj" style="margin-top:12px">清空本项目</button>
+      <div id="corruptBox" class="api-group hidden" style="margin-top:14px">
+        <div class="api-group-title"><span class="g-icon">🛟</span>数据抢救</div>
+        <p class="g-sub">如果本机数据曾读取异常，原始内容被留了下来，可导出查看。</p>
+        <button class="mini" id="exportCorrupt">⬇ 导出损坏原文</button>
+      </div>
+    </details>
+
+    <div class="modal-foot">
+      <button class="primary" id="saveSet" style="padding:9px 18px">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Package modal -->
+<div class="modal-back" id="pkgModal">
+  <div class="modal">
+    <h3>导出作品</h3>
+    <p class="mdsub">成图 + 最终提示词 + 概念卡原文 + 生效的偏好/记忆。导出成一个网页文件，可留存分享；再导入就能把定案卡和成图读回来，作下一批的参考。</p>
+    <div id="pkgPreview" style="font-size:12.5px;color:var(--muted)"></div>
+    <div class="modal-foot">
+      <button class="mini" id="pkgImportBtn">⬆ 导入我导出的作品</button>
+      <input type="file" id="pkgImportFile" accept=".html" class="hidden">
+      <button class="mini" id="pkgClose">关闭</button>
+      <button class="primary" id="pkgDownload" style="padding:9px 18px">导出作品文件</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/*__BUILD_SCRIPT__*/
+</script>
+</body>
+</html>
