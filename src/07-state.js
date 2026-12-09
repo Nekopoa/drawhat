@@ -44,8 +44,12 @@ const DEFAULT = {
   candidateBoxOn:true, candidateHistoryOn:true, fixedCandidates:[],
   // v3.14.1：固定词库排序模式——'custom'=用户自定顺序（默认，按 order）；'freq'=按使用记录频次显示（不改自定序数据）
   candidateSortMode:'custom',
+  // v3.15：生成行为（全本地打底；AI 梳理仅手动触发）
+  avoidOn:true, avoidWindowDays:7, avoidWindowBatches:30, avoidThreshold:3,
+  avoidList:{}, avoidSuppressed:[], avoidClearedAt:{}, // {模型名:{local:[{text,hits,at,source}],ai:[{text,at,source:'ai'}]}}
+  batchBiasOn:true, cxProfileOn:true, cxProfile:{count:0,totalSum:0,clusterSum:0,layerSum:0,sceneSum:0,samples:[]},
   projects:[], current:0,
-  schemaVersion:15 // v3.14.1：有序迁移链当前版本；旧存档按版本逐级升到 15
+  schemaVersion:16 // v3.15：有序迁移链当前版本；旧存档按版本逐级升到 16
 };
 // v3.1 槽位表：惊喜位恒 1，其余在安心位/探索位间平分（奇数时安心位多 1）
 const BATCH_SLOTS={3:['comfort','explore','surprise'],4:['comfort','comfort','explore','surprise'],
@@ -58,8 +62,8 @@ let corruptDetected=false, corruptKeys=[];
 // ===== v3.11：带 schemaVersion 的有序迁移链 =====
 // 每个迁移只做「补字段/改结构」，绝不覆盖用户已有值，幂等可重复跑。
 // 版本对应关系：1=最早无版本存档 2=API三段落点 3=方言/预算 4=模型档案/收藏 5=角色预设/压缩
-// 6=一次性提示/废弃态 7=灵感库/腻了 8=数据链(流水/提案/建议/检索) 9=tag清洗 10=原文优先/体检接原文 11=复盘多模态/迁移版本化 12=Roll灵感骰子设置 13=骰子词片与锁定态持久化 14=输入候选三件套开关与固定框 15=固定词库排序模式+条目结构化(text/order)
-const SCHEMA_VERSION=15;
+// 6=一次性提示/废弃态 7=灵感库/腻了 8=数据链(流水/提案/建议/检索) 9=tag清洗 10=原文优先/体检接原文 11=复盘多模态/迁移版本化 12=Roll灵感骰子设置 13=骰子词片与锁定态持久化 14=输入候选三件套开关与固定框 15=固定词库排序模式+条目结构化(text/order) 16=生成行为(避让/偏向/复杂度画像)
+const SCHEMA_VERSION=16;
 const MIGRATIONS={
   2:d=>{ // 三组 API 缺省字段补到顶层（旧存档只有写提示词组）
     ['imgBase','imgModel','imgSize','rvBase','rvModel'].forEach(k=>{if(typeof d[k]!=='string')d[k]=DEFAULT[k]});
@@ -134,6 +138,23 @@ const MIGRATIONS={
     if(!Array.isArray(d.fixedCandidates))d.fixedCandidates=[];
     // 兼容历史里可能出现的对象条目，归一成字符串（内容只由用户改，此处只做结构归一不改词面）
     d.fixedCandidates=d.fixedCandidates.map(x=>typeof x==='string'?x:(x&&typeof x.text==='string'?x.text:'')).filter(Boolean);
+  },
+  16:d=>{ // v3.15：生成行为——补开关/清单/画像（只补不覆盖，用户已有值不动）
+    if(typeof d.avoidOn!=='boolean')d.avoidOn=true;
+    if(!(d.avoidWindowDays>=1&&d.avoidWindowDays<=365))d.avoidWindowDays=7;
+    if(!(d.avoidWindowBatches>=1&&d.avoidWindowBatches<=500))d.avoidWindowBatches=30;
+    if(!(d.avoidThreshold>=2&&d.avoidThreshold<=10))d.avoidThreshold=3;
+    if(!d.avoidList||typeof d.avoidList!=='object'||Array.isArray(d.avoidList))d.avoidList={};
+    if(!Array.isArray(d.avoidSuppressed))d.avoidSuppressed=[];
+    if(!d.avoidClearedAt||typeof d.avoidClearedAt!=='object'||Array.isArray(d.avoidClearedAt))d.avoidClearedAt={};
+    if(typeof d.batchBiasOn!=='boolean')d.batchBiasOn=true;
+    if(typeof d.cxProfileOn!=='boolean')d.cxProfileOn=true;
+    if(!d.cxProfile||typeof d.cxProfile!=='object'||Array.isArray(d.cxProfile))d.cxProfile=structuredClone(DEFAULT.cxProfile);
+    else{
+      if(!(d.cxProfile.count>=0))d.cxProfile.count=0;
+      ['totalSum','clusterSum','layerSum','sceneSum'].forEach(k=>{if(!(d.cxProfile[k]>=0))d.cxProfile[k]=0});
+      if(!Array.isArray(d.cxProfile.samples))d.cxProfile.samples=[];
+    }
   }
 };
 // 从存档版本逐级升到 SCHEMA_VERSION；无版本视为 1。迁移只补不覆盖，故可重复执行。
@@ -150,7 +171,9 @@ let ui = {complexity:0, cxCustom:false, wordTarget:0, selected:null, reviewOf:nu
   view:'flow', wbTabs:[], wbActive:null, openBatches:{}, flowScroll:0, wbLineageOpen:{}, attachCardId:null,
   batchQueue:null,
   // v3.12：Roll 会话态（词片/层/展开），seedFromRoll 标记生成流水来源
-  roll:{pieces:[],layer:0,open:false}, seedFromRoll:false};
+  roll:{pieces:[],layer:0,open:false}, seedFromRoll:false,
+  // v3.15：生成行为会话态（每批重抽、不持久化）
+  currentBias:null, surpriseDiv:null, avoidAIPending:null, simDetail:null, genBehaviorOpen:true};
 // v3.8：工作台视图切换（整页；进入/返回保留流的滚动与折叠状态）
 function enterWorkbench(cardId){
   if(!cardId){const p=P();cardId=p.focusId||p.secondId||ui.selected||(p.cards.find(c=>c.state!=='discarded')||{}).id}
@@ -281,6 +304,17 @@ function load(){
     if(typeof merged.candidateHistoryOn!=='boolean')merged.candidateHistoryOn=true;
     if(!Array.isArray(merged.fixedCandidates))merged.fixedCandidates=[];
     if(!['custom','freq'].includes(merged.candidateSortMode))merged.candidateSortMode='custom';
+    // v3.15：生成行为字段合并兜底（迁移链已升级，这里防手工改存档时漏字段）
+    if(typeof merged.avoidOn!=='boolean')merged.avoidOn=true;
+    if(!(merged.avoidWindowDays>=1&&merged.avoidWindowDays<=365))merged.avoidWindowDays=7;
+    if(!(merged.avoidWindowBatches>=1&&merged.avoidWindowBatches<=500))merged.avoidWindowBatches=30;
+    if(!(merged.avoidThreshold>=2&&merged.avoidThreshold<=10))merged.avoidThreshold=3;
+    if(!merged.avoidList||typeof merged.avoidList!=='object'||Array.isArray(merged.avoidList))merged.avoidList={};
+    if(!Array.isArray(merged.avoidSuppressed))merged.avoidSuppressed=[];
+    if(!merged.avoidClearedAt||typeof merged.avoidClearedAt!=='object'||Array.isArray(merged.avoidClearedAt))merged.avoidClearedAt={};
+    if(typeof merged.batchBiasOn!=='boolean')merged.batchBiasOn=true;
+    if(typeof merged.cxProfileOn!=='boolean')merged.cxProfileOn=true;
+    if(!merged.cxProfile||typeof merged.cxProfile!=='object'||Array.isArray(merged.cxProfile))merged.cxProfile=structuredClone(DEFAULT.cxProfile);
     if(!['balanced','persona','outfit'].includes(merged.genBias))merged.genBias='balanced';
     if(typeof merged.collision!=='boolean')merged.collision=false;
     if(![1,2].includes(+merged.collisionCount))merged.collisionCount=1;

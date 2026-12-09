@@ -23,6 +23,7 @@
   "21-render.js",
   "22-workbench.js",
   "23-lineage.js",
+  "30-genbehavior.js",
   "24-metrics.js",
   "25-roll-data.js",
   "26-roll-graph.js",

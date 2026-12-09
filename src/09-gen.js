@@ -16,6 +16,9 @@ async function generate(){
   ui.collisionPick=pickCollision();
   ui.collisionLanding=ui.collisionPick?(1+Math.floor(Math.random()*slotPlan().length)):null;
   ui.ctxTiredDropped=false;
+  // v3.15：每批开写前抽一次轻偏向与惊喜位分歧源（偏向可关；定向任务不走分歧源）
+  ui.currentBias=pickBatchBias();
+  ui.surpriseDiv=pickSurpriseDivergence();
   // v3.0：单维受控随机 —— 每批开跑前纯随机挑一个维度（不读偏好/记忆/维度面板）
   ui.singleDim=(S.surpriseMode==='single')?pickSingleDim():null;
   try{
@@ -42,6 +45,10 @@ async function generate(){
       if(ui.collisionPick&&ui.collisionLanding===i+1)meta.inspiration=ui.collisionPick.map(x=>x.text);
       // v3.0：单维受控随机——把本批挑中的维度标到惊喜卡上（免疫偏好/记忆/维度设置不变）
       if(ui.singleDim&&normSlots[i]==='surprise')meta.singleDim=ui.singleDim.group;
+      // v3.15：本批偏向可见、惊喜位分歧源小字标注、出生档位快照（供密度校验用出生档）
+      if(ui.currentBias)meta.batchBias=ui.currentBias;
+      if(ui.surpriseDiv&&normSlots[i]==='surprise')meta.surpriseSource={kind:ui.surpriseDiv.kind,detail:ui.surpriseDiv.detail};
+      meta.cxLevel=currentComplexity();
       // v3.0：参考图锚点快照写入卡 meta（锚点不是偏好/记忆/维度，惊喜位也带，免疫规则不冲突）
       if(anchors)meta.anchors=anchors;
       // 三层文字规格：优先用生成器给的 layers/machine；API 解析只给 prose 时现场补齐
@@ -69,6 +76,10 @@ async function generate(){
     if(ui.lastModelUse){['lang','img'].forEach(s=>{if(ui.lastModelUse[s])models[s]={role:ui.lastModelUse[s].role,model:ui.lastModelUse[s].model}})}
     const switched=!!(ui.lastModelUse&&((ui.lastModelUse.lang&&ui.lastModelUse.lang.role==='backup')||(ui.lastModelUse.img&&ui.lastModelUse.img.role==='backup')));
     (p.batchLog||(p.batchLog=[])).push({batchId,at:Date.now(),count:cards.length,usage:batchUsage,models,switched,retried:!!ui.batchRetried});
+    // v3.15：生成后本地统计（零请求）与出口相似标记（只标记，不删卡不重抽），须在 batchLog 落定后跑
+    const inserted=p.cards.filter(c=>c.batchId===batchId);
+    const simCount=markSimilarities(inserted,batchId);
+    recomputeAvoidStats();
     unlockPresets(); // v3.0：第一批初稿之后才呈现套餐（示例固着实验结论）
     // 偏好命中追踪：demo 用卡片 meta.prefId，API 用 buildPrefBlock 记录的 id
     const hitMetas=cards.map(c=>c.meta||null);
@@ -85,10 +96,11 @@ async function generate(){
     // v3.9：碰撞配料可见、腻了段超预算出声（不静默丢弃）
     const collNote=ui.collisionPick?`（已撞入灵感配料：${ui.collisionPick.map(x=>x.text).join('、')}）`:'';
     const tiredNote=ui.ctxTiredDropped?' ⚠腻了清单超出上下文预算，明细未发送（去记忆区调大预算或删几条）':'';
+    const simNote=simCount?'（'+simCount+' 张与近窗相似，已标记，可自己点重抽）':'';
     ui.batchRetried=false;
-    if(fbCount===cards.length)toast('⚠ 这一批没能从模型拿到卡'+retriedNote+'，显示的是本地兜底（已标注），不代表模型真实水平'+tiredNote);
-    else if(fbCount>0)toast('⚠ 部分卡是本地兜底（已标注）'+retriedNote+'，不代表模型真实水平'+tiredNote);
-    else toast((dimsWereUsed?`已生成一批 ${cards.length} 张（维度持续生效，点「清空维度」才失效）`:`已生成一批 ${cards.length} 张概念卡`)+retriedNote+collNote+tiredNote);
+    if(fbCount===cards.length)toast('⚠ 这一批没能从模型拿到卡'+retriedNote+'，显示的是本地兜底（已标注），不代表模型真实水平'+tiredNote+simNote);
+    else if(fbCount>0)toast('⚠ 部分卡是本地兜底（已标注）'+retriedNote+'，不代表模型真实水平'+tiredNote+simNote);
+    else toast((dimsWereUsed?`已生成一批 ${cards.length} 张（维度持续生效，点「清空维度」才失效）`:`已生成一批 ${cards.length} 张概念卡`)+retriedNote+collNote+tiredNote+simNote);
   }catch(err){
     notify('这一批没能生成。先看下设置里的接口地址、密钥和模型名填对没有；也可以切回演示模式先玩一遍。',err&&err.message?err.message:String(err));
   }finally{

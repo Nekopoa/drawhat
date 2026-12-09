@@ -7,7 +7,7 @@ function applyStageVisibility(){
 }
 function renderAll(){
   renderCards();renderImages();renderStats();renderSeries();renderTargetBar();applyStageVisibility();
-  renderClaimHint();renderBin();syncBiasUI();syncCollisionUI();
+  renderClaimHint();renderBin();syncBiasUI();syncCollisionUI();renderGenBehavior();
   // 复盘只在工作台里渲染（数据不动）
   if(ui.view==='wb')renderWorkbench();
   else{const rc=document.getElementById('reviewContent');if(rc)rc.innerHTML=''}
@@ -193,5 +193,15 @@ function cardBadgesHTML(c){
   if(c.state==='reviewed')out.push('<span class="cc-badge-mini">↻ 已复盘</span>');
   if(c.state==='final')out.push('<span class="cc-badge-mini">✓ 已定案</span>');
   if(c.promptText&&c.promptTarget&&c.promptTarget!==c.bornTarget&&c.bornTarget)out.push('<span class="cc-badge-mini">✎ 原文已改</span>');
+  // v3.15 D：惊喜位分歧源小字标注（定向任务无）
+  if(c.slot==='surprise'&&c.meta&&c.meta.surpriseSource)out.push('<span class="cc-badge-mini">✧ 惊喜位分歧源：'+esc(SURPRISE_SRC_CN[c.meta.surpriseSource.kind]||c.meta.surpriseSource.kind)+' · '+esc(String(c.meta.surpriseSource.detail||'').slice(0,28))+'</span>');
+  // v3.15 B：相似度标记只提示，点开看撞了什么，重抽须用户点
+  if(c.meta&&c.meta.similarTo&&c.meta.similarTo.length){
+    const n=c.meta.similarTo.length;
+    out.push(`<span class="cc-badge-mini warn">⚠ 与近窗 ${n} 张相似 <a href="#" data-act="sim-detail" data-id="${c.id}">看撞了什么</a> <button class="mini" data-act="sim-reroll" data-id="${c.id}">重抽这张</button></span>`);
+  }
+  // v3.15 E：生成后按同一口径粗计总量，偏离所选档位只提示
+  const cxNote=cxDensityNote(c);
+  if(cxNote)out.push('<span class="cc-badge-mini">'+esc(cxNote)+'</span>');
   return out.length?`<div class="cc-badges">${out.join('')}</div>`:'';
 }

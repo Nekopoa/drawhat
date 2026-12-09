@@ -214,7 +214,16 @@ function onCardAction(e){
   }
   else if(act==='select'){ui.selected=id;refreshCurrentView();toast('已设为当前这张，可去出图或复盘')}
   else if(act==='discard')discard(id);
-  else if(act==='final'){const c=P().cards.find(x=>x.id===id);if(c){c.state='final';save();renderAll();toast('这张收好了 → 去设置里「导出作品」')}}
+  else if(act==='final'){const c=P().cards.find(x=>x.id===id);if(c){c.state='final';const cxAdd=recordCxProfile(c);save();renderAll();toast('这张收好了 → 去设置里「导出作品」'+(cxAdd?'（已计入你的复杂度画像）':''))}}
+  else if(act==='sim-detail'){showSimilarDetail(id);return}
+  else if(act==='sim-reroll'){rerollSimilar(id);return}
+  else if(act==='reroll-bias'){rerollBatchBias();return}
+  else if(act==='avoid-ai'){startAvoidAI();return}
+  else if(act==='avoid-adopt'){adoptAvoidAI();return}
+  else if(act==='avoid-clear'){clearAvoidList(t.dataset.model);return}
+  else if(act==='avoid-del'){removeAvoidItem(t.dataset.model,t.dataset.text);return}
+  else if(act==='cx-clear'){clearCxProfile();return}
+  else if(act==='genbehavior-toggle'){ui.genBehaviorOpen=!ui.genBehaviorOpen;renderGenBehavior();return}
   else if(act==='review'){startReviewFor(id)}
 }
 document.getElementById('cards').addEventListener('click',onCardAction);

@@ -142,10 +142,10 @@ test('10 复盘无图给明示状态；复制统一反馈入口存在', () => {
   assert.equal(typeof ctx.copyTextRaw,'function');
 });
 
-// 附加：迁移链升到15且固定词库归一为字符串数组
-test('附 迁移15：candidateSortMode存在；固定词库归一字符串数组', () => {
+// 附加：迁移链升到当前版本且固定词库归一为字符串数组
+test('附 迁移当前版本：candidateSortMode存在；固定词库归一字符串数组', () => {
   const { ctx } = loadApp();quiet(ctx);
-  assert.equal(ctx.SCHEMA_VERSION,15);
+  assert.equal(ctx.SCHEMA_VERSION,16);
   ctx.S.fixedCandidates=['甲',{text:'乙',order:1}];
   // 通过 load 重跑迁移不易，这里验证归一函数fixedTexts兼容对象条目
   assert.deepEqual(ctx.fixedTexts(),['甲','乙']);

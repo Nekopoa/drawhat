@@ -99,6 +99,15 @@ function loadApp(opts = {}) {
       // v3.14：候选/用途常量（词法 const）；函数声明自动挂 globalThis，无需桥接。
       def('PURPOSE_OPTIONS',()=>PURPOSE_OPTIONS);
       def('CANDIDATE_SEEDS',()=>CANDIDATE_SEEDS);
+      // v3.15：生成行为常量（词法 const）；函数声明自动挂 globalThis，无需桥接。
+      def('COMPLEXITY',()=>COMPLEXITY);
+      def('AVOID_SCENE_WORDS',()=>AVOID_SCENE_WORDS);
+      def('AVOID_DESIGN_WORDS',()=>AVOID_DESIGN_WORDS);
+      def('AVOID_ELEMENT_LEX',()=>AVOID_ELEMENT_LEX);
+      def('BIAS_POOL',()=>BIAS_POOL);
+      def('FAR_SCENE',()=>FAR_SCENE);
+      def('DIM_MUTATION',()=>DIM_MUTATION);
+      def('SURPRISE_SRC_CN',()=>SURPRISE_SRC_CN);
     })();
   `;
   vm.runInContext(script + bridge, ctx, { filename: 'index.html<script>' });

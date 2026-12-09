@@ -98,6 +98,9 @@ function checkCard(c){
   scopes.push({scope:'hook',text:String(c.layers.hook||'')});
   if(!main)scopes.push({scope:'prose',text:String(c.prose||'')});
   const hits=[];
+  // v3.15 F 项：同批/近窗多卡连续套同一「前景…中景…背景」版式时出声提示（只提示，不自动改写）
+  const layoutHit=layoutRepeatHit(c);
+  if(layoutHit)hits.push(layoutHit);
   for(const sc of scopes){
     const text=sc.text;if(!text)continue;
     for(const r of CHECK_RULES){

@@ -482,15 +482,18 @@ img.anchor-thumb{width:34px;height:34px;object-fit:cover;border-radius:5px;borde
 
 /* ---------- Governance drawer ---------- */
 .drawer{
-  position:fixed;top:0;right:0;height:100vh;width:380px;max-width:92vw;
+  position:fixed;top:0;right:0;height:100vh;max-height:100dvh;width:380px;max-width:92vw;
   background:var(--panel);border-left:1px solid var(--border);z-index:60;
   transform:translateX(105%);transition:transform .25s cubic-bezier(.4,0,.2,1);
   box-shadow:-10px 0 40px rgba(0,0,0,.3);display:flex;flex-direction:column
 }
 .drawer.open{transform:translateX(0)}
-.drawer-head{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.drawer-head{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex:none}
 .drawer-head h3{margin:0;font-size:15px;flex:1}
-.drawer-body{padding:20px;overflow-y:auto;flex:1}
+/* v3.15 G：根因是 flex 列里 .drawer-body 默认 min-height:auto 被内容撑开，overflow-y 失效；
+   1920 宽屏内容行更多，面板被裁进折线以下滚不出来。钉死 min-height:0 让 flex item 可收缩，
+   滚动真正落在 body 上；overscroll 防止滚到顶带动整页。 */
+.drawer-body{padding:20px;overflow-y:auto;flex:1 1 auto;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .tabs{display:flex;gap:4px;background:var(--card2);border-radius:9px;padding:4px;margin-bottom:18px}
 .tabs button{flex:1;background:transparent;border:none;border-radius:7px;padding:7px;color:var(--muted);font-size:12px;font-weight:600}
 .tabs button.active{background:var(--panel);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.15)}
@@ -600,6 +603,24 @@ body.wb-mode .top .wb-back-btn{display:inline-flex}
 .cc-icon.attach:hover{border-color:var(--accent2);color:var(--accent2)}
 .cc-badges{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 8px}
 .cc-badge-mini{font-size:10px;padding:1px 7px;border-radius:20px;background:var(--card2);color:var(--muted);border:1px solid var(--border)}
+.cc-badge-mini.warn{border-color:rgba(242,166,90,.55);color:var(--warm);background:rgba(242,166,90,.08)}
+.cc-badge-mini a{color:inherit}
+/* v3.15 生成行为面板（避让/偏向/复杂度画像，全本地可控） */
+.gen-behavior{border:1px solid var(--border);border-radius:var(--r);background:var(--card);margin:0 0 18px;overflow:hidden}
+.gb-head{display:flex;align-items:center;gap:9px;padding:11px 14px;cursor:pointer;font-size:12.5px;font-weight:700}
+.gb-head .gb-chevron{color:var(--faint);font-size:11px}
+.gb-head .gb-spacer{flex:1}
+.gb-body{padding:0 14px 14px;border-top:1px dashed var(--border)}
+.gb-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:11px}
+.gb-row .gb-k{font-size:11px;color:var(--faint);min-width:62px}
+.gb-row input[type=number]{width:66px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:4px 6px;font-size:11px}
+.gb-bias{font-size:11.5px;padding:4px 10px;border-radius:20px;border:1px solid rgba(139,124,246,.45);background:rgba(139,124,246,.10);color:var(--accent)}
+.gb-avoid-item{display:inline-flex;align-items:center;gap:5px;font-size:11px;background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:2px 5px 2px 9px;margin:3px 4px 0 0}
+.gb-avoid-item .gb-src{font-size:9px;color:var(--faint)}
+.gb-avoid-item button{background:transparent;border:none;color:var(--faint);cursor:pointer;font-size:12px;line-height:1;padding:0 2px}
+.gb-avoid-item button:hover{color:var(--red)}
+.gb-note{font-size:10.5px;color:var(--faint);line-height:1.6;margin-top:8px}
+.gb-pending{border:1px dashed var(--accent2);border-radius:8px;padding:8px 10px;margin-top:8px;font-size:11px;line-height:1.6}
 
 /* 认领提示条 + 一次性轻提示 + 全局拖放遮罩 */
 .claim-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(79,195,247,.08);border:1px solid rgba(79,195,247,.4);border-radius:11px;padding:10px 14px;margin:0 0 16px;font-size:12.5px}
@@ -1045,6 +1066,12 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       </div>
     </div>
   </section>
+
+  <!-- v3.15 生成行为面板：避让/偏向/复杂度画像，全部可见可控、全本地打底 -->
+  <div class="gen-behavior" id="genBehavior">
+    <div class="gb-head" data-act="genbehavior-toggle"><span class="gb-chevron" id="gbChevron">▾</span>生成行为 · 自动避让 / 本批偏向 / 复杂度画像<span class="gb-spacer"></span><span id="gbSummary" style="font-weight:400;font-size:10.5px;color:var(--faint)"></span></div>
+    <div class="gb-body" id="genBehaviorBody"></div>
+  </div>
 
   <!-- Cards -->
   <div class="section-head">

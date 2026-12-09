@@ -237,10 +237,13 @@ function profileSummary(pf){
 // ===== v3.4 复杂度三档 =====
 // 复杂度是能力约束（物理），全批生效含放飞卡；放飞卡只豁免"口味收窄"，不豁免模型读不懂的复杂度。
 const COMPLEXITY={
-  1:{name:'简单',maxImage:45,maxTags:3,maxElements:2,words:45,hint:'单主体、单动作、背景干净'},
-  2:{name:'标准',maxImage:75,maxTags:4,maxElements:4,words:75,hint:'现行规格：主体动作→空间→光色'},
-  3:{name:'丰富',maxImage:110,maxTags:6,maxElements:9,words:110,hint:'允许多元素、多关系、背景叙事'}
+  1:{name:'简单',maxImage:45,maxTags:3,maxElements:2,words:45,totalMin:3,totalMax:5,hint:'单主体、单动作、背景干净'},
+  2:{name:'标准',maxImage:75,maxTags:4,maxElements:4,words:75,totalMin:6,totalMax:9,hint:'现行规格：主体动作→空间→光色'},
+  3:{name:'丰富',maxImage:110,maxTags:6,maxElements:9,words:110,totalMin:10,totalMax:15,hint:'允许多元素、多关系、背景叙事'}
 };
+// v3.15 E 项：总量＝细节簇数＋服装层数＋场景元素数。区间依据：细节组织法要求 2–3 簇、
+// 服装六层栈挑 2–3 处工艺细节（约 2–4 层）、场景元素数沿用旧档 2/4/9 的量级，三段相加取档位上下沿。
+// 总量是封顶区间，不是分项配额；字数只作参考信息。
 // 当前档：记住开关开→用设置默认；否则会话级 ui 选择；都没选→命中档案的复杂度默认；再没有→标准
 function currentComplexity(){
   if(S.rememberComplexity&&[1,2,3].includes(+S.complexityDefault))return +S.complexityDefault;
@@ -255,7 +258,7 @@ function currentWordTarget(){
   return COMPLEXITY[currentComplexity()].words;
 }
 function complexityRuleLine(){
-  const cx=COMPLEXITY[currentComplexity()],t=currentWordTarget();
-  const el=t<=45?3:t<=75?4:t<=110?5:6; // 元素数只在低段给参考，>110 不再加码
-  return `\n【画面句目标约 ${t} 字】这是给模型的软目标与方向感，不是硬约束：按完整句子写，不要为凑字数截断或切半句。参考元素数约 ${el} 个；本批所有卡（含放飞卡）按此执行。槽位标签只写判断得出的，写不出就省略、不要凑默认值，最多 ${cx.maxTags} 个。复杂度是模型读得懂读不懂的能力约束，不是口味偏好——放飞卡豁免的是偏好/记忆的收窄，不豁免本档位。`;
+  const lv=currentComplexity(),cx=COMPLEXITY[lv],t=currentWordTarget(),r=cxRange(lv);
+  // v3.15 E 项：只给总量区间与分配自由，不拆分项配额；字数降为参考信息（软目标口径不变，不当截断刀）。
+  return `\n【本批复杂度·总量制】所选档位「${cx.name}」的总量区间为 ${r.min}–${r.max}。总量＝细节簇数＋服装层数＋场景元素数之和，按可数结构粗计；这是封顶区间不是配额，不必凑满、也不按每个维度定额。分配自由、鼓励有主攻维度：可把结构集中在主体或某一簇，不要平均摊开。字数约 ${t} 字仅作参考信息（方向感，不是截断刀，不要为凑字数切半句）。槽位标签只写判断得出的，写不出就省略、不要凑默认值，最多 ${cx.maxTags} 个。复杂度是模型读得懂读不懂的能力约束，不是口味偏好——惊喜位豁免的是偏好/记忆的收窄，不豁免本档位。`;
 }

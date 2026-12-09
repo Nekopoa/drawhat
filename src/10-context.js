@@ -151,7 +151,10 @@ async function apiGenerate(seed,anchor,anchors,singleDim){
   const surpriseNo=want; // 惊喜位永远是最后一张
   const dimLine=dims.length?`\n本批维度倾向（仅作软指南，非惊喜位尽量靠拢；卡${surpriseNo}惊喜位必须无视这些倾向、按下面惊喜位模式处理）：${dims.join('；')}`:'';
   // v3.1：惊喜位索引随批大小变化（不再是写死的卡3）；单维随机只推一维，不读偏好/记忆/维度设置
-  const singleLine=singleDim?`\n【卡${surpriseNo}·惊喜位·单维受控随机】本批随机挑中的维度是「${singleDim.group}」，请只在这一维上明显偏离其他卡（往远处推：${singleDim.phrase}），其余维度与其他卡保持同一基准。不要参考用户偏好/记忆/维度设置。`:`\n【卡${surpriseNo}·惊喜位】完全自由发散，不受任何偏好/记忆/维度设置影响。`;
+  const singleLine=singleDim?`\n【卡${surpriseNo}·惊喜位·单维受控随机】本批随机挑中的维度是「${singleDim.group}」，请只在这一维上明显偏离其他卡（往远处推：${singleDim.phrase}），其余维度与其他卡保持同一基准。不要参考用户偏好/记忆/维度设置。`:`\n【卡${surpriseNo}·惊喜位】开放发散，不受任何偏好/记忆/维度设置影响；但必须按本批指定的结构性分歧源选题（见下）。`;
+  // v3.15：本批偏向（软斜，有锚点只作用于未锚定维度）+ 惊喜位分歧源（选题来源，不是软提示）
+  const batchBias=batchBiasLine(ui.currentBias,anchor);
+  const divLine=surpriseDivergenceLine(ui.surpriseDiv);
   // v3.9：设计倾向（软，不写配额）与灵感配料（用户亲手存的元素，随机落点，含惊喜位）
   const biasLine=designBiasLine();
   const collLine=ui.collisionPick&&ui.collisionLanding
@@ -161,7 +164,7 @@ async function apiGenerate(seed,anchor,anchors,singleDim){
   // v3.0 参考图锚点：多模态模型把图发过去；不支持的模型降级为文字描述，并在机器面注明参考图需求
   const anchorLine=anchor?`\n锚点（不可漂移）：${anchor}`:'';
   // v3.3：用户消息只留快变内容（输入与批次要求）；偏好/记忆已由 systemPrompt 注入系统提示尾段
-  const userBase=`${batchLine}\n输入：${seed||'（空，纯发散）'}${anchorLine}\n发散度：${S.divergence}%${dimLine}${singleLine}${biasLine}${collLine}`;
+  const userBase=`${batchLine}\n输入：${seed||'（空，纯发散）'}${anchorLine}\n发散度：${S.divergence}%${dimLine}${singleLine}${divLine}${biasLine}${batchBias}${collLine}`;
   // v3.4.1：分卡识别放宽后仍解析为 0 张真卡时，带一句格式提醒自动重试一次
   const FORMAT_REMIND='\n\n【输出格式提醒】请严格用「### 卡1·短标题」这样的分卡标题（## 卡1 或 **卡1** 也行），每张卡下面写「钩子｜…」和「画面｜…」两行；只输出卡本身，不要总结。';
   // v3.6：发送版只算一次（与模型/主备无关），多模态发送时用压缩版，原图存储与显示不变

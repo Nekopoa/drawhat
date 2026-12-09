@@ -166,8 +166,10 @@ function systemSegments(model){
   // v3.3：慢变内容放前缀，快变内容（偏好/记忆/失败记录）放尾段，以利前缀缓存。
   // 惊喜位免疫语义在 DIRECTOR_PROMPT 与本段都保留，不得削弱。
   const ctx=buildContextBlock();
-  const immune='\n\n【上下文适用范围】上述偏好/记忆/历史经验与腻了避让都是软提示，仅作参考；惊喜位对它们完全免疫，须按全域发散，不要让它受影响。';
-  return {stable, fast:'\n\n'+ctx+immune};
+  // v3.15 A 项：近期高频避让只注入当前写卡模型那一桶；关闭后不产生任何字符（软提示，不硬拦）。
+  const avoid=avoidLine(model||S.apiModel);
+  const immune='\n\n【上下文适用范围】上述偏好/记忆/历史经验、腻了避让与近期高频避让都是软提示，仅作参考；惊喜位对它们完全免疫，须按结构性分歧源选题，不要让它受影响。';
+  return {stable, fast:'\n\n'+ctx+(avoid?'\n\n'+avoid:'')+immune};
 
 }
 // 当前生效的系统提示词（完整字符串）——非 Anthropic 原样使用，一字不变
