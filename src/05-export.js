@@ -237,9 +237,13 @@ function compileResolved(c,opts){
     if(tags.length){body=body.replace(/[。.]$/,'')+'；关键标签：'+tags.join(', ')+'。';notes.push('附关键标签')}
     const r=applyNegStrategy(negs,d,tr,notes,body);body=r.body;block=r.block;
   }else{ // prose
+    // v3.14 D 项：Seedream 系仅在用户已点选用途时才把"用途与主体前置"，未选则不写用途、不自拟。
     const seedream=/seedream|即梦|豆包/i.test(card.model)||/用途|重要信息靠前|主体.*前/.test(d.structure||'');
     body=proseBody(v,tr,seedream);
-    if(seedream)notes.push('用途与主体前置');
+    if(seedream){
+      const pu=(typeof purposeCompile==='function')?purposeCompile(c,card,d):{prefix:'',note:''};
+      if(pu.prefix){body=pu.prefix+body;notes.push(pu.note||'已按你选的用途把用途与主体前置')}
+    }
     const st=stripFillers(body);
     if(st.hits.length){body=st.text;notes.push('已剔除质量填充词：'+st.hits.join('/'))}
     const r=applyNegStrategy(negs,d,tr,notes,body);body=r.body;block=r.block;
@@ -271,6 +275,10 @@ function compileExport(c,opts){
   }
   let body=raw,block='',tail='',ratioLine='';
   const fam=d?d.family:(card&&card.dialect?card.dialect.family:'prose');
+  // v3.14 D 项：用途是用户点选的出口标注——仅 Seedream 系且已选用途时，在原文最前加一个用途短语；
+  // 正文其余部分逐字不动（用途不改画面内容）。未选用途则这里什么也不加。
+  const pu=(typeof purposeCompile==='function')?purposeCompile(c,card,d):{prefix:'',note:''};
+  if(pu.prefix){body=pu.prefix+body;notes.push(pu.note||'已按你选的用途把用途前置（正文未改）')}
   // 换目标轻加工（出生目标 != 当前目标 时才有意义）；负面项按目标卡三态处理
   const negs=negativeItems(c);
   if(negs.length){

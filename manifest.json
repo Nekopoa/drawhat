@@ -26,5 +26,7 @@
   "24-metrics.js",
   "25-roll-data.js",
   "26-roll-graph.js",
-  "27-roll.js"
+  "27-roll.js",
+  "28-candidates.js",
+  "29-purpose.js"
 ]

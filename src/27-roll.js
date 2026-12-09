@@ -222,6 +222,28 @@ function rollPhrase(){
   if(!ui.roll||!ui.roll.pieces.length)return '';
   return ui.roll.pieces.map(p=>p.w).join('、');
 }
+// v3.14 C 项：单片填入——点某词片把该词填入输入框；沿用建议框 applySuggestion 的「替换部分词/追加」边界口径，
+// 避免「已输入猫、点猫娘→猫猫娘」叠字。词间用空格分隔，与整组填入的顿号口径不同但都不制造重复。
+function rollFillOne(id){
+  if(!ui.roll)return;
+  const p=ui.roll.pieces.find(x=>x.id===id);if(!p)return;
+  const seed=document.getElementById('seed');if(!seed)return;
+  const cur=String(seed.value||''),pos=seed.selectionStart==null?cur.length:seed.selectionStart,end=seed.selectionEnd==null?pos:seed.selectionEnd;
+  let value,caret;
+  if(typeof applySuggestion==='function'){
+    // 单片按"词"填入：若光标前是正在输入的部分词且与本词前缀关系则替换，否则追加（前加空格分隔）。
+    const partial=cur.slice(0,pos);
+    const useReplace=partial.trim()&&p.w.indexOf(partial.trim())===0;
+    if(useReplace){const r=applySuggestion(cur,pos,end,p.w);value=r.value;caret=r.pos}
+    else{
+      const lead=cur&&!/\s$/.test(cur)?' ':'';
+      value=cur.slice(0,pos)+lead+p.w+cur.slice(end);caret=pos+lead.length+p.w.length;
+    }
+  }else{value=cur+p.w;caret=value.length}
+  seed.value=value;seed.focus();
+  try{seed.setSelectionRange(caret,caret)}catch(e){}
+  toast('已填入「'+p.w+'」');
+}
 function rollFillInput(){
   const phrase=rollPhrase();if(!phrase){toast('还没有词片');return}
   const seed=document.getElementById('seed');if(seed)seed.value=phrase;
@@ -250,19 +272,20 @@ function renderRoll(){
   if(box){
     box.innerHTML=pieces.length?pieces.map(p=>{
       const slotName=(ROLL_BY_SLOT[p.s]||{}).name||p.s;
-      // v3.13：整片点击锁/解锁（role=button + tabindex + aria-pressed，空格/回车可切）；锁定态双重区分（虚线描边+锁定标记，不只变色）。
-      // ↻ 移到词片外的旁置独立按钮，与锁定点击区不重叠，避免误触。
+      // v3.14 C 项：点词片 = 把该词填入输入框（单片可选）；锁定改回片上小钮 🔒；↻ 仍是片旁独立钮。
+      // 锁定态视觉双重区分保留（虚线描边 + ✓已锁文字标记，不靠颜色单通道）。
       return `<span class="roll-unit">
-        <span class="roll-piece ${p.locked?'locked':''}" data-act="lock" data-id="${p.id}" role="button" tabindex="0" aria-pressed="${p.locked?'true':'false'}" aria-label="${esc(p.w)}，${p.locked?'已锁定，点击解锁':'未锁定，点击锁定'}（空格或回车切换）" title="${esc(slotName)} · 点击锁定/解锁（空格或回车）">
+        <span class="roll-piece ${p.locked?'locked':''}" data-act="fill" data-id="${p.id}" role="button" tabindex="0" title="${esc(slotName)} · 点击把「${esc(p.w)}」填入输入框（空格或回车也可）">
           ${p.locked?'<span class="rp-lockmark" aria-hidden="true">✓ 已锁</span>':''}
           <span class="rp-w">${esc(p.w)}</span><span class="rp-slot">${esc(slotName)}</span>
+          <button class="rp-lock ${p.locked?'on':''}" data-act="lock" data-id="${p.id}" aria-pressed="${p.locked?'true':'false'}" aria-label="${p.locked?'解锁':'锁定'}${esc(p.w)}这片" title="${p.locked?'解锁这片':'锁定这片（整组重掷会保留）'}">${p.locked?'🔒':'🔓'}</button>
         </span>
         <button class="rp-reroll" data-act="reroll" data-id="${p.id}" aria-label="只换${esc(p.w)}这片" title="只换这片">↻</button>
       </span>`;
     }).join(''):'<span class="roll-empty">点「掷一组」先出骨架词片</span>';
   }
   const hint=document.getElementById('rollHint');
-  if(hint)hint.textContent=pieces.length?`${pieces.length} 片 · ${mode==='coherent'?'连贯（顺共现走）':'撞击（跨远簇）'} · 全本地零请求`:'先出骨架，再加细节；锁住的片整组重掷会保留';
+  if(hint)hint.textContent=pieces.length?`${pieces.length} 片 · ${mode==='coherent'?'连贯（顺共现走）':'撞击（跨远簇）'} · 点词片填入输入框、🔒 锁定、↻ 只换这片 · 全本地零请求`:'先出骨架，再加细节；锁住的片整组重掷会保留';
   const detailBtn=document.getElementById('rollAddDetail');
   if(detailBtn)detailBtn.disabled=!(ui.roll.layer>=1&&ui.roll.layer<2);
   // 设置面板回显
@@ -323,13 +346,16 @@ function initRollUI(){
   const piecesBox=document.getElementById('rollPieces');
   if(piecesBox)piecesBox.addEventListener('click',e=>{
     const b=e.target.closest('[data-act]');if(!b)return;
-    if(b.dataset.act==='lock')rollToggleLock(b.dataset.id);
-    else if(b.dataset.act==='reroll')rollRerollOne(b.dataset.id);
+    // 锁钮/↻ 是片上的独立控件，优先按 data-act 分派；点词片本体=填入。
+    if(b.dataset.act==='lock'){e.stopPropagation();rollToggleLock(b.dataset.id)}
+    else if(b.dataset.act==='reroll'){e.stopPropagation();rollRerollOne(b.dataset.id)}
+    else if(b.dataset.act==='fill')rollFillOne(b.dataset.id);
   });
-  // v3.13：键盘可达——词片 role=button，聚焦后空格/回车切换锁定；↻ 是原生按钮，回车/空格本就触发 click。
+  // v3.14：键盘可达——词片 role=button，聚焦后空格/回车=填入该词；锁钮/↻ 为原生按钮，回车/空格本就触发 click。
   if(piecesBox)piecesBox.addEventListener('keydown',e=>{
-    const piece=e.target.closest('.roll-piece[data-act="lock"]');if(!piece)return;
-    if(e.key===' '||e.key==='Enter'){e.preventDefault();rollToggleLock(piece.dataset.id)}
+    const piece=e.target.closest('.roll-piece[data-act="fill"]');if(!piece)return;
+    if(e.target.closest('button'))return; // 让片上小钮/↻ 的原生键盘行为生效
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();rollFillOne(piece.dataset.id)}
   });
   // 设置折叠
   const setTog=document.getElementById('rollSettingsToggle'),setBox=document.getElementById('rollSettings');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DrawHat v3.13 · 不知道画什么，从帽子里抽一批</title>
+<title>DrawHat v3.14 · 不知道画什么，从帽子里抽一批</title>
 <style>
 :root{
   --bg:#0e1014; --panel:#15181f; --card:#1b1f28; --card2:#222734;
@@ -105,6 +105,38 @@ header.top{
 .entry-pill span{display:block;font-size:11px;margin-top:2px;opacity:.85}
 .entry-pill.active{border-color:var(--accent);background:rgba(139,124,246,.10);box-shadow:inset 0 0 0 1px var(--accent)}
 .entry-pill.active b{color:var(--accent)}
+/* v3.14 D 项：工作台用途点选条（标注，不是生成指令） */
+.wb-purpose-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)}
+.pb-label{font-size:12px;color:var(--muted);font-weight:600}
+.pb-chip{background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;transition:.12s}
+.pb-chip:hover{border-color:var(--accent)}
+.pb-chip.on{border-color:var(--accent);background:rgba(139,124,246,.12);color:var(--accent);font-weight:600}
+.pb-clear{background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;text-decoration:underline}
+.pb-hint{font-size:11px;color:var(--muted);flex-basis:100%}
+/* v3.14 B 项：输入候选三件套（全本地） */
+.candidate-box{background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px 12px;margin-bottom:12px}
+.candidate-box.hidden,.candidate-reopen.hidden{display:none}
+.cd-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cd-title{font-size:12px;font-weight:700;color:var(--text);flex:1;min-width:180px}
+.cd-toggle{font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.cd-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.cd-chip{
+  display:inline-flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--border);
+  border-radius:8px;padding:4px 9px;font-size:12px;color:var(--text);cursor:pointer;transition:.12s;user-select:none
+}
+.cd-chip:hover{border-color:var(--accent)}
+.cd-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cd-chip.fixed{border-color:var(--accent2)}
+.cd-src{font-size:9px;font-weight:700;color:var(--muted);background:var(--card2);border-radius:4px;padding:0 4px}
+.cd-src.cd-fixed{color:var(--accent2)}
+.cd-empty{font-size:11px;color:var(--muted);font-style:italic}
+.cd-fixed{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;margin-top:9px;padding-top:8px;border-top:1px dashed var(--border)}
+.cd-fixed-label{font-size:11px;color:var(--muted);white-space:nowrap;padding-top:3px}
+.cd-fixed-list{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.cd-fixed-item{display:inline-flex;align-items:center;gap:3px;font-size:11px;background:var(--card);border:1px dashed var(--accent2);border-radius:7px;padding:2px 4px 2px 8px}
+.cd-fx-edit,.cd-fx-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:11px;padding:1px 4px;border-radius:4px}
+.cd-fx-edit:hover,.cd-fx-del:hover{color:var(--accent);background:var(--card2)}
+.candidate-reopen{background:none;border:none;color:var(--accent);font-size:11.5px;cursor:pointer;text-decoration:underline;margin-bottom:10px;padding:2px 0}
 .input-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .input-main{flex:1;min-width:260px}
 .input-actions{display:flex;flex-direction:column;gap:8px}
@@ -141,6 +173,14 @@ header.top{
 .rp-lockmark{font-size:10px;font-weight:700;color:var(--accent2);letter-spacing:.3px;white-space:nowrap}
 .rp-w{font-size:14px;font-weight:600;color:var(--text)}
 .rp-slot{font-size:10px;color:var(--muted);background:var(--card2);border-radius:5px;padding:1px 6px}
+/* v3.14 C 项：锁定改回片上小钮；词片本体点击=填入输入框。锁钮与 ↻ 各自独立点击区，不重叠。 */
+.rp-lock{
+  background:none;border:1px solid transparent;color:var(--muted);cursor:pointer;
+  font-size:13px;line-height:1;padding:3px 5px;border-radius:7px;min-width:24px;min-height:24px
+}
+.rp-lock:hover{background:var(--card2);border-color:var(--border)}
+.rp-lock.on{color:var(--accent2)}
+.rp-lock:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 /* v3.13：↻ 为词片外旁置独立按钮，与锁定点击区不重叠；移动端加大点击区 */
 .rp-reroll{
   background:none;border:1px solid var(--border);color:var(--muted);cursor:pointer;
@@ -799,7 +839,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
   <header class="top">
     <div class="brand">
       <div class="logo">✦</div>
-      <span>DrawHat</span><small>v3.13</small>
+      <span>DrawHat</span><small>v3.14</small>
     </div>
     <span class="proj-chip" id="curProjName" title="当前项目">我的探索</span>
     <span class="proj-chip hidden" id="curPresetChip" title="当前套用的角色预设"></span>
@@ -835,6 +875,9 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <button class="entry-pill active" data-entry="explore"><b>我还没想好画什么</b><span>从半句话发散一批</span></button>
       <button class="entry-pill" data-entry="directed"><b>我有设定，要变体</b><span>钉住不变项，只变其余</span></button>
     </div>
+    <!-- v3.14 B 项：输入候选三件套（常驻候选区，全本地零请求；整体可关、关闭持久化） -->
+    <div class="candidate-box" id="candidateBox"></div>
+    <button class="candidate-reopen hidden" id="candidateReopen" title="重新打开候选区">✨ 显示常用词候选</button>
     <div class="input-row">
       <div class="input-main">
         <label>灵感输入（可留空，纯发散）</label>

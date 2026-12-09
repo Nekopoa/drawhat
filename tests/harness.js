@@ -96,6 +96,9 @@ function loadApp(opts = {}) {
       def('NO_TEXT_RULE',()=>NO_TEXT_RULE);
       def('DETAIL_RULES',()=>DETAIL_RULES);
       def('VERSION_CARDS',()=>VERSION_CARDS);
+      // v3.14：候选/用途常量（词法 const）；函数声明自动挂 globalThis，无需桥接。
+      def('PURPOSE_OPTIONS',()=>PURPOSE_OPTIONS);
+      def('CANDIDATE_SEEDS',()=>CANDIDATE_SEEDS);
     })();
   `;
   vm.runInContext(script + bridge, ctx, { filename: 'index.html<script>' });

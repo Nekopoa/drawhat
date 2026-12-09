@@ -47,6 +47,7 @@ function renderWorkbench(){
     <section class="wb-sec" id="wbConcept">
       <h3>① 概念与原文 <span class="wb-sec-sub">选、复制、重写、相对调、体检——一卡的全部文字活</span></h3>
       <div class="concept-card ${ui.selected===c.id?'sel':''}" data-card="${c.id}">${cardWB}</div>
+      <div class="wb-purpose-bar" id="wbPurposeBar"></div>
     </section>
     <section class="wb-sec" id="wbImages">
       <h3>② 图区 <span class="wb-sec-sub">出图 / 配图 / 成图 / 改图轮次 / 全屏</span></h3>
@@ -77,6 +78,8 @@ function renderWorkbench(){
         <button class="mini" id="wbExportBtn">⬇ 导出作品包</button>
       </div>
     </section>`;
+  // v3.14 D 项：用途点选条（标注，用户点选存卡上，不改正文）
+  if(typeof renderPurposeBar==='function')renderPurposeBar(c);
   // 复盘区内容交给原 renderReview（数据语义不变）
   renderReview();
   // v3.8.1：手动重发一次只发一次——不走 renderWorkbench 的自动复盘补发，且带在途保护
