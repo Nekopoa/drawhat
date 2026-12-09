@@ -5,6 +5,8 @@ async function generate(){
   // v3.12：来自 Roll 骰子的种子标注来源，便于流水里区分（词组即用户输入原文）
   if(seed)logInput('输入原文',seed,ui.seedFromRoll?{from:'roll'}:null);
   ui.seedFromRoll=false;
+  // v3.14.1 第7条：流水写入后候选区若可见则即时重算（新词当场浮上来，不等刷新）
+  if(typeof refreshCandidateIfVisible==='function')refreshCandidateIfVisible();
   const anchor=anchorText();
   const anchors=hasAnchors()?anchorSnap():null; // v3.0：文字锚点之外的参考图锚点
   const btn=document.getElementById('genBtn');

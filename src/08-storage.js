@@ -175,6 +175,23 @@ function toast(msg,action){
   el.classList.add('show');
   clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),action?6000:1800);
 }
+// v3.14.1 第14条：全站复制统一入口。copyTextRaw 只管复制+失败可达降级（成功静默，供已有自定义 toast 的点复用）；
+// copyWithFeedback 在其上补一条成功 toast「已复制」。失败时弹出可选中文本框让用户手动复制，不再静默无声。
+function copyTextRaw(text,onDone){
+  const fallback=()=>{
+    notify('自动复制没成功，请手动复制下面的文本。','浏览器没给自动复制权限。请选中下面文本框里的文字，按 Ctrl/Cmd+C 复制。');
+    const box=document.getElementById('noticeCopyFallback');
+    if(box){box.classList.remove('hidden');const ta=box.querySelector('textarea');if(ta){ta.value=String(text||'');ta.focus();ta.select()}}
+  };
+  try{
+    if(navigator&&navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(String(text||'')).then(()=>{if(typeof onDone==='function')onDone()}).catch(fallback);
+    }else fallback();
+  }catch(e){fallback()}
+}
+function copyWithFeedback(text,label){
+  copyTextRaw(text,()=>toast('已复制'+(label?'「'+label+'」':'')));
+}
 // 重要反馈留在原地，不靠一闪而过的 toast
 function notify(main,detail){
   const bar=document.getElementById('noticeBar');

@@ -140,7 +140,7 @@ function renderCopyPanel(cardEl,id){
        <pre style="white-space:pre-wrap;font-size:11px">${esc(ui.copyTranslated.text)}</pre>
        <div class="cp-actions"><button class="mini" id="cpCopyTranslated">复制这版</button><button class="mini" id="cpSaveDialect">存为方言卡</button></div></div>`;
     document.getElementById('cpCopyTranslated').onclick=()=>{
-      navigator.clipboard?.writeText(ui.copyTranslated.text).catch(()=>{});
+      copyTextRaw(ui.copyTranslated.text);
       const c=P().cards.find(x=>x.id===id);if(c)metricUse(c);
       showCompileNote(`已按 ${ui.copyTranslated.model} 版复制（现翻 · ${ui.copyTranslated.verified?'按指南':'未核实：按通用写法'}）`);
       toast('现翻版已复制 → 已取用');
@@ -165,7 +165,8 @@ function doCopyWithTargets(id,targets,opts){
     parts.push(targets.length>1?`【版本 ${i+1} · ${label}】\n${r.text}`:r.text);
   });
   const text=parts.join('\n\n————\n\n');
-  navigator.clipboard?.writeText(text).catch(()=>{});
+  // v3.14.1 第14条：统一复制反馈（成功 toast / 失败可达降级）。这里标签用"提示词"，既有 showCompileNote 常驻说明保留。
+  copyWithFeedback(text,'提示词');
   metricUse(c);advance(c,'used');
   // lastCompile 记到卡上；作品包导出带「导出目标」
   c.lastCompile={target:targets[0],ar:ui.copyAr,at:Date.now(),labels,mode:useOriginal?'原文版':'编译版'};
@@ -291,7 +292,7 @@ function previewMachine(id){
   const rc=compileResolved(c,{target:t,ar,model:pImgModel()});
   const txt=`【原文版 · ${ro.card?ro.card.model:'通用版'}（默认出口）】\n${ro.text}\n${compileNote(ro.card,ro.notes)}\n\n————\n\n【编译版 · ${rc.card?rc.card.model:'通用版'}（备选）】\n${rc.text}\n${compileNote(rc.card,rc.notes)}`;
   if(S.mode==='api'&&S.apiKey&&confirm(txt+'\n\n复制「原文版」？')){
-    navigator.clipboard?.writeText(ro.text).catch(()=>{});toast('原文版已复制');
+    copyTextRaw(ro.text);toast('原文版已复制');
   }else alert(txt);
 }
 function advance(c,state){

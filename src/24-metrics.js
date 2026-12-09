@@ -48,7 +48,17 @@ function renderReview(){
     const ri=document.getElementById('reviewRetryInline');if(ri)ri.onclick=retryReview;
     return;
   }
-  if(!ui.reviewData){content.innerHTML='<div class="empty">复盘需要多模态 API，正在请求…</div>';return}
+  // v3.14.1 第15条：前置条件不满足时给明示状态+下一步，不再无限「正在请求…」
+  if(!ui.reviewData){
+    const hasImg=(P().images||[]).some(i=>i.cardId===c.id);
+    const rc=rvCfg(),apiReady=S.mode==='api'&&!!rc.key;
+    let msg,next;
+    if(!hasImg){msg='复盘需要先有一张配图';next='点②区的「🎨 生图」出一张，或「⊕ 配图」把外面的图归进来，再复盘。'}
+    else if(!apiReady){msg='复盘需要多模态 API';next='去 ⚙ 设置 → ①连接 填一个支持看图（多模态）的视觉模型，或切回演示模式看示例点评。'}
+    else{msg='正在请求多模态复盘…';next='模型看图需要一点时间；若长时间没响应会显示错误并给重试入口。'}
+    content.innerHTML=`<div class="empty" style="line-height:1.7"><b>${esc(msg)}</b><br><span style="font-size:11.5px">${esc(next)}</span></div>`;
+    return;
+  }
   const d=ui.reviewData;
   // v3.11 P0-2：演示数据常驻标注（可见文本），与真实模型产出明确区分
   const demoBanner=d._demo?'<div class="note" style="color:var(--accent2);border:1px dashed var(--accent2);border-radius:8px;padding:8px 10px;margin-bottom:12px">演示数据 · 非模型产出（下面是固定示例，未看你的图，别据此锁定下一轮）</div>':'';
@@ -167,7 +177,7 @@ function renderReview(){
       document.getElementById('retainInstruction').textContent=buildRetainInstruction(c,chg.value)});
     document.getElementById('retainCopy').onclick=()=>{
       const out=document.getElementById('retainInstruction').textContent;
-      navigator.clipboard?.writeText(out).catch(()=>{});toast('改图指令已复制（含保留清单，可直接粘到外部软件）');
+      copyTextRaw(out);toast('改图指令已复制（含保留清单，可直接粘到外部软件）');
     };
     document.getElementById('retainIntoPrompt').onclick=()=>{
       const out=document.getElementById('retainInstruction').textContent;

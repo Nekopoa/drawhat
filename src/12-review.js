@@ -130,7 +130,7 @@ function demoRevised(c,notes){
 function revisedPrompt(){
   const c=P().cards.find(x=>x.id===ui.reviewOf);if(!c)return;
   const text=effectiveEditProse(c); // v3.0：复制的修订提示词也带保留清单
-  navigator.clipboard?.writeText(text).catch(()=>{});
+  copyTextRaw(text);
   toast('修订提示词已复制');
 }
 // 循环刹车：沿 parentId 往上数这是第几轮重出（原卡算第 0 轮）

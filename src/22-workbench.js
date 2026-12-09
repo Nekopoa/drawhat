@@ -45,7 +45,8 @@ function renderWorkbench(){
   const lineageOpen=!!ui.wbLineageOpen[c.id];
   body.innerHTML=`
     <section class="wb-sec" id="wbConcept">
-      <h3>① 概念与原文 <span class="wb-sec-sub">选、复制、重写、相对调、体检——一卡的全部文字活</span></h3>
+      <h3>① 概念与原文 <span class="wb-sec-sub">选、复制、重写、相对调、体检——一卡的全部文字活</span>
+        <button class="mini" id="wbCheckBtn" title="对当前卡执行可执行性体检">🩺 体检这张</button></h3>
       <div class="concept-card ${ui.selected===c.id?'sel':''}" data-card="${c.id}">${cardWB}</div>
       <div class="wb-purpose-bar" id="wbPurposeBar"></div>
     </section>
@@ -82,6 +83,13 @@ function renderWorkbench(){
   if(typeof renderPurposeBar==='function')renderPurposeBar(c);
   // 复盘区内容交给原 renderReview（数据语义不变）
   renderReview();
+  // v3.14.1 第13条：①区直达体检按钮——对当前卡执行同一套体检（与卡片「⋯更多→检查能不能画出来」同源），原入口保留。
+  const wbc=document.getElementById('wbCheckBtn');if(wbc)wbc.onclick=()=>{
+    ui.checkOpen[c.id]=!ui.checkOpen[c.id];
+    if(ui.checkOpen[c.id]){ui.checkHits[c.id]=checkCard(c);if(typeof enrichCheckLLM==='function')enrichCheckLLM(c.id)}
+    renderWorkbench();
+    toast(ui.checkOpen[c.id]?'已对这张卡做体检':'已收起体检结果');
+  };
   // v3.8.1：手动重发一次只发一次——不走 renderWorkbench 的自动复盘补发，且带在途保护
   const rb=document.getElementById('reviewBtn');if(rb)rb.onclick=()=>{
     ui.reviewData=null;ui.reviewError=null;

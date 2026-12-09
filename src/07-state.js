@@ -42,8 +42,10 @@ const DEFAULT = {
   // v3.14 B 项：输入候选三件套（跨项目，全局，全本地）。候选区整体开关 + 使用记录候选开关 + 用户固定框。
   // 固定框内容只由用户亲手增删改；这里只有空初始，无任何自动生成/AI 建议写入路径。
   candidateBoxOn:true, candidateHistoryOn:true, fixedCandidates:[],
+  // v3.14.1：固定词库排序模式——'custom'=用户自定顺序（默认，按 order）；'freq'=按使用记录频次显示（不改自定序数据）
+  candidateSortMode:'custom',
   projects:[], current:0,
-  schemaVersion:14 // v3.14：有序迁移链当前版本；旧存档按版本逐级升到 14
+  schemaVersion:15 // v3.14.1：有序迁移链当前版本；旧存档按版本逐级升到 15
 };
 // v3.1 槽位表：惊喜位恒 1，其余在安心位/探索位间平分（奇数时安心位多 1）
 const BATCH_SLOTS={3:['comfort','explore','surprise'],4:['comfort','comfort','explore','surprise'],
@@ -56,8 +58,8 @@ let corruptDetected=false, corruptKeys=[];
 // ===== v3.11：带 schemaVersion 的有序迁移链 =====
 // 每个迁移只做「补字段/改结构」，绝不覆盖用户已有值，幂等可重复跑。
 // 版本对应关系：1=最早无版本存档 2=API三段落点 3=方言/预算 4=模型档案/收藏 5=角色预设/压缩
-// 6=一次性提示/废弃态 7=灵感库/腻了 8=数据链(流水/提案/建议/检索) 9=tag清洗 10=原文优先/体检接原文 11=复盘多模态/迁移版本化 12=Roll灵感骰子设置 13=骰子词片与锁定态持久化 14=输入候选三件套开关与固定框
-const SCHEMA_VERSION=14;
+// 6=一次性提示/废弃态 7=灵感库/腻了 8=数据链(流水/提案/建议/检索) 9=tag清洗 10=原文优先/体检接原文 11=复盘多模态/迁移版本化 12=Roll灵感骰子设置 13=骰子词片与锁定态持久化 14=输入候选三件套开关与固定框 15=固定词库排序模式+条目结构化(text/order)
+const SCHEMA_VERSION=15;
 const MIGRATIONS={
   2:d=>{ // 三组 API 缺省字段补到顶层（旧存档只有写提示词组）
     ['imgBase','imgModel','imgSize','rvBase','rvModel'].forEach(k=>{if(typeof d[k]!=='string')d[k]=DEFAULT[k]});
@@ -126,6 +128,12 @@ const MIGRATIONS={
     if(typeof d.candidateBoxOn!=='boolean')d.candidateBoxOn=true;
     if(typeof d.candidateHistoryOn!=='boolean')d.candidateHistoryOn=true;
     if(!Array.isArray(d.fixedCandidates))d.fixedCandidates=[];
+  },
+  15:d=>{ // v3.14.1：排序模式 + 固定词库条目规范化。数组顺序即"自定顺序"，不引入 order 字段（沿用字符串数组，向后兼容）
+    if(!['custom','freq'].includes(d.candidateSortMode))d.candidateSortMode='custom';
+    if(!Array.isArray(d.fixedCandidates))d.fixedCandidates=[];
+    // 兼容历史里可能出现的对象条目，归一成字符串（内容只由用户改，此处只做结构归一不改词面）
+    d.fixedCandidates=d.fixedCandidates.map(x=>typeof x==='string'?x:(x&&typeof x.text==='string'?x.text:'')).filter(Boolean);
   }
 };
 // 从存档版本逐级升到 SCHEMA_VERSION；无版本视为 1。迁移只补不覆盖，故可重复执行。
@@ -272,6 +280,7 @@ function load(){
     if(typeof merged.candidateBoxOn!=='boolean')merged.candidateBoxOn=true;
     if(typeof merged.candidateHistoryOn!=='boolean')merged.candidateHistoryOn=true;
     if(!Array.isArray(merged.fixedCandidates))merged.fixedCandidates=[];
+    if(!['custom','freq'].includes(merged.candidateSortMode))merged.candidateSortMode='custom';
     if(!['balanced','persona','outfit'].includes(merged.genBias))merged.genBias='balanced';
     if(typeof merged.collision!=='boolean')merged.collision=false;
     if(![1,2].includes(+merged.collisionCount))merged.collisionCount=1;

@@ -201,10 +201,12 @@ function rollRerollAll(){
   return kept;
 }
 // 单片重掷：只换这一片，保持槽位与层。
+// v3.14.1 第10条：锁定片不可单片重掷（↻ 置灰禁用）；即使被程序调用也拒绝，与整组重掷"保留锁定片"口径一致。
 function rollRerollOne(id){
   if(!ui.roll)return;
   const idx=ui.roll.pieces.findIndex(p=>p.id===id);if(idx<0)return;
   const p=ui.roll.pieces[idx];
+  if(p.locked){renderRoll();return}
   const others=ui.roll.pieces.filter(x=>x.id!==id);
   const cfg=rollCfg(),mode=cfg.mode||'coherent';
   const w=rollPickForSlot(p.s,mode,others, mode==='clash'?ROLL_NEUTRAL_SLOTS.find(s=>s===p.s)||null:null)
@@ -222,33 +224,33 @@ function rollPhrase(){
   if(!ui.roll||!ui.roll.pieces.length)return '';
   return ui.roll.pieces.map(p=>p.w).join('、');
 }
-// v3.14 C 项：单片填入——点某词片把该词填入输入框；沿用建议框 applySuggestion 的「替换部分词/追加」边界口径，
-// 避免「已输入猫、点猫娘→猫猫娘」叠字。词间用空格分隔，与整组填入的顿号口径不同但都不制造重复。
+// v3.14.1 第4条：单片填入与候选片同口径——走 appendWithSep（部分词替换不加分隔、追加加顿号「、」）。
 function rollFillOne(id){
   if(!ui.roll)return;
   const p=ui.roll.pieces.find(x=>x.id===id);if(!p)return;
   const seed=document.getElementById('seed');if(!seed)return;
   const cur=String(seed.value||''),pos=seed.selectionStart==null?cur.length:seed.selectionStart,end=seed.selectionEnd==null?pos:seed.selectionEnd;
-  let value,caret;
-  if(typeof applySuggestion==='function'){
-    // 单片按"词"填入：若光标前是正在输入的部分词且与本词前缀关系则替换，否则追加（前加空格分隔）。
-    const partial=cur.slice(0,pos);
-    const useReplace=partial.trim()&&p.w.indexOf(partial.trim())===0;
-    if(useReplace){const r=applySuggestion(cur,pos,end,p.w);value=r.value;caret=r.pos}
-    else{
-      const lead=cur&&!/\s$/.test(cur)?' ':'';
-      value=cur.slice(0,pos)+lead+p.w+cur.slice(end);caret=pos+lead.length+p.w.length;
-    }
-  }else{value=cur+p.w;caret=value.length}
-  seed.value=value;seed.focus();
-  try{seed.setSelectionRange(caret,caret)}catch(e){}
+  const r=(typeof appendWithSep==='function')?appendWithSep(cur,pos,end,p.w)
+    :applySuggestion(cur,pos,end,p.w);
+  seed.value=r.value;seed.focus();
+  try{seed.setSelectionRange(r.pos,r.pos)}catch(e){}
   toast('已填入「'+p.w+'」');
 }
+// v3.14.1 第11条：整组填入改为「追加」到现有输入后（与单片/候选同顿号口径），不再静默覆盖。
+// 逐片追加：每加一片都重算光标位置，自然在词间加顿号；输入为空时第一片直接写入。
 function rollFillInput(){
   const phrase=rollPhrase();if(!phrase){toast('还没有词片');return}
-  const seed=document.getElementById('seed');if(seed)seed.value=phrase;
-  toast('已填入输入框，可继续修改');
-  if(seed)seed.focus();
+  const seed=document.getElementById('seed');if(!seed)return;
+  const had=String(seed.value||'').trim().length>0;
+  let cur=String(seed.value||''),pos=cur.length;
+  (ui.roll.pieces||[]).forEach(p=>{
+    const r=(typeof appendWithSep==='function')?appendWithSep(cur,pos,pos,p.w):applySuggestion(cur,pos,pos,p.w);
+    cur=r.value;pos=r.pos;
+  });
+  seed.value=cur;
+  try{seed.setSelectionRange(pos,pos)}catch(e){}
+  seed.focus();
+  toast(had?'已把这组词追加到输入框（没覆盖你原来的输入）':'已把这组词填入输入框');
 }
 // 出口②：以词组为种子走现有生成；原文即词组、流水标注来自 roll。
 function rollUseAsSeed(){
@@ -280,7 +282,7 @@ function renderRoll(){
           <span class="rp-w">${esc(p.w)}</span><span class="rp-slot">${esc(slotName)}</span>
           <button class="rp-lock ${p.locked?'on':''}" data-act="lock" data-id="${p.id}" aria-pressed="${p.locked?'true':'false'}" aria-label="${p.locked?'解锁':'锁定'}${esc(p.w)}这片" title="${p.locked?'解锁这片':'锁定这片（整组重掷会保留）'}">${p.locked?'🔒':'🔓'}</button>
         </span>
-        <button class="rp-reroll" data-act="reroll" data-id="${p.id}" aria-label="只换${esc(p.w)}这片" title="只换这片">↻</button>
+        <button class="rp-reroll" data-act="reroll" data-id="${p.id}" ${p.locked?'disabled aria-disabled="true"':''} aria-label="只换${esc(p.w)}这片" title="${p.locked?'先解锁才能换这片':'只换这片'}">↻</button>
       </span>`;
     }).join(''):'<span class="roll-empty">点「掷一组」先出骨架词片</span>';
   }

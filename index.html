@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DrawHat v3.14 · 不知道画什么，从帽子里抽一批</title>
+<title>DrawHat v3.14.1 · 不知道画什么，从帽子里抽一批</title>
 <style>
 :root{
   --bg:#0e1014; --panel:#15181f; --card:#1b1f28; --card2:#222734;
@@ -137,6 +137,29 @@ header.top{
 .cd-fx-edit,.cd-fx-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:11px;padding:1px 4px;border-radius:4px}
 .cd-fx-edit:hover,.cd-fx-del:hover{color:var(--accent);background:var(--card2)}
 .candidate-reopen{background:none;border:none;color:var(--accent);font-size:11.5px;cursor:pointer;text-decoration:underline;margin-bottom:10px;padding:2px 0}
+/* v3.14.1：候选区内联编辑/添加、截断提示、词库管理界面 */
+.cd-more-tip{font-size:10.5px;color:var(--muted);margin-top:6px}
+.cd-inline-add{display:flex;gap:6px;align-items:center;flex-basis:100%;margin-top:8px}
+.cd-inline-add input,.lx-add input,.cd-inline-edit{flex:1;min-width:120px;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-size:12px;color:var(--text)}
+.cd-inline-edit{max-width:150px}
+.cd-add-msg{font-size:10.5px;color:var(--accent2);min-width:0}
+.lx-modal{max-width:560px;width:min(560px,94vw)}
+.lx-sort{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:11.5px;color:var(--muted)}
+.lx-sort .mini.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.lx-count{margin-left:auto;color:var(--muted)}
+.lx-list{max-height:44vh;overflow-y:auto;border:1px solid var(--border);border-radius:9px;padding:6px;background:var(--card2)}
+.lx-row{display:flex;gap:6px;align-items:center;padding:5px 4px;border-bottom:1px dashed var(--border)}
+.lx-row:last-child{border-bottom:none}
+.lx-fill{flex:1;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:5px 9px;color:var(--text);font-size:12px;cursor:pointer}
+.lx-fill:hover{border-color:var(--accent)}
+.lx-freq{font-size:9.5px;color:var(--muted);background:var(--card2);border-radius:4px;padding:1px 5px}
+.lx-add{display:flex;gap:6px;align-items:center;margin-top:10px}
+.lx-collect-title{font-size:11.5px;color:var(--muted);margin:14px 0 6px;font-weight:600}
+.lx-collect-list{display:flex;gap:6px;flex-wrap:wrap}
+.lx-collect{display:inline-flex;gap:5px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:4px 9px;font-size:11.5px;color:var(--text);cursor:pointer}
+.lx-collect:hover{border-color:var(--accent)}
+.lx-collect span{font-size:9px;color:var(--muted)}
+.rp-reroll:disabled{opacity:.38;cursor:not-allowed;pointer-events:none}
 .input-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .input-main{flex:1;min-width:260px}
 .input-actions{display:flex;flex-direction:column;gap:8px}
@@ -471,8 +494,9 @@ img.anchor-thumb{width:34px;height:34px;object-fit:cover;border-radius:5px;borde
 .tabs{display:flex;gap:4px;background:var(--card2);border-radius:9px;padding:4px;margin-bottom:18px}
 .tabs button{flex:1;background:transparent;border:none;border-radius:7px;padding:7px;color:var(--muted);font-size:12px;font-weight:600}
 .tabs button.active{background:var(--panel);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.15)}
-.tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.tabs button{flex:1 1 0;min-width:0;padding:7px 3px;white-space:nowrap;font-size:11.5px}
+/* v3.14.1 第17条：13 个标签页改为换行布局——桌面与移动宽度下"开关"页都可见可点，不再滚不到 */
+.tabs{flex-wrap:wrap;overflow-x:visible;-webkit-overflow-scrolling:touch}
+.tabs button{flex:0 0 auto;min-width:44px;padding:7px 8px;white-space:nowrap;font-size:11.5px}
 .preset-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
 .preset-item.applied{border-color:var(--accent)}
 .preset-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -630,7 +654,8 @@ body.wb-mode .top .wb-back-btn{display:inline-flex}
 .queue-row .q-st{margin-left:auto;font-size:11px}
 .q-ok{color:var(--green)}.q-fail{color:var(--red)}.q-run{color:var(--accent2)}.q-wait{color:var(--faint)}
 
-.notice-bar{position:sticky;top:8px;z-index:99;max-width:1040px;margin:8px auto 0;background:rgba(217,75,85,.10);border:1px solid rgba(217,75,85,.45);border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;box-shadow:var(--shadow)}
+/* v3.14.1 第12条：错误横幅层级低于抽屉(60)/弹窗(80)，保证它指引用户去操作的设置控件不被自己挡住 */
+.notice-bar{position:sticky;top:8px;z-index:55;max-width:1040px;margin:8px auto 0;background:rgba(217,75,85,.10);border:1px solid rgba(217,75,85,.45);border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;box-shadow:var(--shadow)}
 .notice-bar .nb-main{flex:1;min-width:220px;font-size:13px;line-height:1.6;color:var(--text);font-weight:600}
 .notice-bar .nb-detail{flex-basis:100%;font-size:11px;color:var(--muted)}
 .notice-bar .nb-detail summary{cursor:pointer;color:var(--accent2)}
@@ -839,7 +864,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
   <header class="top">
     <div class="brand">
       <div class="logo">✦</div>
-      <span>DrawHat</span><small>v3.14</small>
+      <span>DrawHat</span><small>v3.14.1</small>
     </div>
     <span class="proj-chip" id="curProjName" title="当前项目">我的探索</span>
     <span class="proj-chip hidden" id="curPresetChip" title="当前套用的角色预设"></span>
@@ -855,6 +880,9 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
     <div class="nb-main" id="noticeMain"></div>
     <details class="nb-detail"><summary>详情</summary><pre id="noticeDetail"></pre></details>
     <button class="mini" id="noticeClose">关闭</button>
+    <div id="noticeCopyFallback" class="nb-copy-fallback hidden" style="flex-basis:100%">
+      <textarea readonly rows="4" placeholder="要复制的文本会显示在这里，请手动选中复制"></textarea>
+    </div>
   </div>
 
   <!-- ===== v3.8：抽卡流视图（与工作台整页切换） ===== -->
@@ -1325,7 +1353,18 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
 
     <details class="set-layer" id="setLayer3">
       <summary>③ 高级 · 备用模型、价格、配图严格程度、数据管理</summary>
-      <div class="form-row"><label>写提示词模型的价格（可选，填了才帮你算钱）</label><input id="apiPrice" type="number" min="0" step="any" placeholder="留空不算钱"></div>
+      <!-- v3.14.1 第16条：数据备份上移到 §③ 顶部（模型档案列表之前），不再埋在 30 条档案下方 -->
+      <div class="api-group" style="margin-top:6px">
+        <div class="api-group-title"><span class="g-icon">💾</span>数据备份与恢复</div>
+        <p class="g-sub">导出/恢复全部项目、卡片、图片、偏好、记忆、模型档案与收藏夹。换设备或清缓存前建议导出；密钥不会写进备份。</p>
+        <div class="row" style="margin:8px 0">
+          <button class="mini" id="backupExport">⧉ 导出全量备份</button>
+          <button class="mini" id="backupImportBtn">⬆ 导入备份恢复</button>
+          <input type="file" id="backupFile" accept=".json" class="hidden">
+        </div>
+        <div class="note" id="backupHint">导入时让你选：覆盖当前全部数据，或只把备份里的项目追加进来。</div>
+      </div>
+      <div class="form-row" style="margin-top:14px"><label>写提示词模型的价格（可选，填了才帮你算钱）</label><input id="apiPrice" type="number" min="0" step="any" placeholder="留空不算钱"></div>
       <details class="backup-cfg">
         <summary>＋ 备用写提示词模型（主模型失败/限流/超时自动换一次，会告诉你）</summary>
         <div class="form-row"><label>选服务商（可选）</label><select id="apiPreset2"></select></div>
@@ -1381,16 +1420,6 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
         <div id="profileEditBox" class="hidden"></div>
         <div id="profileList" class="profile-list" style="margin-top:10px"></div>
         <div class="note" style="margin-top:8px">想让 AI 帮你调研一份档案？把任务包里《模型档案调研包》的"调研任务书"整段发给任意能联网的 AI，把回包的 JSON 粘到上面即可。</div>
-      </div>
-      <div class="api-group" style="margin-top:16px">
-        <div class="api-group-title"><span class="g-icon">💾</span>数据备份与恢复</div>
-        <p class="g-sub">导出/恢复全部项目、卡片、图片、偏好、记忆、模型档案与收藏夹。换设备或清缓存前建议导出；密钥不会写进备份。</p>
-        <div class="row" style="margin:8px 0">
-          <button class="mini" id="backupExport">⧉ 导出全量备份</button>
-          <button class="mini" id="backupImportBtn">⬆ 导入备份恢复</button>
-          <input type="file" id="backupFile" accept=".json" class="hidden">
-        </div>
-        <div class="note" id="backupHint">导入时让你选：覆盖当前全部数据，或只把备份里的项目追加进来。</div>
       </div>
       <div class="note" id="storageStat" style="margin-top:12px">本机占用：计算中…</div>
       <button class="mini danger" id="resetProj" style="margin-top:12px">清空本项目</button>
@@ -2857,8 +2886,10 @@ const DEFAULT = {
   // v3.14 B 项：输入候选三件套（跨项目，全局，全本地）。候选区整体开关 + 使用记录候选开关 + 用户固定框。
   // 固定框内容只由用户亲手增删改；这里只有空初始，无任何自动生成/AI 建议写入路径。
   candidateBoxOn:true, candidateHistoryOn:true, fixedCandidates:[],
+  // v3.14.1：固定词库排序模式——'custom'=用户自定顺序（默认，按 order）；'freq'=按使用记录频次显示（不改自定序数据）
+  candidateSortMode:'custom',
   projects:[], current:0,
-  schemaVersion:14 // v3.14：有序迁移链当前版本；旧存档按版本逐级升到 14
+  schemaVersion:15 // v3.14.1：有序迁移链当前版本；旧存档按版本逐级升到 15
 };
 // v3.1 槽位表：惊喜位恒 1，其余在安心位/探索位间平分（奇数时安心位多 1）
 const BATCH_SLOTS={3:['comfort','explore','surprise'],4:['comfort','comfort','explore','surprise'],
@@ -2871,8 +2902,8 @@ let corruptDetected=false, corruptKeys=[];
 // ===== v3.11：带 schemaVersion 的有序迁移链 =====
 // 每个迁移只做「补字段/改结构」，绝不覆盖用户已有值，幂等可重复跑。
 // 版本对应关系：1=最早无版本存档 2=API三段落点 3=方言/预算 4=模型档案/收藏 5=角色预设/压缩
-// 6=一次性提示/废弃态 7=灵感库/腻了 8=数据链(流水/提案/建议/检索) 9=tag清洗 10=原文优先/体检接原文 11=复盘多模态/迁移版本化 12=Roll灵感骰子设置 13=骰子词片与锁定态持久化 14=输入候选三件套开关与固定框
-const SCHEMA_VERSION=14;
+// 6=一次性提示/废弃态 7=灵感库/腻了 8=数据链(流水/提案/建议/检索) 9=tag清洗 10=原文优先/体检接原文 11=复盘多模态/迁移版本化 12=Roll灵感骰子设置 13=骰子词片与锁定态持久化 14=输入候选三件套开关与固定框 15=固定词库排序模式+条目结构化(text/order)
+const SCHEMA_VERSION=15;
 const MIGRATIONS={
   2:d=>{ // 三组 API 缺省字段补到顶层（旧存档只有写提示词组）
     ['imgBase','imgModel','imgSize','rvBase','rvModel'].forEach(k=>{if(typeof d[k]!=='string')d[k]=DEFAULT[k]});
@@ -2941,6 +2972,12 @@ const MIGRATIONS={
     if(typeof d.candidateBoxOn!=='boolean')d.candidateBoxOn=true;
     if(typeof d.candidateHistoryOn!=='boolean')d.candidateHistoryOn=true;
     if(!Array.isArray(d.fixedCandidates))d.fixedCandidates=[];
+  },
+  15:d=>{ // v3.14.1：排序模式 + 固定词库条目规范化。数组顺序即"自定顺序"，不引入 order 字段（沿用字符串数组，向后兼容）
+    if(!['custom','freq'].includes(d.candidateSortMode))d.candidateSortMode='custom';
+    if(!Array.isArray(d.fixedCandidates))d.fixedCandidates=[];
+    // 兼容历史里可能出现的对象条目，归一成字符串（内容只由用户改，此处只做结构归一不改词面）
+    d.fixedCandidates=d.fixedCandidates.map(x=>typeof x==='string'?x:(x&&typeof x.text==='string'?x.text:'')).filter(Boolean);
   }
 };
 // 从存档版本逐级升到 SCHEMA_VERSION；无版本视为 1。迁移只补不覆盖，故可重复执行。
@@ -3087,6 +3124,7 @@ function load(){
     if(typeof merged.candidateBoxOn!=='boolean')merged.candidateBoxOn=true;
     if(typeof merged.candidateHistoryOn!=='boolean')merged.candidateHistoryOn=true;
     if(!Array.isArray(merged.fixedCandidates))merged.fixedCandidates=[];
+    if(!['custom','freq'].includes(merged.candidateSortMode))merged.candidateSortMode='custom';
     if(!['balanced','persona','outfit'].includes(merged.genBias))merged.genBias='balanced';
     if(typeof merged.collision!=='boolean')merged.collision=false;
     if(![1,2].includes(+merged.collisionCount))merged.collisionCount=1;
@@ -3380,6 +3418,23 @@ function toast(msg,action){
   }
   el.classList.add('show');
   clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),action?6000:1800);
+}
+// v3.14.1 第14条：全站复制统一入口。copyTextRaw 只管复制+失败可达降级（成功静默，供已有自定义 toast 的点复用）；
+// copyWithFeedback 在其上补一条成功 toast「已复制」。失败时弹出可选中文本框让用户手动复制，不再静默无声。
+function copyTextRaw(text,onDone){
+  const fallback=()=>{
+    notify('自动复制没成功，请手动复制下面的文本。','浏览器没给自动复制权限。请选中下面文本框里的文字，按 Ctrl/Cmd+C 复制。');
+    const box=document.getElementById('noticeCopyFallback');
+    if(box){box.classList.remove('hidden');const ta=box.querySelector('textarea');if(ta){ta.value=String(text||'');ta.focus();ta.select()}}
+  };
+  try{
+    if(navigator&&navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(String(text||'')).then(()=>{if(typeof onDone==='function')onDone()}).catch(fallback);
+    }else fallback();
+  }catch(e){fallback()}
+}
+function copyWithFeedback(text,label){
+  copyTextRaw(text,()=>toast('已复制'+(label?'「'+label+'」':'')));
 }
 // 重要反馈留在原地，不靠一闪而过的 toast
 function notify(main,detail){
@@ -3798,6 +3853,8 @@ async function generate(){
   // v3.12：来自 Roll 骰子的种子标注来源，便于流水里区分（词组即用户输入原文）
   if(seed)logInput('输入原文',seed,ui.seedFromRoll?{from:'roll'}:null);
   ui.seedFromRoll=false;
+  // v3.14.1 第7条：流水写入后候选区若可见则即时重算（新词当场浮上来，不等刷新）
+  if(typeof refreshCandidateIfVisible==='function')refreshCandidateIfVisible();
   const anchor=anchorText();
   const anchors=hasAnchors()?anchorSnap():null; // v3.0：文字锚点之外的参考图锚点
   const btn=document.getElementById('genBtn');
@@ -4546,7 +4603,7 @@ function renderCopyPanel(cardEl,id){
        <pre style="white-space:pre-wrap;font-size:11px">${esc(ui.copyTranslated.text)}</pre>
        <div class="cp-actions"><button class="mini" id="cpCopyTranslated">复制这版</button><button class="mini" id="cpSaveDialect">存为方言卡</button></div></div>`;
     document.getElementById('cpCopyTranslated').onclick=()=>{
-      navigator.clipboard?.writeText(ui.copyTranslated.text).catch(()=>{});
+      copyTextRaw(ui.copyTranslated.text);
       const c=P().cards.find(x=>x.id===id);if(c)metricUse(c);
       showCompileNote(`已按 ${ui.copyTranslated.model} 版复制（现翻 · ${ui.copyTranslated.verified?'按指南':'未核实：按通用写法'}）`);
       toast('现翻版已复制 → 已取用');
@@ -4571,7 +4628,8 @@ function doCopyWithTargets(id,targets,opts){
     parts.push(targets.length>1?`【版本 ${i+1} · ${label}】\n${r.text}`:r.text);
   });
   const text=parts.join('\n\n————\n\n');
-  navigator.clipboard?.writeText(text).catch(()=>{});
+  // v3.14.1 第14条：统一复制反馈（成功 toast / 失败可达降级）。这里标签用"提示词"，既有 showCompileNote 常驻说明保留。
+  copyWithFeedback(text,'提示词');
   metricUse(c);advance(c,'used');
   // lastCompile 记到卡上；作品包导出带「导出目标」
   c.lastCompile={target:targets[0],ar:ui.copyAr,at:Date.now(),labels,mode:useOriginal?'原文版':'编译版'};
@@ -4697,7 +4755,7 @@ function previewMachine(id){
   const rc=compileResolved(c,{target:t,ar,model:pImgModel()});
   const txt=`【原文版 · ${ro.card?ro.card.model:'通用版'}（默认出口）】\n${ro.text}\n${compileNote(ro.card,ro.notes)}\n\n————\n\n【编译版 · ${rc.card?rc.card.model:'通用版'}（备选）】\n${rc.text}\n${compileNote(rc.card,rc.notes)}`;
   if(S.mode==='api'&&S.apiKey&&confirm(txt+'\n\n复制「原文版」？')){
-    navigator.clipboard?.writeText(ro.text).catch(()=>{});toast('原文版已复制');
+    copyTextRaw(ro.text);toast('原文版已复制');
   }else alert(txt);
 }
 function advance(c,state){
@@ -5130,7 +5188,7 @@ function demoRevised(c,notes){
 function revisedPrompt(){
   const c=P().cards.find(x=>x.id===ui.reviewOf);if(!c)return;
   const text=effectiveEditProse(c); // v3.0：复制的修订提示词也带保留清单
-  navigator.clipboard?.writeText(text).catch(()=>{});
+  copyTextRaw(text);
   toast('修订提示词已复制');
 }
 // 循环刹车：沿 parentId 往上数这是第几轮重出（原卡算第 0 轮）
@@ -7158,7 +7216,8 @@ function renderWorkbench(){
   const lineageOpen=!!ui.wbLineageOpen[c.id];
   body.innerHTML=`
     <section class="wb-sec" id="wbConcept">
-      <h3>① 概念与原文 <span class="wb-sec-sub">选、复制、重写、相对调、体检——一卡的全部文字活</span></h3>
+      <h3>① 概念与原文 <span class="wb-sec-sub">选、复制、重写、相对调、体检——一卡的全部文字活</span>
+        <button class="mini" id="wbCheckBtn" title="对当前卡执行可执行性体检">🩺 体检这张</button></h3>
       <div class="concept-card ${ui.selected===c.id?'sel':''}" data-card="${c.id}">${cardWB}</div>
       <div class="wb-purpose-bar" id="wbPurposeBar"></div>
     </section>
@@ -7195,6 +7254,13 @@ function renderWorkbench(){
   if(typeof renderPurposeBar==='function')renderPurposeBar(c);
   // 复盘区内容交给原 renderReview（数据语义不变）
   renderReview();
+  // v3.14.1 第13条：①区直达体检按钮——对当前卡执行同一套体检（与卡片「⋯更多→检查能不能画出来」同源），原入口保留。
+  const wbc=document.getElementById('wbCheckBtn');if(wbc)wbc.onclick=()=>{
+    ui.checkOpen[c.id]=!ui.checkOpen[c.id];
+    if(ui.checkOpen[c.id]){ui.checkHits[c.id]=checkCard(c);if(typeof enrichCheckLLM==='function')enrichCheckLLM(c.id)}
+    renderWorkbench();
+    toast(ui.checkOpen[c.id]?'已对这张卡做体检':'已收起体检结果');
+  };
   // v3.8.1：手动重发一次只发一次——不走 renderWorkbench 的自动复盘补发，且带在途保护
   const rb=document.getElementById('reviewBtn');if(rb)rb.onclick=()=>{
     ui.reviewData=null;ui.reviewError=null;
@@ -7510,7 +7576,17 @@ function renderReview(){
     const ri=document.getElementById('reviewRetryInline');if(ri)ri.onclick=retryReview;
     return;
   }
-  if(!ui.reviewData){content.innerHTML='<div class="empty">复盘需要多模态 API，正在请求…</div>';return}
+  // v3.14.1 第15条：前置条件不满足时给明示状态+下一步，不再无限「正在请求…」
+  if(!ui.reviewData){
+    const hasImg=(P().images||[]).some(i=>i.cardId===c.id);
+    const rc=rvCfg(),apiReady=S.mode==='api'&&!!rc.key;
+    let msg,next;
+    if(!hasImg){msg='复盘需要先有一张配图';next='点②区的「🎨 生图」出一张，或「⊕ 配图」把外面的图归进来，再复盘。'}
+    else if(!apiReady){msg='复盘需要多模态 API';next='去 ⚙ 设置 → ①连接 填一个支持看图（多模态）的视觉模型，或切回演示模式看示例点评。'}
+    else{msg='正在请求多模态复盘…';next='模型看图需要一点时间；若长时间没响应会显示错误并给重试入口。'}
+    content.innerHTML=`<div class="empty" style="line-height:1.7"><b>${esc(msg)}</b><br><span style="font-size:11.5px">${esc(next)}</span></div>`;
+    return;
+  }
   const d=ui.reviewData;
   // v3.11 P0-2：演示数据常驻标注（可见文本），与真实模型产出明确区分
   const demoBanner=d._demo?'<div class="note" style="color:var(--accent2);border:1px dashed var(--accent2);border-radius:8px;padding:8px 10px;margin-bottom:12px">演示数据 · 非模型产出（下面是固定示例，未看你的图，别据此锁定下一轮）</div>':'';
@@ -7629,7 +7705,7 @@ function renderReview(){
       document.getElementById('retainInstruction').textContent=buildRetainInstruction(c,chg.value)});
     document.getElementById('retainCopy').onclick=()=>{
       const out=document.getElementById('retainInstruction').textContent;
-      navigator.clipboard?.writeText(out).catch(()=>{});toast('改图指令已复制（含保留清单，可直接粘到外部软件）');
+      copyTextRaw(out);toast('改图指令已复制（含保留清单，可直接粘到外部软件）');
     };
     document.getElementById('retainIntoPrompt').onclick=()=>{
       const out=document.getElementById('retainInstruction').textContent;
@@ -8285,10 +8361,12 @@ function rollRerollAll(){
   return kept;
 }
 // 单片重掷：只换这一片，保持槽位与层。
+// v3.14.1 第10条：锁定片不可单片重掷（↻ 置灰禁用）；即使被程序调用也拒绝，与整组重掷"保留锁定片"口径一致。
 function rollRerollOne(id){
   if(!ui.roll)return;
   const idx=ui.roll.pieces.findIndex(p=>p.id===id);if(idx<0)return;
   const p=ui.roll.pieces[idx];
+  if(p.locked){renderRoll();return}
   const others=ui.roll.pieces.filter(x=>x.id!==id);
   const cfg=rollCfg(),mode=cfg.mode||'coherent';
   const w=rollPickForSlot(p.s,mode,others, mode==='clash'?ROLL_NEUTRAL_SLOTS.find(s=>s===p.s)||null:null)
@@ -8306,33 +8384,33 @@ function rollPhrase(){
   if(!ui.roll||!ui.roll.pieces.length)return '';
   return ui.roll.pieces.map(p=>p.w).join('、');
 }
-// v3.14 C 项：单片填入——点某词片把该词填入输入框；沿用建议框 applySuggestion 的「替换部分词/追加」边界口径，
-// 避免「已输入猫、点猫娘→猫猫娘」叠字。词间用空格分隔，与整组填入的顿号口径不同但都不制造重复。
+// v3.14.1 第4条：单片填入与候选片同口径——走 appendWithSep（部分词替换不加分隔、追加加顿号「、」）。
 function rollFillOne(id){
   if(!ui.roll)return;
   const p=ui.roll.pieces.find(x=>x.id===id);if(!p)return;
   const seed=document.getElementById('seed');if(!seed)return;
   const cur=String(seed.value||''),pos=seed.selectionStart==null?cur.length:seed.selectionStart,end=seed.selectionEnd==null?pos:seed.selectionEnd;
-  let value,caret;
-  if(typeof applySuggestion==='function'){
-    // 单片按"词"填入：若光标前是正在输入的部分词且与本词前缀关系则替换，否则追加（前加空格分隔）。
-    const partial=cur.slice(0,pos);
-    const useReplace=partial.trim()&&p.w.indexOf(partial.trim())===0;
-    if(useReplace){const r=applySuggestion(cur,pos,end,p.w);value=r.value;caret=r.pos}
-    else{
-      const lead=cur&&!/\s$/.test(cur)?' ':'';
-      value=cur.slice(0,pos)+lead+p.w+cur.slice(end);caret=pos+lead.length+p.w.length;
-    }
-  }else{value=cur+p.w;caret=value.length}
-  seed.value=value;seed.focus();
-  try{seed.setSelectionRange(caret,caret)}catch(e){}
+  const r=(typeof appendWithSep==='function')?appendWithSep(cur,pos,end,p.w)
+    :applySuggestion(cur,pos,end,p.w);
+  seed.value=r.value;seed.focus();
+  try{seed.setSelectionRange(r.pos,r.pos)}catch(e){}
   toast('已填入「'+p.w+'」');
 }
+// v3.14.1 第11条：整组填入改为「追加」到现有输入后（与单片/候选同顿号口径），不再静默覆盖。
+// 逐片追加：每加一片都重算光标位置，自然在词间加顿号；输入为空时第一片直接写入。
 function rollFillInput(){
   const phrase=rollPhrase();if(!phrase){toast('还没有词片');return}
-  const seed=document.getElementById('seed');if(seed)seed.value=phrase;
-  toast('已填入输入框，可继续修改');
-  if(seed)seed.focus();
+  const seed=document.getElementById('seed');if(!seed)return;
+  const had=String(seed.value||'').trim().length>0;
+  let cur=String(seed.value||''),pos=cur.length;
+  (ui.roll.pieces||[]).forEach(p=>{
+    const r=(typeof appendWithSep==='function')?appendWithSep(cur,pos,pos,p.w):applySuggestion(cur,pos,pos,p.w);
+    cur=r.value;pos=r.pos;
+  });
+  seed.value=cur;
+  try{seed.setSelectionRange(pos,pos)}catch(e){}
+  seed.focus();
+  toast(had?'已把这组词追加到输入框（没覆盖你原来的输入）':'已把这组词填入输入框');
 }
 // 出口②：以词组为种子走现有生成；原文即词组、流水标注来自 roll。
 function rollUseAsSeed(){
@@ -8364,7 +8442,7 @@ function renderRoll(){
           <span class="rp-w">${esc(p.w)}</span><span class="rp-slot">${esc(slotName)}</span>
           <button class="rp-lock ${p.locked?'on':''}" data-act="lock" data-id="${p.id}" aria-pressed="${p.locked?'true':'false'}" aria-label="${p.locked?'解锁':'锁定'}${esc(p.w)}这片" title="${p.locked?'解锁这片':'锁定这片（整组重掷会保留）'}">${p.locked?'🔒':'🔓'}</button>
         </span>
-        <button class="rp-reroll" data-act="reroll" data-id="${p.id}" aria-label="只换${esc(p.w)}这片" title="只换这片">↻</button>
+        <button class="rp-reroll" data-act="reroll" data-id="${p.id}" ${p.locked?'disabled aria-disabled="true"':''} aria-label="只换${esc(p.w)}这片" title="${p.locked?'先解锁才能换这片':'只换这片'}">↻</button>
       </span>`;
     }).join(''):'<span class="roll-empty">点「掷一组」先出骨架词片</span>';
   }
@@ -8450,22 +8528,22 @@ function initRollUI(){
 rollRestore();
 initRollUI();
 
-// ---------- v3.14 B 项：输入候选三件套（全本地，零请求）----------
+// ---------- v3.14.1：输入候选区（全本地，零请求）----------
 // 与打字建议框（suggestBar）是两回事：这里是输入框上方/旁的常驻候选区。
-// 三路候选：①使用记录高频片段（本地 inputLog 统计，可关）②用户固定框（只由用户增删改）③预置常用短语（静态种子）。
-// 硬线：内容只由用户改——本片段没有任何自动写入/自动增删/AI 建议覆盖固定框的路径；
-//      全本地零请求；候选区整体可关闭且持久化；点选填入沿用建议框 applySuggestion 的边界口径（不叠字）。
-
-// 静态种子（不是"默认用途/默认值"，只是可点的候选短语；用户可忽略，不构成必答）
+// 硬线：固定词库内容只由用户增删改；本片段没有任何自动写入/AI 建议覆盖路径。排序模式由用户选，
+//      自定顺序（fixedCandidates 的数组顺序）不得被系统排序改写；切"常用度"只换显示，不写回数组。
 const CANDIDATE_SEEDS=['雨后','霓虹夜市','海边日出','胶片质感','逆光','低角度机位','冷暖对比','留白构图'];
+const FIXED_LIMIT=100;      // 词库总量上限
+const FIXED_SHOW=8;         // 候选区固定词展示截断
+const HISTORY_SHOW=8;       // 使用记录候选上限
 
-// 使用记录候选：从 S.inputLog 里按"片段频次优先"统计。切分口径简单可解释：按空白/逗号/顿号/斜杠切，长度 2–16 字，按出现次数降序。
-// 只统计、不改写流水；返回 [{text,count}]。
+// 固定词条目归一为字符串（兼容历史对象条目），数组顺序即"自定顺序"。
+function fixedTexts(){return (S.fixedCandidates||[]).map(x=>typeof x==='string'?x:(x&&x.text)||'').filter(Boolean)}
+// 使用记录候选：片段频次优先，切分口径简单可解释。只统计、不改写流水。
 function historyCandidateFreq(){
   const out={};
   (S.inputLog||[]).forEach(entry=>{
-    const t=String(entry&&entry.text||'');
-    if(!t)return;
+    const t=String(entry&&entry.text||'');if(!t)return;
     t.split(/[\s,，、/／|｜]+/).forEach(piece=>{
       const p=piece.trim();
       if(p.length>=2&&p.length<=16&&!/^\d+$/.test(p))out[p]=(out[p]||0)+1;
@@ -8473,8 +8551,18 @@ function historyCandidateFreq(){
   });
   return Object.keys(out).map(k=>({text:k,count:out[k]})).sort((a,b)=>b.count-a.count||a.text.localeCompare(b.text,'zh'));
 }
-
-// 汇总当前可见候选：固定框（用户自设）+ 使用记录（开关开时，取高频前 N）+ 静态种子。
+// 固定词显示顺序：custom=自定顺序（数组原序）；freq=按使用记录频次降序（只换顺序，不写回数组）。
+// 每条带 freq（无记录记 0），供视图显示；未出现在流水的按自定序排后面。
+function fixedOrdered(){
+  const texts=fixedTexts();
+  const freq={};historyCandidateFreq().forEach(x=>{freq[x.text]=x.count});
+  const idx=texts.map((text,i)=>({text,pos:i,freq:freq[text]||0}));
+  if((S.candidateSortMode||'custom')==='freq')idx.sort((a,b)=>b.freq-a.freq||a.pos-b.pos);
+  return idx;
+}
+// 示例让位：仅当「固定词库为空 且 使用记录候选为空」时出现；任一自有词出现整组隐藏。
+function seedsVisible(){return fixedTexts().length===0&&historyCandidateFreq().length===0}
+// 汇总当前可见候选：固定词（按排序模式，截断前8）→ 使用记录高频（降序，上限8）→ 示例（条件）。
 // 每条带 src 标注来源；去重（同文本只留一条，固定框优先）。
 function candidateList(){
   const out=[],seen=Object.create(null);
@@ -8482,79 +8570,124 @@ function candidateList(){
     const t=String(text||'').trim();if(!t||seen[t])return;seen[t]=1;
     out.push({text:t,src,...(extra||{})});
   };
-  (S.fixedCandidates||[]).forEach(x=>push(typeof x==='string'?x:(x&&x.text),'固定框'));
-  if(S.candidateHistoryOn!==false){
-    historyCandidateFreq().slice(0,8).forEach(x=>push(x.text,'常用',{count:x.count}));
-  }
-  CANDIDATE_SEEDS.forEach(x=>push(x,'示例'));
+  fixedOrdered().slice(0,FIXED_SHOW).forEach(x=>push(x.text,'固定框',{freq:x.freq}));
+  if(S.candidateHistoryOn!==false)historyCandidateFreq().slice(0,HISTORY_SHOW).forEach(x=>push(x.text,'常用',{count:x.count}));
+  if(seedsVisible())CANDIDATE_SEEDS.forEach(x=>push(x,'示例'));
   return out;
 }
 
-// 固定框 CRUD——只由用户操作路径调用（renderCandidateBox 的事件绑定）。纯数据操作，便于测试断言写入口唯一。
+// 固定词库 CRUD——只由用户操作路径调用。上限 100：到顶拒绝写入并 toast 提示（不静默丢弃、不挤旧条目）。
+// 返回 boolean（兼容既有测试：成功 true / 失败 false）；拒绝原因走 toast + 词库界面 msg，保证"有可见提示"。
 function candidateFixedAdd(text){
-  const t=cleanTagName(String(text||''));if(!t)return false;
-  S.fixedCandidates=S.fixedCandidates||[];
-  if(S.fixedCandidates.some(x=>(typeof x==='string'?x:(x&&x.text))===t))return false;
-  S.fixedCandidates.push(t);save();
-  if(typeof renderCandidateBox==='function')renderCandidateBox();
+  const t=cleanTagName(String(text||''));
+  if(!t){toast('词不能为空');return false}
+  S.fixedCandidates=fixedTexts();
+  if(S.fixedCandidates.length>=FIXED_LIMIT){toast(`词库已满（上限 ${FIXED_LIMIT} 条），请先删掉一些再加`);return false}
+  if(S.fixedCandidates.includes(t)){toast('这条已经在词库里了');return false}
+  S.fixedCandidates.push(t);save();refreshCandidateViews();
   return true;
 }
 function candidateFixedEdit(idx,text){
-  const t=cleanTagName(String(text||''));if(!t)return false;
-  const arr=S.fixedCandidates||[];if(!(idx>=0&&idx<arr.length))return false;
-  const item=arr[idx],key=(typeof item==='string')?null:'text';
-  if(key===null)arr[idx]=t;else arr[idx]={...item,text:t};
-  save();if(typeof renderCandidateBox==='function')renderCandidateBox();
+  const t=cleanTagName(String(text||''));
+  if(!t){toast('词不能为空');return false}
+  const arr=fixedTexts();if(!(idx>=0&&idx<arr.length)){toast('找不到这条');return false}
+  if(arr.some((x,i)=>i!==idx&&x===t)){toast('这条已经在词库里了');return false}
+  arr[idx]=t;S.fixedCandidates=arr;save();refreshCandidateViews();
   return true;
 }
 function candidateFixedDel(idx){
-  const arr=S.fixedCandidates||[];if(!(idx>=0&&idx<arr.length))return false;
-  arr.splice(idx,1);save();
-  if(typeof renderCandidateBox==='function')renderCandidateBox();
+  const arr=fixedTexts();if(!(idx>=0&&idx<arr.length)){toast('找不到这条');return false}
+  arr.splice(idx,1);S.fixedCandidates=arr;save();refreshCandidateViews();
   return true;
 }
+// 自定顺序内上下移（只动数组顺序=自定顺序；freq 模式下也允许，移完仍是用户排的序）。
+function candidateFixedMove(idx,dir){
+  const arr=fixedTexts(),j=idx+(dir==='up'?-1:1);
+  if(!(idx>=0&&idx<arr.length&&j>=0&&j<arr.length))return false;
+  const tmp=arr[idx];arr[idx]=arr[j];arr[j]=tmp;S.fixedCandidates=arr;save();refreshCandidateViews();return true;
+}
+function candidateSetSortMode(mode){
+  if(!['custom','freq'].includes(mode))return false;
+  S.candidateSortMode=mode;save();refreshCandidateViews();return true;
+}
+// 从常用候选一键收纳进词库（用户点击动作，符合硬线1）。
+function candidateCollectFromHistory(text){
+  const t=String(text||'').trim();if(!t)return false;
+  return candidateFixedAdd(t)===true;
+}
 
-// 点选候选填入输入框：沿用 applySuggestion 的替换/追加边界口径（输"猫"点"猫娘"得"猫娘"，不叠字）。
+// 点选填入：沿用 applySuggestion 的部分词替换口径；追加完整候选时在中间加顿号「、」。
+// 规则：输入为空 / 光标处已是分隔符或空白时不重复加；部分词替换路径不加分隔符。
+const CAND_SEP=/[\s,，。.!！?？、;；:：()（）\[\]【】{}"'“”‘’《》<>]/;
+function appendWithSep(cur,pos,end,text){
+  const before=cur.slice(0,pos),after=cur.slice(end);
+  if(!before)return {value:text+after,pos:text.length};
+  // 部分词替换：光标前是正在输入的部分词且候选以其为前缀 → 走 applySuggestion，不加分隔符
+  let ws=pos;while(ws>0&&!CAND_SEP.test(cur[ws-1]))ws--;
+  const partial=cur.slice(ws,pos);
+  if(partial&&String(text).indexOf(partial)===0&&typeof applySuggestion==='function'){
+    const r=applySuggestion(cur,pos,end,text);return {value:r.value,pos:r.pos};
+  }
+  // 追加：光标前已是分隔符/空白则不重复加顿号
+  const sep=CAND_SEP.test(before[before.length-1])?'':'、';
+  return {value:before+sep+text+after,pos:pos+sep.length+text.length};
+}
 function candidateApply(text){
   const seed=document.getElementById('seed');if(!seed)return;
   const cur=String(seed.value||''),pos=seed.selectionStart==null?cur.length:seed.selectionStart,end=seed.selectionEnd==null?pos:seed.selectionEnd;
-  let value,caret;
-  if(typeof applySuggestion==='function'){
-    const r=applySuggestion(cur,pos,end,text);value=r.value;caret=r.pos;
-  }else{
-    const lead=cur&&!/\s$/.test(cur)?' ':'';
-    value=cur.slice(0,pos)+lead+text+cur.slice(end);caret=pos+lead.length+text.length;
-  }
-  seed.value=value;
-  try{seed.setSelectionRange(caret,caret)}catch(e){}
-  seed.focus();
-  // 候选填入不写输入流水（流水只在 generate/相对调/复盘意见等真实生成动作记，见 logInput）——这里只改输入框。
+  const r=appendWithSep(cur,pos,end,text);
+  seed.value=r.value;try{seed.setSelectionRange(r.pos,r.pos)}catch(e){}seed.focus();
+  // v3.14.1 第9条：与骰子片同口径 toast 反馈
+  toast('已填入「'+text+'」');
+  // 候选填入不写输入流水（只有真实生成动作才记，见 logInput）
+}
+
+// 供 generate 后调用：候选区可见则即时重算（第7条）。
+function refreshCandidateIfVisible(){
+  if(S.candidateBoxOn===false)return;
+  if(typeof renderCandidateBox==='function')renderCandidateBox();
+}
+// 所有改 candidateBoxOn 的地方都成对刷新两个渲染函数（第1条：关→开不刷新可用）。
+function setCandidateBoxOn(on){
+  S.candidateBoxOn=!!on;save();renderCandidateBox();renderCandidateReopen();
+}
+// 候选区 + 词库界面 + 常用抽屉视图一起刷新（CRUD 后）。
+function refreshCandidateViews(){
+  renderCandidateBox();
+  if(typeof renderLexicon==='function')renderLexicon();
+  if(typeof renderInputLog==='function')renderInputLog();
 }
 
 function renderCandidateBox(){
   const box=document.getElementById('candidateBox');if(!box)return;
   if(S.candidateBoxOn===false){box.classList.add('hidden');return}
   box.classList.remove('hidden');
-  const list=candidateList();
+  const list=candidateList(),fixedAll=fixedTexts();
   const chips=list.map((x,i)=>{
     const src=x.src==='固定框'?'<b class="cd-src cd-fixed">固定</b>':x.src==='常用'?`<b class="cd-src">常用×${x.count||1}</b>`:'<b class="cd-src">示例</b>';
     return `<span class="cd-chip ${x.src==='固定框'?'fixed':''}" data-cd="${i}" role="button" tabindex="0" title="点一下填入输入框：${esc(x.text)}">${esc(x.text)} ${src}</span>`;
   }).join('');
-  const fixed=(S.fixedCandidates||[]).map((x,i)=>{
-    const t=(typeof x==='string'?x:(x&&x.text))||'';
+  // 固定区展示：候选区只显示前8条固定词（按词库当前顺序），超出给一行提示（不新增首屏按钮）。
+  const shownFixed=fixedTexts().length?fixedTexts():fixedTexts();
+  const orderedTexts=fixedOrdered().map(x=>x.text);
+  const fixed=orderedTexts.slice(0,FIXED_SHOW).map((t)=>{
+    const i=fixedTexts().indexOf(t); // 回到原数组索引供删除（自定顺序）
     return `<span class="cd-fixed-item" data-fx="${i}">${esc(t)}<button class="cd-fx-edit" data-fedit="${i}" title="编辑这条">改</button><button class="cd-fx-del" data-fdel="${i}" title="删除这条">×</button></span>`;
-  }).join('')||'<span class="cd-empty">还没有固定短语，点右侧「＋加固定短语」自己加</span>';
+  }).join('')||'<span class="cd-empty">还没有固定短语，点「管理词库」添加</span>';
+  const moreTip=fixedTexts().length>FIXED_SHOW?`<div class="cd-more-tip">共 ${fixedTexts().length} 条，点「管理词库」看全部</div>`:'';
   box.innerHTML=`
     <div class="cd-head">
       <span class="cd-title">✨ 常用来点一下就填进输入框的词</span>
       <label class="cd-toggle"><input type="checkbox" id="cdHistoryOn" ${S.candidateHistoryOn!==false?'checked':''}> 用我输入过的常用词</label>
-      <button class="mini" id="cdAddFixed">＋ 加固定短语</button>
+      <button class="mini" id="cdManage">管理词库</button>
       <button class="mini" id="cdClose" title="收起候选区">×</button>
     </div>
     <div class="cd-chips">${chips||'<span class="cd-empty">暂无候选</span>'}</div>
     <div class="cd-fixed">
       <span class="cd-fixed-label">我的固定短语：</span>
       <div class="cd-fixed-list">${fixed}</div>
+      ${moreTip}
+      <div class="cd-inline-add" id="cdInlineAdd"><input type="text" id="cdNewText" placeholder="输入一条常用短语，回车添加" maxlength="24"><button class="mini" id="cdNewAdd">＋ 加</button><span class="cd-add-msg" id="cdAddMsg"></span></div>
     </div>`;
   const chipsEl=box.querySelector('.cd-chips');
   if(chipsEl){
@@ -8566,30 +8699,121 @@ function renderCandidateBox(){
   }
   const hOn=document.getElementById('cdHistoryOn');
   if(hOn)hOn.onchange=()=>{S.candidateHistoryOn=!!hOn.checked;save();renderCandidateBox()};
-  const add=document.getElementById('cdAddFixed');
-  if(add)add.onclick=()=>{
-    const v=window.prompt('输入一条常用短语（只有你自己能改）：','');
-    if(v&&v.trim())candidateFixedAdd(v);
-  };
+  const manage=document.getElementById('cdManage');
+  if(manage)manage.onclick=()=>openLexicon();
   const close=document.getElementById('cdClose');
-  if(close)close.onclick=()=>{S.candidateBoxOn=false;save();renderCandidateBox()};
+  if(close)close.onclick=()=>setCandidateBoxOn(false);
+  // 内联添加（不再用 window.prompt）
+  const addInput=document.getElementById('cdNewText'),addBtn=document.getElementById('cdNewAdd'),addMsg=document.getElementById('cdAddMsg');
+  const doAdd=()=>{
+    if(!addInput)return;const ok=candidateFixedAdd(addInput.value);
+    if(ok){addInput.value='';if(addMsg)addMsg.textContent='已加进词库'}
+    else if(addMsg)addMsg.textContent='没加进去（可能已满/重复/为空）';
+  };
+  if(addBtn)addBtn.onclick=doAdd;
+  if(addInput)addInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();doAdd()}};
   box.querySelectorAll('[data-fdel]').forEach(b=>b.onclick=e=>{e.stopPropagation();candidateFixedDel(+b.dataset.fdel)});
   box.querySelectorAll('[data-fedit]').forEach(b=>b.onclick=e=>{
     e.stopPropagation();
-    const i=+b.dataset.fedit,cur=(S.fixedCandidates||[])[i],ct=(typeof cur==='string'?cur:(cur&&cur.text))||'';
-    const v=window.prompt('改这条固定短语：',ct);
-    if(v&&v.trim())candidateFixedEdit(i,v);
+    const i=+b.dataset.fedit,item=b.closest('.cd-fixed-item');if(!item)return;
+    const label=item.querySelector('.cd-fx-edit');
+    // 内联编辑：把词面替换为输入框（不再用 window.prompt）
+    const cur=fixedTexts()[i]||'';
+    label.textContent='';
+    const inp=document.createElement('input');inp.type='text';inp.value=cur;inp.maxLength=24;inp.className='cd-inline-edit';
+    const ok=document.createElement('button');ok.className='mini';ok.textContent='✓';ok.title='保存';
+    const cancel=document.createElement('button');cancel.className='mini';cancel.textContent='×';cancel.title='取消';
+    item.insertBefore(inp,label);item.insertBefore(ok,label);item.insertBefore(cancel,label);
+    inp.focus();inp.select();
+    const done=()=>{inp.remove();ok.remove();cancel.remove();renderCandidateBox()};
+    ok.onclick=()=>{candidateFixedEdit(i,inp.value);done()};
+    cancel.onclick=done;
+    inp.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();ok.click()}else if(ev.key==='Escape')cancel.click()};
   });
 }
-// 关闭后由一个常驻的小入口重新打开（不抬高首屏步数：藏在输入区下方的小链接）。
+// 关闭后常驻小入口重新打开（不抬高首屏步数）。
 function renderCandidateReopen(){
   const el=document.getElementById('candidateReopen');if(!el)return;
   el.classList.toggle('hidden',S.candidateBoxOn!==false);
 }
 
-// 启动：绘制候选区（本片段在 manifest 末位，DOM 与工具函数均已就位）
+// ---------- 固定词库管理界面（抽屉/面板形态，不新开页面）----------
+function openLexicon(){
+  let ov=document.getElementById('lexiconOverlay');
+  if(!ov){ov=document.createElement('div');ov.className='modal-back open';ov.id='lexiconOverlay';document.body.appendChild(ov)}
+  ov.classList.add('open');
+  renderLexicon();
+}
+function closeLexicon(){const ov=document.getElementById('lexiconOverlay');if(ov)ov.remove()}
+function renderLexicon(){
+  const ov=document.getElementById('lexiconOverlay');if(!ov)return;
+  const texts=fixedTexts(),mode=S.candidateSortMode||'custom';
+  const shown=fixedOrdered().map(x=>({text:x.text,pos:x.pos,freq:x.freq}));
+  const rows=shown.map(x=>{
+    const i=x.pos;
+    return `<div class="lx-row" data-lx="${i}">
+      <button class="lx-fill" data-lxfill="${i}" title="填入输入框">${esc(x.text)}</button>
+      ${x.freq?`<span class="lx-freq">常用×${x.freq}</span>`:''}
+      <button class="mini" data-lxup="${i}" title="上移（自定顺序）">↑</button>
+      <button class="mini" data-lxdown="${i}" title="下移（自定顺序）">↓</button>
+      <button class="mini" data-lxedit="${i}" title="编辑">改</button>
+      <button class="mini danger" data-lxdel="${i}" title="删除">×</button>
+    </div>`;
+  }).join('')||'<div class="cd-empty">词库是空的。用下方输入框添加，或从「常用词」一键收纳。</div>';
+  // 常用候选收纳区（用户点击动作）
+  const hist=historyCandidateFreq().slice(0,10).filter(x=>!texts.includes(x.text));
+  const histHtml=hist.length?hist.map(x=>`<button class="lx-collect" data-lxcollect="${esc(x.text)}">＋ ${esc(x.text)} <span>常用×${x.count}</span></button>`).join(''):'<span class="cd-empty">暂无可收纳的常用词</span>';
+  ov.innerHTML=`<div class="modal lx-modal">
+    <h3>管理固定词库 <button class="icon-btn modal-x" id="lxClose" title="关闭">✕</button></h3>
+    <p class="mdsub">只有你自己能增删改。词库最多 ${FIXED_LIMIT} 条；排序只换显示，不改你排的顺序。</p>
+    <div class="lx-sort">
+      <span>排序：</span>
+      <button class="mini ${mode==='custom'?'on':''}" id="lxSortCustom">自定顺序</button>
+      <button class="mini ${mode==='freq'?'on':''}" id="lxSortFreq">常用度</button>
+      <span class="lx-count">${texts.length}/${FIXED_LIMIT} 条</span>
+    </div>
+    <div class="lx-list">${rows}</div>
+    <div class="lx-add"><input type="text" id="lxNew" placeholder="添加一条常用短语" maxlength="24"><button class="mini primary-act" id="lxAddBtn">＋ 加</button><span class="cd-add-msg" id="lxMsg"></span></div>
+    <div class="lx-collect-title">从「常用词」一键收进词库：</div>
+    <div class="lx-collect-list">${histHtml}</div>
+  </div>`;
+  const q=(s)=>ov.querySelector(s),qa=(s)=>ov.querySelectorAll(s);
+  q('#lxClose').onclick=closeLexicon;
+  ov.onclick=e=>{if(e.target===ov)closeLexicon()};
+  q('#lxSortCustom').onclick=()=>{candidateSetSortMode('custom');renderLexicon()};
+  q('#lxSortFreq').onclick=()=>{candidateSetSortMode('freq');renderLexicon()};
+  qa('[data-lxfill]').forEach(b=>b.onclick=()=>{candidateApply(fixedTexts()[+b.dataset.lxfill]);closeLexicon()});
+  qa('[data-lxup]').forEach(b=>b.onclick=()=>candidateFixedMove(+b.dataset.lxup,'up'));
+  qa('[data-lxdown]').forEach(b=>b.onclick=()=>candidateFixedMove(+b.dataset.lxdown,'down'));
+  qa('[data-lxdel]').forEach(b=>b.onclick=()=>{candidateFixedDel(+b.dataset.lxdel)});
+  qa('[data-lxedit]').forEach(b=>b.onclick=e=>{
+    const i=+b.dataset.lxedit,row=b.closest('.lx-row'),btn=b;
+    const inp=document.createElement('input');inp.type='text';inp.value=fixedTexts()[i]||'';inp.maxLength=24;inp.className='cd-inline-edit';
+    const ok=document.createElement('button');ok.className='mini';ok.textContent='✓';
+    row.insertBefore(inp,btn);row.insertBefore(ok,btn);btn.classList.add('hidden');inp.focus();inp.select();
+    const done=()=>{inp.remove();ok.remove();btn.classList.remove('hidden');renderLexicon()};
+    ok.onclick=()=>{candidateFixedEdit(i,inp.value);done()};
+    inp.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();ok.click()}else if(ev.key==='Escape')done()};
+  });
+  const addDo=()=>{
+    const ok=candidateFixedAdd(q('#lxNew').value);
+    q('#lxMsg').textContent=ok?'已加进词库':'没加进去（可能已满/重复/为空）';if(ok)q('#lxNew').value='';
+  };
+  q('#lxAddBtn').onclick=addDo;
+  q('#lxNew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addDo()}};
+  qa('[data-lxcollect]').forEach(b=>b.onclick=()=>{
+    const r=candidateCollectFromHistory(b.dataset.lxcollect);toast(r?`已收纳「${b.dataset.lxcollect}」`:'收纳失败');
+  });
+}
+
+// 启动：绘制候选区与重开入口（本片段在 manifest 末位，DOM 与工具函数均已就位）
 renderCandidateBox();
 renderCandidateReopen();
+// 重开入口点击绑定（第1条：关→开全程可用）
+(function(){
+  const el=document.getElementById('candidateReopen');
+  if(el)el.onclick=()=>setCandidateBoxOn(true);
+})();
 
 // ---------- v3.14 D 项：用途点选（标注，不是生成指令）----------
 // 用途是用户点选的标注，存到卡上 c.purpose；编译/导出时按方言使用（Seedream 系才置前）。
