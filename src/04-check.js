@@ -68,7 +68,19 @@ const CHECK_RULES=[
     fix:s=>s.replace(/(绝美|震撼|令人窒息|美轮美奂|极致|jaw.?dropping)\s*的?/gi,'')
             .replace(/^\s*的\s*|\s*的\s*$/g,'')
             .replace(/\s{2,}/g,' ').trim()
-            .replace(/^[，、。\s]+|[，、。\s]+$/g,'')}
+            .replace(/^[，、。\s]+|[，、。\s]+$/g,'')},
+  // v3.13 注脚兜底（审计建议5）：机器面命中引号字面串 /「写着|写有…字」/「显示着…信息|时间|日期」句式且用户未要求画面文字时
+  // 出声提示、可一键删改该句。gate:'noText' 表示仅 c.wantsText!==true 时生效（用户明确要求文字时不打扰）。
+  // 注意：这里只删掉字面串/句式、保留载体形态，绝不往正文尾巴补「无文字」守卫（会与已写字自相矛盾）。
+  {kind:'screenText', level:'mid', gate:'noText',
+    re:/(写着|写有|印着|标着|题着)[^，。；]{0,24}(字样|字)|显示着[^，。；]{0,24}(信息|时间|日期|时刻|目的地)|[「『"“][^」』"”]{1,12}[」』"”]/g,
+    why:'默认不发明可读文字：模型会把字面串/屏幕信息直接画成字，容易糊；如非用户明确要求，建议删掉',
+    fix:s=>s
+      .replace(/(用[^，。；]{0,6}?(字体|字)?\s*)?(写着|写有|印着|标着|题着)[^，。；]{0,24}(字样|字)/g,'')
+      .replace(/显示着[^，。；]{0,24}(信息|时间|日期|时刻|目的地)/g,'')
+      .replace(/[「『"“][^」』"”]{1,12}[」』"”]\s*(几个字|的字样|字样)?/g,'')
+      .replace(/[，,]{2,}/g,',').replace(/\s{2,}/g,' ').trim()
+      .replace(/^[，、。\s]+|[，、。\s]+$/g,'')}
 ];
 // v3.11 P0-3：把一段文本切成句子数组（按中英文句末标点），保留标点，供"只替换命中那一句"。
 function splitSentences(text){return String(text||'').split(/(?<=[。！？!?；;])|\n+/).filter(s=>s.trim())}
@@ -86,6 +98,8 @@ function checkCard(c){
   for(const sc of scopes){
     const text=sc.text;if(!text)continue;
     for(const r of CHECK_RULES){
+    // v3.13：noText 门控——仅当用户未明确要求画面文字时才提示（c.wantsText=true 时不打扰）。
+    if(r.gate==='noText'&&c&&c.wantsText===true)continue;
     r.re.lastIndex=0;
     const m=text.match(r.re);
     if(!m)continue;

@@ -4,20 +4,35 @@
 // negative=dialect.negative（怎么处理：separate/flag/positive/none）；negativeKind（能不能用：native/ignored/rejected）。
 const DIALECT_SOURCE='官方指南/社区速查卡（见方言卡调研附录 v2）';
 const VC_SRC='方言卡调研附录 v2（2026-12-08）';
+// v3.13 注脚重写（依据《prompt-audit-文字问题_2026-12-08》结论1/2+建议1/2/3/5/6 与《优秀提示词调研_2026-12-08》§二）：
+// 涉画面文字一律改条件句——默认不发明可读文字；涉文字句必含「仅当用户明确要求」。
+// 文字载体（招牌/屏幕/名牌）不拦截，只管字面内容默认不写。
 const WN={
-  seedream:'设计简报式：类型与用途→主体→场景与光线→镜头→文字与保留项；主体与用途置前（后半段权重下降）；画面文字用双引号并写明位置与字体；中英皆可；比例走参数、不写进正文；负面写成正文尾一句简短排除句。',
-  qwen:'中文散文句，不要 Markdown；物件类型与主体置前；数量用中文文字不用阿拉伯数字；画面文字逐串用引号+位置+字体+颜色；',
-  gpt:'指令／简报体，不是关键词；顺序：场景→主体→关键细节→约束；无负面字段，把否定写成 "no watermark" 式约束句；文字用引号或全大写并注明字体大小颜色位置；比例走 size 参数。',
-  nano:'叙事散文「描述场景，别列关键词」；语义负面（写正向的空缺，不写 no X）；写成连贯段落；比例走 image_config 参数。',
-  flux3:'短提示起步，模型内部会自动扩写；只写需要控制的细节；无负面／seed／guidance 字段，别写权重语法；可附 bbox 元素表布局。',
-  flux2:'30–80 词散文+细节；支持 JSON 结构化与 hex 颜色；Klein 版无扩写，写什么得什么；权重语法无效。',
-  flux1:'T5 编码器，30–80 词甜区；短句英文为主；别堆质量词；权重语法无效。',
-  mj:'短中句散文在前、参数在尾，参数后不许再有正文；画面文字弱、只用短引号；--no 为逗号表。',
-  sdxl:'标签／短语逗号堆叠，质量词有效，(词:1.3) 权重语法可用；双 CLIP 各 77 token，主体词进前段；负面单独且承重。',
-  sd35:'散文+标签混合，主体词须进前 77 CLIP token；T5 甜区≤256 token；负面保留但优先用正文具体化。',
-  ideogram:'结构化 JSON（描述+风格+元素 bbox）；重要元素置前；纯文本会被 Magic Prompt 改写成 JSON；画面文字强。',
+  // Seedream：结构按官方口径「主体+行为+环境连贯成句、美学短语附后」重写，删自创的「文字与保留项」默认节；
+  // 补用途/类型提升适配、专业术语用源语言、简洁胜堆砌；≤300 汉字口径见 seedream-55 卡 lengthCeiling。
+  seedream:'主体 + 行为 + 环境连贯成句，美学短语（风格/色彩/光影/构图）附后；主体与用途置前（后半段权重下降）；用途/类型写明可提升场景适配（如「用于 PPT 封面」）；专业术语用其源语言（英文术语响应更准）；简洁精确胜于华丽辞藻堆砌；保留项按需出现；仅当用户明确要求画面文字时，才用双引号写明内容、位置与字体，用户没有明确要求时不写任何可读文字；中英皆可；比例走参数、不写进正文；负面写成正文尾一句简短排除句。',
+  // Qwen：删文末悬空「；」（调研 §二数据质量项）；补写卡检查清单（单主动作/点名光源/词序复述不用权重语法）。
+  qwen:'中文散文句，不要 Markdown；物件类型与主体置前；数量用中文文字不用阿拉伯数字；写卡前自查：一个主动作、1–2 个点名光源并写方向、强调靠词序与复述不用 (词:权重) 语法；仅当用户明确要求画面文字时，才用引号逐串写明内容、位置、字体与颜色，用户没有明确要求时不写任何可读文字',
+  // GPT：补短标签分段、人物写法细则、原文宁可分两轮迭代（调研 §二 GPT 行）。
+  gpt:'指令／简报体，不是关键词；顺序：场景→主体→关键细节→约束；复杂请求可用短标签分段或换行，不必一整段；人物写法：身体取景、相对尺度、视线、与物体的互动逐项写清；原文宁可分两轮迭代、单点小改，不一次塞满；无负面字段，把否定写成 "no watermark" 式约束句；仅当用户明确要求画面文字时，才用引号或全大写并注明字体大小、颜色与位置，用户没有明确要求时不写任何可读文字；比例走 size 参数。',
+  // Nano Banana：补官方五段公式与「简单图 1–3 句足够」（调研 §二 Nano 行）。
+  nano:'叙事散文「描述场景，别列关键词」；官方五段公式 Subject + Action + Location/context + Composition + Style，顺序固定；简单图 1–3 句足够，长结构化提示只留给确实需要大面积排版的场景；语义负面（写正向的空缺，不写 no X）；写成连贯段落；比例走 image_config 参数。',
+  // FLUX.3：补风格开篇法与相机模拟具体参数；FLUX.2 补 JSON 字段名与 hex 绑定物体；FLUX.1 补官方结构公式。
+  flux3:'短提示起步，模型内部会自动扩写；只写需要控制的细节；风格开篇法：第一句先定媒介与观感，再写内容；相机模拟写具体参数（机型/胶片型号与其颗粒、色偏、闪光感）；无负面／seed／guidance 字段，别写权重语法；可附 bbox 元素表布局。',
+  flux2:'30–80 词散文+细节；支持 JSON 结构化，字段名用 scene / subjects / style / color_palette / lighting / camera；hex 颜色要绑定到具体物体（如「只把其中一只鸟改成 #e01075」）；Klein 版无扩写，写什么得什么；权重语法无效。',
+  flux1:'T5 编码器，30–80 词甜区；短句英文为主；结构公式 [Subject] + [Action] + [Style] + [Context] + [Lighting] + [Technical]；光线是对质量影响最大的一项，写具体；别堆质量词；权重语法无效。',
+  // MJ：文字必须双引号（单引号无效、只放单词或短语）；补七要素缺项检查表与「--no 是压权重不是删除」。
+  // ⚠️ V8 的 --q 存废冲突未裁定，卡上维持现状（见交付说明）。
+  mj:'短中句散文在前、参数在尾，参数后不许再有正文；七要素缺项检查表（Subject/Medium/Environment/Lighting/Color/Mood/Composition）；仅当用户明确要求画面文字时，文字才入画且必须用双引号、单引号无效、只放单词或短语，用户没有明确要求时不写任何可读文字；--no 为逗号表，且是压权重不是删除，关键排除项别只靠它。',
+  // SDXL：体检话术改硬——77 token 是含起止标记的硬窗口，超限段落元素等于没写。
+  sdxl:'标签／短语逗号堆叠，质量词有效，(词:1.3) 权重语法可用；双 CLIP 各 77 token（含起止标记的硬窗口，超限段落的元素等于没写），主体词进前段；负面单独且承重。',
+  // SD 3.5：补「T5 段装散文、CLIP 段装主体词」双段分工。
+  sd35:'散文+标签混合：T5 段装散文、CLIP 段装主体词，主体词须进前 77 CLIP token；T5 甜区≤256 token；负面保留但优先用正文具体化。',
+  // Ideogram：文字元素只在用户要求时进 JSON，字段名按调研 §二 Ideogram 行细化。
+  ideogram:'结构化 JSON（描述+风格+元素 bbox）；重要元素置前；纯文本会被 Magic Prompt 改写成 JSON；文字能力强，但仅当用户明确要求画面文字时才加入 text 元素，格式 {"type":"text","bbox":[…],"text":"literal","desc":"…"}，须写明字面内容与 bbox，用户没有明确要求时 JSON 里不放 text 元素。',
   recraft:'逗号序散文，前重后轻；V4 起无负面字段，写正向；调色走 controls.colors 参数而非正文。',
-  imagen:'主体→环境→风格散文；480 token 上限；画面文字≤25 字符、≤3 短语；负面不支持，写正向；比例走参数。'
+  // Imagen：补摄影分支细化词表指向与「≥30 词压制改写器」操作注脚；文字上限降为条件分支里的上限。
+  imagen:'主体→环境→风格散文；480 token 上限；可参照官方摄影分支细化词表写镜头、光线、人像参数；提示写到 ≥30 词可压制默认开启的自动改写器；仅当用户明确要求画面文字时文字才入画，上限 ≤25 字符、≤3 短语，用户没有明确要求时不写任何可读文字；负面不支持，写正向；比例走参数。'
 };
 // 紧凑构造：o.d 为方言段差异，inherits 指向父卡 id（解析时只补缺字段）。
 function mkProfile(o){
@@ -40,13 +55,13 @@ function mkProfile(o){
       maxWords:o.maxWords||150
     },
     strengths:o.strengths||[], weaknesses:o.weaknesses||[], wasted:o.wasted||[],
-    notes:o.notes||'', deprecated:!!o.deprecated, researchedBy:'Nekopoa 汇总，2026-12-08'
+    notes:o.notes||'', deprecated:!!o.deprecated, researchedBy:'公开资料汇总，2026-12-08'
   };
 }
 const VERSION_CARDS=[
   // —— Seedream（字节）——
   mkProfile({id:'seedream-55',model:'Seedream 5.5',vendor:'Seedream',version:'5.5',match:['seedream 5.5','seedream5.5','doubao-seedream-5-5'],family:'llm',maxWords:600,chinese:'good',textRender:'weak',
-    d:{family:'prose',encoderFamily:'vlm-prose',negative:'none',negativeKind:'ignored',rewriter:'optional',transparency:'conditional',lengthCeiling:'<600 英文词',langPref:'zh',writeNote:WN.seedream,confidence:'low',structure:'设计简报式，主体置前，比例走参数'}}),
+    d:{family:'prose',encoderFamily:'vlm-prose',negative:'none',negativeKind:'ignored',rewriter:'optional',transparency:'conditional',lengthCeiling:'<600 英文词 / ≤300 汉字',langPref:'zh',writeNote:WN.seedream,confidence:'low',structure:'主体+行为+环境连贯成句、美学短语附后，比例走参数'}}),
   mkProfile({id:'seedream-45',model:'Seedream 4.5',vendor:'Seedream',version:'4.5',match:['seedream 4.5','seedream4.5','doubao-seedream-4-5'],family:'llm',maxWords:100,inherits:'seedream-55',
     d:{lengthCeiling:'30–100 词',transparency:'no',writeNote:WN.seedream+' 主体+风格+构图+光线+技术参数，海报级可读、4K 原生。',confidence:'low'}}),
   mkProfile({id:'seedream-40',model:'Seedream 4.0',vendor:'Seedream',version:'4.0',match:['seedream 4.0','seedream4.0'],family:'llm',maxWords:80,inherits:'seedream-55',

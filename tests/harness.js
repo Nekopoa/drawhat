@@ -89,6 +89,13 @@ function loadApp(opts = {}) {
       def('ROLL_SKELETON',()=>ROLL_SKELETON);
       def('ROLL_DETAIL',()=>ROLL_DETAIL);
       def('ROLL_SEED_RULE',()=>ROLL_SEED_RULE);
+      // v3.13：新增词法常量桥接（供 DIALECT/DIRECTOR/DIM_GROUPS/体检测试断言）
+      def('DIM_GROUPS',()=>DIM_GROUPS);
+      def('WN',()=>WN);
+      def('DIRECTOR_PROMPT',()=>DIRECTOR_PROMPT);
+      def('NO_TEXT_RULE',()=>NO_TEXT_RULE);
+      def('DETAIL_RULES',()=>DETAIL_RULES);
+      def('VERSION_CARDS',()=>VERSION_CARDS);
     })();
   `;
   vm.runInContext(script + bridge, ctx, { filename: 'index.html<script>' });

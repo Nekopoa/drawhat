@@ -6,6 +6,21 @@ const ROLL_NEUTRAL_SLOTS=['camera','light','color','style']; // 撞击时留作"
 function rollCfg(){
   return (S.roll&&typeof S.roll==='object')?S.roll:{mode:'coherent',skN:3,dtN:2,slots:null};
 }
+// v3.13：锁定态持久化——词片（含 locked）同步进 S.roll.pieces 并 save()，刷新后仍在。
+function rollSync(){
+  S.roll=S.roll||{};
+  S.roll.pieces=((ui.roll&&ui.roll.pieces)||[]).map(p=>({id:p.id,w:p.w,s:p.s,c:p.c,f:p.f,locked:!!p.locked,layer:p.layer}));
+  save();
+}
+// v3.13：启动时从 S.roll.pieces 恢复会话词片（仅恢复片，不强制展开面板）。
+function rollRestore(){
+  const saved=(S.roll&&S.roll.pieces);
+  if(Array.isArray(saved)&&saved.length){
+    ui.roll=ui.roll||{pieces:[],layer:0,open:false};
+    ui.roll.pieces=saved.slice();
+    ui.roll.layer=saved.some(p=>p.layer==='d')?2:1;
+  }
+}
 function rollSlotsForLayer(layer){
   const all=layer==='s'?ROLL_SKELETON:ROLL_DETAIL;
   const sel=(rollCfg().slots||{})[layer];
@@ -156,7 +171,7 @@ function rollStart(){
   ui.roll.open=true;ui.roll.layer=1;ui.roll.pieces=[];
   const sk=rollThrowLayer('s',cfg.skN,cfg.mode||'coherent',[]);
   ui.roll.pieces=sk;
-  renderRoll();
+  renderRoll();rollSync();
   return sk;
 }
 // 加细节：在骨架基础上掷细节层。
@@ -165,7 +180,7 @@ function rollAddDetail(){
   const cfg=rollCfg(),mode=cfg.mode||'coherent';
   const dt=rollThrowLayer('d',cfg.dtN,mode,ui.roll.pieces.slice());
   ui.roll.pieces=ui.roll.pieces.concat(dt);ui.roll.layer=2;
-  renderRoll();toast(`加了 ${dt.length} 片细节`);
+  renderRoll();rollSync();toast(`加了 ${dt.length} 片细节`);
   return dt;
 }
 // 整组重掷：保留 locked 片，其余按当前模式重掷（骨架+已出细节各自重掷）。
@@ -182,7 +197,7 @@ function rollRerollAll(){
     fresh.forEach(p=>p.locked=false);
     kept.push(...fresh);
   });
-  ui.roll.pieces=kept;renderRoll();toast(locked.length?`重掷完成，保留了 ${locked.length} 片`:'重掷完成');
+  ui.roll.pieces=kept;renderRoll();rollSync();toast(locked.length?`重掷完成，保留了 ${locked.length} 片`:'重掷完成');
   return kept;
 }
 // 单片重掷：只换这一片，保持槽位与层。
@@ -195,12 +210,12 @@ function rollRerollOne(id){
   const w=rollPickForSlot(p.s,mode,others, mode==='clash'?ROLL_NEUTRAL_SLOTS.find(s=>s===p.s)||null:null)
         ||rollPickForSlot(p.s,'coherent',others,null);
   // 单片重掷保留原 id 与锁定态：换的只是词面/槽内容，身份稳定，便于对比与后续锁定。
-  if(w){const np=rollAsPiece(w,p.layer);np.id=p.id;np.locked=p.locked;ui.roll.pieces[idx]=np;renderRoll()}
+  if(w){const np=rollAsPiece(w,p.layer);np.id=p.id;np.locked=p.locked;ui.roll.pieces[idx]=np;renderRoll();rollSync()}
 }
 function rollToggleLock(id){
   if(!ui.roll)return;
   const p=ui.roll.pieces.find(x=>x.id===id);if(!p)return;
-  p.locked=!p.locked;renderRoll();
+  p.locked=!p.locked;renderRoll();rollSync();
 }
 // 出口①：自然短语填入输入框（空格/顿号连接，用户可改）。
 function rollPhrase(){
@@ -235,10 +250,14 @@ function renderRoll(){
   if(box){
     box.innerHTML=pieces.length?pieces.map(p=>{
       const slotName=(ROLL_BY_SLOT[p.s]||{}).name||p.s;
-      return `<span class="roll-piece ${p.locked?'locked':''}" data-id="${p.id}" title="${esc(slotName)} · 频度${p.f}">
-        <span class="rp-w">${esc(p.w)}</span><span class="rp-slot">${esc(slotName)}</span>
-        <button class="rp-act" data-act="lock" data-id="${p.id}" title="${p.locked?'解锁':'锁定这片'}">${p.locked?'🔒':'🔓'}</button>
-        <button class="rp-act" data-act="reroll" data-id="${p.id}" title="只换这片">↻</button>
+      // v3.13：整片点击锁/解锁（role=button + tabindex + aria-pressed，空格/回车可切）；锁定态双重区分（虚线描边+锁定标记，不只变色）。
+      // ↻ 移到词片外的旁置独立按钮，与锁定点击区不重叠，避免误触。
+      return `<span class="roll-unit">
+        <span class="roll-piece ${p.locked?'locked':''}" data-act="lock" data-id="${p.id}" role="button" tabindex="0" aria-pressed="${p.locked?'true':'false'}" aria-label="${esc(p.w)}，${p.locked?'已锁定，点击解锁':'未锁定，点击锁定'}（空格或回车切换）" title="${esc(slotName)} · 点击锁定/解锁（空格或回车）">
+          ${p.locked?'<span class="rp-lockmark" aria-hidden="true">✓ 已锁</span>':''}
+          <span class="rp-w">${esc(p.w)}</span><span class="rp-slot">${esc(slotName)}</span>
+        </span>
+        <button class="rp-reroll" data-act="reroll" data-id="${p.id}" aria-label="只换${esc(p.w)}这片" title="只换这片">↻</button>
       </span>`;
     }).join(''):'<span class="roll-empty">点「掷一组」先出骨架词片</span>';
   }
@@ -287,7 +306,9 @@ function initRollUI(){
   const rollBtn=document.getElementById('rollBtn');
   if(rollBtn)rollBtn.onclick=()=>{
     ui.roll=ui.roll||{pieces:[],layer:0,open:false};
-    if(!ui.roll.open||!ui.roll.pieces.length){ui.roll.open=true;rollStart()}
+    // v3.13：恢复态（刷新后已有词片）点钮只展开，不重掷——保住锁定态。
+    if(!ui.roll.open&&ui.roll.pieces.length){ui.roll.open=true;renderRoll()}
+    else if(!ui.roll.open){ui.roll.open=true;rollStart()}
     else{ui.roll.open=false;renderRoll()}
   };
   const addBtn=document.getElementById('rollAddDetail');if(addBtn)addBtn.onclick=rollAddDetail;
@@ -305,10 +326,16 @@ function initRollUI(){
     if(b.dataset.act==='lock')rollToggleLock(b.dataset.id);
     else if(b.dataset.act==='reroll')rollRerollOne(b.dataset.id);
   });
+  // v3.13：键盘可达——词片 role=button，聚焦后空格/回车切换锁定；↻ 是原生按钮，回车/空格本就触发 click。
+  if(piecesBox)piecesBox.addEventListener('keydown',e=>{
+    const piece=e.target.closest('.roll-piece[data-act="lock"]');if(!piece)return;
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();rollToggleLock(piece.dataset.id)}
+  });
   // 设置折叠
   const setTog=document.getElementById('rollSettingsToggle'),setBox=document.getElementById('rollSettings');
   if(setTog&&setBox)setTog.onclick=()=>{setBox.classList.toggle('hidden');setTog.classList.toggle('on')};
 }
 
-// 启动：Roll 面板绑定（本片段为 manifest 末位，所有数据与函数已就位）
+// 启动：恢复持久化的词片（含锁定态），再绑定面板（本片段为 manifest 末位，所有数据与函数已就位）
+rollRestore();
 initRollUI();

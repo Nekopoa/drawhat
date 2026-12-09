@@ -84,13 +84,30 @@ function showSuggest(){
   bar.classList.remove('hidden');
   bar.querySelectorAll('.suggest-chip').forEach(ch=>ch.onclick=()=>{
     const hit=hits[+ch.dataset.i];if(!hit)return;
-    const cur=seed.value;
-    // 插入到光标处
-    const pos=seed.selectionStart??cur.length;
-    seed.value=cur.slice(0,pos)+hit.text+cur.slice(seed.selectionEnd??pos);
-    const np=pos+hit.text.length;seed.focus();seed.setSelectionRange(np,np);
+    const cur=seed.value,pos=seed.selectionStart??cur.length,end=seed.selectionEnd??pos;
+    // v3.13：替换正在输入的部分词（前缀关系），非前缀则在光标处插入。
+    const r=applySuggestion(cur,pos,end,hit.text);
+    seed.value=r.value;seed.focus();seed.setSelectionRange(r.pos,r.pos);
     showSuggest();
   });
+}
+// v3.13：点选候选时替换「正在输入的部分词」，而不是无条件在光标处插入（修「输入猫点猫娘得猫猫娘」）。
+// 纯函数便于单测；suggestMatch 候选池与匹配逻辑不动。
+const SUGGEST_SEP=/[\s,，。.!！?？、;；:：()（）\[\]【】{}"'“”‘’《》<>]/;
+function applySuggestion(cur,pos,end,text){
+  const s=String(cur||''),p=Math.max(0,Math.min(s.length,pos==null?s.length:pos)),e=Math.max(p,Math.min(s.length,end==null?p:end));
+  // 光标前的部分词：从光标往前到最近分隔符/空白/标点
+  let ws=p;while(ws>0&&!SUGGEST_SEP.test(s[ws-1]))ws--;
+  const partial=s.slice(ws,p);
+  // 仅当候选以该部分词开头（部分词是候选前缀）时替换；否则按现状插入。
+  if(partial&&String(text).indexOf(partial)===0){
+    // 光标后到下一个分隔符的一段；若其开头是候选补上 partial 后的尾巴，则跳过它，避免「猫娘好」→「猫娘娘好」
+    let we=p;while(we<s.length&&!SUGGEST_SEP.test(s[we]))we++;
+    const tail=String(text).slice(partial.length),after=s.slice(p,we);
+    let ov=0;while(ov<tail.length&&ov<after.length&&tail[ov]===after[ov])ov++;
+    return {value:s.slice(0,ws)+text+s.slice(p+ov),pos:ws+text.length};
+  }
+  return {value:s.slice(0,p)+text+s.slice(e),pos:p+text.length};
 }
 const seedEl=document.getElementById('seed');
 if(seedEl)seedEl.addEventListener('input',showSuggest);

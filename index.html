@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DrawHat v3.12 · 不知道画什么，从帽子里抽一批</title>
+<title>DrawHat v3.13 · 不知道画什么，从帽子里抽一批</title>
 <style>
 :root{
   --bg:#0e1014; --panel:#15181f; --card:#1b1f28; --card2:#222734;
@@ -127,18 +127,27 @@ header.top{
 }
 .roll-mode.on{border-color:var(--accent);color:var(--accent);background:rgba(139,124,246,.10);font-weight:600}
 .roll-pieces{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;min-height:34px}
+.roll-unit{display:inline-flex;align-items:center;gap:2px}
 .roll-piece{
   display:inline-flex;align-items:center;gap:6px;background:var(--card);
-  border:1px solid var(--border);border-radius:10px;padding:6px 8px 6px 12px
+  border:1px solid var(--border);border-radius:10px;padding:6px 10px;cursor:pointer;
+  -webkit-user-select:none;user-select:none;transition:.12s
 }
-.roll-piece.locked{border-color:var(--accent2);background:rgba(204,122,60,.10)}
+.roll-piece:hover{border-color:var(--accent)}
+.roll-piece:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* v3.13：锁定态双重区分——虚线描边 +  explicit 文字标记（不靠颜色单通道，色盲可辨） */
+.roll-piece.locked{border:2px dashed var(--accent2);background:rgba(204,122,60,.14);padding:5px 9px}
+.roll-piece.locked .rp-w{color:var(--accent2)}
+.rp-lockmark{font-size:10px;font-weight:700;color:var(--accent2);letter-spacing:.3px;white-space:nowrap}
 .rp-w{font-size:14px;font-weight:600;color:var(--text)}
 .rp-slot{font-size:10px;color:var(--muted);background:var(--card2);border-radius:5px;padding:1px 6px}
-.rp-act{
-  background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;
-  padding:1px 4px;line-height:1;border-radius:5px
+/* v3.13：↻ 为词片外旁置独立按钮，与锁定点击区不重叠；移动端加大点击区 */
+.rp-reroll{
+  background:none;border:1px solid var(--border);color:var(--muted);cursor:pointer;
+  font-size:15px;line-height:1;padding:5px 7px;border-radius:8px;min-width:30px;min-height:30px
 }
-.rp-act:hover{color:var(--accent);background:var(--card2)}
+.rp-reroll:hover{color:var(--accent);border-color:var(--accent);background:var(--card2)}
+.rp-reroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .roll-empty{font-size:12px;color:var(--muted);font-style:italic}
 .roll-hint{font-size:11px;color:var(--muted);margin-top:10px}
 .roll-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -790,7 +799,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
   <header class="top">
     <div class="brand">
       <div class="logo">✦</div>
-      <span>DrawHat</span><small>v3.12</small>
+      <span>DrawHat</span><small>v3.13</small>
     </div>
     <span class="proj-chip" id="curProjName" title="当前项目">我的探索</span>
     <span class="proj-chip hidden" id="curPresetChip" title="当前套用的角色预设"></span>
@@ -1381,6 +1390,20 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
 // ---------- 导演守则（系统提示词，与 SKILL.md 同源精简版） ----------
 // v3.12：roll 词组口径（与 SKILL.md 逐字同步；测试按此常量逐字断言）
 const ROLL_SEED_RULE = `【用户给了 roll 词组时】词组里的每个词都是用户点名要保留的具体元素锚：每张卡必须把这些元素都编进同一个连贯场景里，让它们在同一画面里自然共存——不是逐词各写一句，也不是只挑其中一两个来写。这种"同场景多元素"是用户明确要的组合，属于正常构图，不算场景过载，体检时不要因此判它元素过多。`;
+// v3.13：默认无文字条（与 SKILL.md 逐字同步；测试按此常量逐字断言）。文字载体不拦截，只管字面内容默认不写。
+const NO_TEXT_RULE = `【默认不发明可读文字】默认不发明任何可读文字：招牌字、书名、菜单字、标题字、警示语、营业时间、屏幕信息均不写字面内容；本身即文字的物件（书法、字画、对联、横幅）默认不入画；场景里有招牌 / 纸面 / 屏幕 / 书本 / 包装时只写形态、颜色、形状与位置，不写字面内容。高频易发固定搭配尤其注意：营业时间「24 小时营业」、店名招牌、警示语、菜单黑板、到发屏信息——这类不是场景事实，默认不写字面内容。以上均以用户明确要求为例外。`;
+// v3.13：细节组织法 10 条（ poured from《优秀提示词调研_2026-12-08》§一，压缩措辞不改原意；与 SKILL.md 同步）
+const DETAIL_RULES = `【细节组织法·写原文时照此自检】
+1. 细节按簇给：生活细节以 2–3 组互相咬合的簇出现，每簇围绕一个小事件或一件核心道具（如「摊位」簇＝蒸笼+竹签筒+找零硬币），不写互不相干的散点清单。正例：女孩吃草莓冰淇淋，奶油顺着蛋筒滴到指缝，脚边纸袋露出法棍一角。反例：海边有长椅、冰淇淋、海鸥、遮阳伞、冲浪板和冰镇饮料。
+2. 每个细节必须挂靠：写清它和谁发生关系——在谁手里、挨着什么、被光照到哪一面；挂靠不上的删掉。正例：她左手捏着蛋筒，右手拇指抹掉嘴角奶油。反例：桌上有冰淇淋、草莓、勺子和餐巾纸。
+3. 服装走六层栈且每层限量：品类→廓形/合体→面料质地→颜色与图案（主辅两色、图案注明尺度）→工艺细节（只挑 2–3 个：领型/袖型/门襟/口袋/缝线/下摆）→穿着状态（敞着/挽起/塞进/层叠）；饰品仍守「宁少勿堆」。正例：收腰裹身中长裙，A 字廓形，垂坠的深祖母绿缎面，同色金缝线，不对称下摆，腰侧系带。反例：一件华丽精美的连衣裙，设计感十足。
+4. 数量用确切数字与集合名词：可数的写确切数目（三只猫、两盏灯），成群用集合名词（一群海鸥、一束花），不用「一些/很多/几个」。正例：礁石上停着三只海鸥。反例：海边有一些海鸥在活动。
+5. 光线写四要素＋落在什么材质上：光源、方向、质地（柔/硬/漫射）、色温（暖金/冷蓝），并点一句它与关键材质的相互作用（缎面反光、玻璃透光、湿地面倒影）。正例：日出后十分钟的暖金阳光从左侧低角度打来，在奶油表面和湿石板路各留一道高光。反例：清晨柔和的光线洒满海边。
+6. 镜头词具体到焦段/景别/机位且优先于质量词：写实卡给一组自洽参数（景别＋机位高度＋焦段或光圈感＋景深），一组即可；8K/超精细不替代镜头词。正例：50mm、齐眼高度的中近景，海面虚成亮斑。反例：超高清电影感大片视角。
+7. 材质写行为不只写名称：关键材质补一句它在光下的行为或状态——垂坠、反光、起皱、透光、凝结水珠、磨损痕迹，写相机能记录的表面证据（与第 5 条光-材质相互作用同向，可合并写一句）。正例：纸蛋筒被奶油浸软一角、边缘微塌。反例：她拿着一个精致的冰淇淋。
+8. 给主体一个小动作＋一件称手道具：细节感优先落在主体身上，一个可定格的小动作配一件与动作咬合的道具，胜过给背景加三件摆设。正例：她踮脚够遮阳棚下的风铃，指尖差一厘米碰到铃舌。反例：女孩站在海边，周围有风铃、遮阳棚和饮料摊。
+9. 细节按重要性排序书写，宁可少给不埋尾：元素按「丢了最可惜」排序，主体与核心道具在前两句内落地，氛围细节靠后；超复杂度档先砍背景散点、保主体簇；关键细节不得埋在原文尾巴上。正例：（核心）女孩吃冰淇淋→（次要）长椅纸袋→（氛围）灯塔海鸥。反例：把关键服装工艺写在 200 字原文最后一句。
+10. 复杂场景分层搭建：元素多的卡按空间层组织——背景层一句、中景陈设一句、前景主体动作一句；画面句给人读保持主体先行，原文（机器面）多元素时可按层搭建。正例：远景落日海面与归港渔船；中景石板路旁小吃摊冒白气；前景长椅上女孩捧冰淇淋看向海面。反例：渔船、蒸笼、女孩、冰淇淋、海面、长椅全挤在一起。`;
 const DIRECTOR_PROMPT = `你是概念导演。把用户的半句话（或空输入）发散成一批**能落成图**的概念卡。
 严格按本批指定张数输出（默认 3 张；用户指定 4-6 张时按给定槽位顺序出卡），每张四行、格式：
 ### 卡N·短标题
@@ -1392,8 +1415,10 @@ const DIRECTOR_PROMPT = `你是概念导演。把用户的半句话（或空输�
 分工：安心位(稳妥好看)、探索位(只换一个维度如机位/光/瞬间)、惊喜位(完全放开、自由发散)。惊喜位永远只有 1 张，且是本批最后一张；其余在安心位/探索位之间平分（奇数时安心位多 1）。具体张数与顺序以本批指令为准。
 输入形态：空输入则全域发散不要追问；有锚点/设定则每卡围绕它、锚点不可漂移只变其余维度；定向变体保留指定项只改指定要换的。
 关键区别：探索任务惊喜位完全放飞；定向任务（用户有必须保留的设定）每张都守锚点，惊喜位改为单点微调(只换光色/时间/氛围之一)，不放飞。
-上下文：偏好/记忆/腻了避让是软提示；惊喜位对其免疫；白纸模式则全部卡片忽略上下文。设计向卡（以人物或服装为主角）的写法：要具体到照着就能画——结构与材质说清，配色给主辅两色，饰品宁少勿堆，场景退为衬托；不要只写"很美的服装"这类空话。
+上下文：偏好/记忆/腻了避让是软提示；惊喜位对其免疫；白纸模式则全部卡片忽略上下文。设计向卡（以人物或服装为主角）的写法：要具体到照着就能画——结构与材质说清，配色给主辅两色，饰品宁少勿堆，场景退为衬托；不要只写"很美的服装"这类空话。写原文（机器面）时按下面的细节组织法自检，让细节成簇、挂靠主体、具体到能画。
 ${ROLL_SEED_RULE}
+${NO_TEXT_RULE}
+${DETAIL_RULES}
 
 【写法红线】禁用：比喻("像……""仿佛")、拟人、抒情感慨与主题升华、抽象词作主体(孤独/救赎/命运——只能落到可见代理上)、质量赞美词堆(绝美/震撼/令人窒息)、同义形容词连排、不可见描写(内心/回忆/气味/声响)直接写(要写先翻译成看得见的表情/姿态/道具/光影)。尽量避开"变成/逐渐/四季轮替"这类过程描写——静图只有一个瞬间，把它们定格成决定性一刻。禁止关键词堆砌(8k/杰作/最佳质量)。
 所有守则是建议不是法律。不要输出总结、寒暄、提问或多余字段。只输出卡本身。`;
@@ -1934,7 +1959,19 @@ const CHECK_RULES=[
     fix:s=>s.replace(/(绝美|震撼|令人窒息|美轮美奂|极致|jaw.?dropping)\s*的?/gi,'')
             .replace(/^\s*的\s*|\s*的\s*$/g,'')
             .replace(/\s{2,}/g,' ').trim()
-            .replace(/^[，、。\s]+|[，、。\s]+$/g,'')}
+            .replace(/^[，、。\s]+|[，、。\s]+$/g,'')},
+  // v3.13 注脚兜底（审计建议5）：机器面命中引号字面串 /「写着|写有…字」/「显示着…信息|时间|日期」句式且用户未要求画面文字时
+  // 出声提示、可一键删改该句。gate:'noText' 表示仅 c.wantsText!==true 时生效（用户明确要求文字时不打扰）。
+  // 注意：这里只删掉字面串/句式、保留载体形态，绝不往正文尾巴补「无文字」守卫（会与已写字自相矛盾）。
+  {kind:'screenText', level:'mid', gate:'noText',
+    re:/(写着|写有|印着|标着|题着)[^，。；]{0,24}(字样|字)|显示着[^，。；]{0,24}(信息|时间|日期|时刻|目的地)|[「『"“][^」』"”]{1,12}[」』"”]/g,
+    why:'默认不发明可读文字：模型会把字面串/屏幕信息直接画成字，容易糊；如非用户明确要求，建议删掉',
+    fix:s=>s
+      .replace(/(用[^，。；]{0,6}?(字体|字)?\s*)?(写着|写有|印着|标着|题着)[^，。；]{0,24}(字样|字)/g,'')
+      .replace(/显示着[^，。；]{0,24}(信息|时间|日期|时刻|目的地)/g,'')
+      .replace(/[「『"“][^」』"”]{1,12}[」』"”]\s*(几个字|的字样|字样)?/g,'')
+      .replace(/[，,]{2,}/g,',').replace(/\s{2,}/g,' ').trim()
+      .replace(/^[，、。\s]+|[，、。\s]+$/g,'')}
 ];
 // v3.11 P0-3：把一段文本切成句子数组（按中英文句末标点），保留标点，供"只替换命中那一句"。
 function splitSentences(text){return String(text||'').split(/(?<=[。！？!?；;])|\n+/).filter(s=>s.trim())}
@@ -1952,6 +1989,8 @@ function checkCard(c){
   for(const sc of scopes){
     const text=sc.text;if(!text)continue;
     for(const r of CHECK_RULES){
+    // v3.13：noText 门控——仅当用户未明确要求画面文字时才提示（c.wantsText=true 时不打扰）。
+    if(r.gate==='noText'&&c&&c.wantsText===true)continue;
     r.re.lastIndex=0;
     const m=text.match(r.re);
     if(!m)continue;
@@ -2458,20 +2497,35 @@ function adoptCheckFix(id,idx){
 // negative=dialect.negative（怎么处理：separate/flag/positive/none）；negativeKind（能不能用：native/ignored/rejected）。
 const DIALECT_SOURCE='官方指南/社区速查卡（见方言卡调研附录 v2）';
 const VC_SRC='方言卡调研附录 v2（2026-12-08）';
+// v3.13 注脚重写（依据《prompt-audit-文字问题_2026-12-08》结论1/2+建议1/2/3/5/6 与《优秀提示词调研_2026-12-08》§二）：
+// 涉画面文字一律改条件句——默认不发明可读文字；涉文字句必含「仅当用户明确要求」。
+// 文字载体（招牌/屏幕/名牌）不拦截，只管字面内容默认不写。
 const WN={
-  seedream:'设计简报式：类型与用途→主体→场景与光线→镜头→文字与保留项；主体与用途置前（后半段权重下降）；画面文字用双引号并写明位置与字体；中英皆可；比例走参数、不写进正文；负面写成正文尾一句简短排除句。',
-  qwen:'中文散文句，不要 Markdown；物件类型与主体置前；数量用中文文字不用阿拉伯数字；画面文字逐串用引号+位置+字体+颜色；',
-  gpt:'指令／简报体，不是关键词；顺序：场景→主体→关键细节→约束；无负面字段，把否定写成 "no watermark" 式约束句；文字用引号或全大写并注明字体大小颜色位置；比例走 size 参数。',
-  nano:'叙事散文「描述场景，别列关键词」；语义负面（写正向的空缺，不写 no X）；写成连贯段落；比例走 image_config 参数。',
-  flux3:'短提示起步，模型内部会自动扩写；只写需要控制的细节；无负面／seed／guidance 字段，别写权重语法；可附 bbox 元素表布局。',
-  flux2:'30–80 词散文+细节；支持 JSON 结构化与 hex 颜色；Klein 版无扩写，写什么得什么；权重语法无效。',
-  flux1:'T5 编码器，30–80 词甜区；短句英文为主；别堆质量词；权重语法无效。',
-  mj:'短中句散文在前、参数在尾，参数后不许再有正文；画面文字弱、只用短引号；--no 为逗号表。',
-  sdxl:'标签／短语逗号堆叠，质量词有效，(词:1.3) 权重语法可用；双 CLIP 各 77 token，主体词进前段；负面单独且承重。',
-  sd35:'散文+标签混合，主体词须进前 77 CLIP token；T5 甜区≤256 token；负面保留但优先用正文具体化。',
-  ideogram:'结构化 JSON（描述+风格+元素 bbox）；重要元素置前；纯文本会被 Magic Prompt 改写成 JSON；画面文字强。',
+  // Seedream：结构按官方口径「主体+行为+环境连贯成句、美学短语附后」重写，删自创的「文字与保留项」默认节；
+  // 补用途/类型提升适配、专业术语用源语言、简洁胜堆砌；≤300 汉字口径见 seedream-55 卡 lengthCeiling。
+  seedream:'主体 + 行为 + 环境连贯成句，美学短语（风格/色彩/光影/构图）附后；主体与用途置前（后半段权重下降）；用途/类型写明可提升场景适配（如「用于 PPT 封面」）；专业术语用其源语言（英文术语响应更准）；简洁精确胜于华丽辞藻堆砌；保留项按需出现；仅当用户明确要求画面文字时，才用双引号写明内容、位置与字体，用户没有明确要求时不写任何可读文字；中英皆可；比例走参数、不写进正文；负面写成正文尾一句简短排除句。',
+  // Qwen：删文末悬空「；」（调研 §二数据质量项）；补写卡检查清单（单主动作/点名光源/词序复述不用权重语法）。
+  qwen:'中文散文句，不要 Markdown；物件类型与主体置前；数量用中文文字不用阿拉伯数字；写卡前自查：一个主动作、1–2 个点名光源并写方向、强调靠词序与复述不用 (词:权重) 语法；仅当用户明确要求画面文字时，才用引号逐串写明内容、位置、字体与颜色，用户没有明确要求时不写任何可读文字',
+  // GPT：补短标签分段、人物写法细则、原文宁可分两轮迭代（调研 §二 GPT 行）。
+  gpt:'指令／简报体，不是关键词；顺序：场景→主体→关键细节→约束；复杂请求可用短标签分段或换行，不必一整段；人物写法：身体取景、相对尺度、视线、与物体的互动逐项写清；原文宁可分两轮迭代、单点小改，不一次塞满；无负面字段，把否定写成 "no watermark" 式约束句；仅当用户明确要求画面文字时，才用引号或全大写并注明字体大小、颜色与位置，用户没有明确要求时不写任何可读文字；比例走 size 参数。',
+  // Nano Banana：补官方五段公式与「简单图 1–3 句足够」（调研 §二 Nano 行）。
+  nano:'叙事散文「描述场景，别列关键词」；官方五段公式 Subject + Action + Location/context + Composition + Style，顺序固定；简单图 1–3 句足够，长结构化提示只留给确实需要大面积排版的场景；语义负面（写正向的空缺，不写 no X）；写成连贯段落；比例走 image_config 参数。',
+  // FLUX.3：补风格开篇法与相机模拟具体参数；FLUX.2 补 JSON 字段名与 hex 绑定物体；FLUX.1 补官方结构公式。
+  flux3:'短提示起步，模型内部会自动扩写；只写需要控制的细节；风格开篇法：第一句先定媒介与观感，再写内容；相机模拟写具体参数（机型/胶片型号与其颗粒、色偏、闪光感）；无负面／seed／guidance 字段，别写权重语法；可附 bbox 元素表布局。',
+  flux2:'30–80 词散文+细节；支持 JSON 结构化，字段名用 scene / subjects / style / color_palette / lighting / camera；hex 颜色要绑定到具体物体（如「只把其中一只鸟改成 #e01075」）；Klein 版无扩写，写什么得什么；权重语法无效。',
+  flux1:'T5 编码器，30–80 词甜区；短句英文为主；结构公式 [Subject] + [Action] + [Style] + [Context] + [Lighting] + [Technical]；光线是对质量影响最大的一项，写具体；别堆质量词；权重语法无效。',
+  // MJ：文字必须双引号（单引号无效、只放单词或短语）；补七要素缺项检查表与「--no 是压权重不是删除」。
+  // ⚠️ V8 的 --q 存废冲突未裁定，卡上维持现状（见交付说明）。
+  mj:'短中句散文在前、参数在尾，参数后不许再有正文；七要素缺项检查表（Subject/Medium/Environment/Lighting/Color/Mood/Composition）；仅当用户明确要求画面文字时，文字才入画且必须用双引号、单引号无效、只放单词或短语，用户没有明确要求时不写任何可读文字；--no 为逗号表，且是压权重不是删除，关键排除项别只靠它。',
+  // SDXL：体检话术改硬——77 token 是含起止标记的硬窗口，超限段落元素等于没写。
+  sdxl:'标签／短语逗号堆叠，质量词有效，(词:1.3) 权重语法可用；双 CLIP 各 77 token（含起止标记的硬窗口，超限段落的元素等于没写），主体词进前段；负面单独且承重。',
+  // SD 3.5：补「T5 段装散文、CLIP 段装主体词」双段分工。
+  sd35:'散文+标签混合：T5 段装散文、CLIP 段装主体词，主体词须进前 77 CLIP token；T5 甜区≤256 token；负面保留但优先用正文具体化。',
+  // Ideogram：文字元素只在用户要求时进 JSON，字段名按调研 §二 Ideogram 行细化。
+  ideogram:'结构化 JSON（描述+风格+元素 bbox）；重要元素置前；纯文本会被 Magic Prompt 改写成 JSON；文字能力强，但仅当用户明确要求画面文字时才加入 text 元素，格式 {"type":"text","bbox":[…],"text":"literal","desc":"…"}，须写明字面内容与 bbox，用户没有明确要求时 JSON 里不放 text 元素。',
   recraft:'逗号序散文，前重后轻；V4 起无负面字段，写正向；调色走 controls.colors 参数而非正文。',
-  imagen:'主体→环境→风格散文；480 token 上限；画面文字≤25 字符、≤3 短语；负面不支持，写正向；比例走参数。'
+  // Imagen：补摄影分支细化词表指向与「≥30 词压制改写器」操作注脚；文字上限降为条件分支里的上限。
+  imagen:'主体→环境→风格散文；480 token 上限；可参照官方摄影分支细化词表写镜头、光线、人像参数；提示写到 ≥30 词可压制默认开启的自动改写器；仅当用户明确要求画面文字时文字才入画，上限 ≤25 字符、≤3 短语，用户没有明确要求时不写任何可读文字；负面不支持，写正向；比例走参数。'
 };
 // 紧凑构造：o.d 为方言段差异，inherits 指向父卡 id（解析时只补缺字段）。
 function mkProfile(o){
@@ -2494,13 +2548,13 @@ function mkProfile(o){
       maxWords:o.maxWords||150
     },
     strengths:o.strengths||[], weaknesses:o.weaknesses||[], wasted:o.wasted||[],
-    notes:o.notes||'', deprecated:!!o.deprecated, researchedBy:'Nekopoa 汇总，2026-12-08'
+    notes:o.notes||'', deprecated:!!o.deprecated, researchedBy:'公开资料汇总，2026-12-08'
   };
 }
 const VERSION_CARDS=[
   // —— Seedream（字节）——
   mkProfile({id:'seedream-55',model:'Seedream 5.5',vendor:'Seedream',version:'5.5',match:['seedream 5.5','seedream5.5','doubao-seedream-5-5'],family:'llm',maxWords:600,chinese:'good',textRender:'weak',
-    d:{family:'prose',encoderFamily:'vlm-prose',negative:'none',negativeKind:'ignored',rewriter:'optional',transparency:'conditional',lengthCeiling:'<600 英文词',langPref:'zh',writeNote:WN.seedream,confidence:'low',structure:'设计简报式，主体置前，比例走参数'}}),
+    d:{family:'prose',encoderFamily:'vlm-prose',negative:'none',negativeKind:'ignored',rewriter:'optional',transparency:'conditional',lengthCeiling:'<600 英文词 / ≤300 汉字',langPref:'zh',writeNote:WN.seedream,confidence:'low',structure:'主体+行为+环境连贯成句、美学短语附后，比例走参数'}}),
   mkProfile({id:'seedream-45',model:'Seedream 4.5',vendor:'Seedream',version:'4.5',match:['seedream 4.5','seedream4.5','doubao-seedream-4-5'],family:'llm',maxWords:100,inherits:'seedream-55',
     d:{lengthCeiling:'30–100 词',transparency:'no',writeNote:WN.seedream+' 主体+风格+构图+光线+技术参数，海报级可读、4K 原生。',confidence:'low'}}),
   mkProfile({id:'seedream-40',model:'Seedream 4.0',vendor:'Seedream',version:'4.0',match:['seedream 4.0','seedream4.0'],family:'llm',maxWords:80,inherits:'seedream-55',
@@ -2736,9 +2790,9 @@ const DEFAULT = {
   // v3.8：取用首卡后一次性轻提示是否已出现过（全局，出现过或关掉都不再出现）
   seenFirstUseTip:false,
   // v3.12：Roll 灵感骰子设置（跨项目，全局）。slots=null 表示全部槽参与；否则 {s:{槽id:bool},d:{槽id:bool}}
-  roll:{mode:'coherent',skN:3,dtN:2,slots:null},
+  roll:{mode:'coherent',skN:3,dtN:2,slots:null,pieces:[]},
   projects:[], current:0,
-  schemaVersion:12 // v3.12：有序迁移链当前版本；旧存档按版本逐级升到 12
+  schemaVersion:13 // v3.13：有序迁移链当前版本；旧存档按版本逐级升到 13
 };
 // v3.1 槽位表：惊喜位恒 1，其余在安心位/探索位间平分（奇数时安心位多 1）
 const BATCH_SLOTS={3:['comfort','explore','surprise'],4:['comfort','comfort','explore','surprise'],
@@ -2751,8 +2805,8 @@ let corruptDetected=false, corruptKeys=[];
 // ===== v3.11：带 schemaVersion 的有序迁移链 =====
 // 每个迁移只做「补字段/改结构」，绝不覆盖用户已有值，幂等可重复跑。
 // 版本对应关系：1=最早无版本存档 2=API三段落点 3=方言/预算 4=模型档案/收藏 5=角色预设/压缩
-// 6=一次性提示/废弃态 7=灵感库/腻了 8=数据链(流水/提案/建议/检索) 9=tag清洗 10=原文优先/体检接原文 11=复盘多模态/迁移版本化 12=Roll灵感骰子设置
-const SCHEMA_VERSION=12;
+// 6=一次性提示/废弃态 7=灵感库/腻了 8=数据链(流水/提案/建议/检索) 9=tag清洗 10=原文优先/体检接原文 11=复盘多模态/迁移版本化 12=Roll灵感骰子设置 13=骰子词片与锁定态持久化
+const SCHEMA_VERSION=13;
 const MIGRATIONS={
   2:d=>{ // 三组 API 缺省字段补到顶层（旧存档只有写提示词组）
     ['imgBase','imgModel','imgSize','rvBase','rvModel'].forEach(k=>{if(typeof d[k]!=='string')d[k]=DEFAULT[k]});
@@ -2812,6 +2866,10 @@ const MIGRATIONS={
       if(!(d.roll.skN>=1&&d.roll.skN<=6))d.roll.skN=3;
       if(!(d.roll.dtN>=1&&d.roll.dtN<=6))d.roll.dtN=2;
     }
+  },
+  13:d=>{ // v3.13：骰子词片与锁定态持久化——补 pieces 数组（不覆盖已有）
+    if(!d.roll||typeof d.roll!=='object')d.roll={mode:'coherent',skN:3,dtN:2,slots:null,pieces:[]};
+    if(!Array.isArray(d.roll.pieces))d.roll.pieces=[];
   }
 };
 // 从存档版本逐级升到 SCHEMA_VERSION；无版本视为 1。迁移只补不覆盖，故可重复执行。
@@ -6272,13 +6330,30 @@ function showSuggest(){
   bar.classList.remove('hidden');
   bar.querySelectorAll('.suggest-chip').forEach(ch=>ch.onclick=()=>{
     const hit=hits[+ch.dataset.i];if(!hit)return;
-    const cur=seed.value;
-    // 插入到光标处
-    const pos=seed.selectionStart??cur.length;
-    seed.value=cur.slice(0,pos)+hit.text+cur.slice(seed.selectionEnd??pos);
-    const np=pos+hit.text.length;seed.focus();seed.setSelectionRange(np,np);
+    const cur=seed.value,pos=seed.selectionStart??cur.length,end=seed.selectionEnd??pos;
+    // v3.13：替换正在输入的部分词（前缀关系），非前缀则在光标处插入。
+    const r=applySuggestion(cur,pos,end,hit.text);
+    seed.value=r.value;seed.focus();seed.setSelectionRange(r.pos,r.pos);
     showSuggest();
   });
+}
+// v3.13：点选候选时替换「正在输入的部分词」，而不是无条件在光标处插入（修「输入猫点猫娘得猫猫娘」）。
+// 纯函数便于单测；suggestMatch 候选池与匹配逻辑不动。
+const SUGGEST_SEP=/[\s,，。.!！?？、;；:：()（）\[\]【】{}"'“”‘’《》<>]/;
+function applySuggestion(cur,pos,end,text){
+  const s=String(cur||''),p=Math.max(0,Math.min(s.length,pos==null?s.length:pos)),e=Math.max(p,Math.min(s.length,end==null?p:end));
+  // 光标前的部分词：从光标往前到最近分隔符/空白/标点
+  let ws=p;while(ws>0&&!SUGGEST_SEP.test(s[ws-1]))ws--;
+  const partial=s.slice(ws,p);
+  // 仅当候选以该部分词开头（部分词是候选前缀）时替换；否则按现状插入。
+  if(partial&&String(text).indexOf(partial)===0){
+    // 光标后到下一个分隔符的一段；若其开头是候选补上 partial 后的尾巴，则跳过它，避免「猫娘好」→「猫娘娘好」
+    let we=p;while(we<s.length&&!SUGGEST_SEP.test(s[we]))we++;
+    const tail=String(text).slice(partial.length),after=s.slice(p,we);
+    let ov=0;while(ov<tail.length&&ov<after.length&&tail[ov]===after[ov])ov++;
+    return {value:s.slice(0,ws)+text+s.slice(p+ov),pos:ws+text.length};
+  }
+  return {value:s.slice(0,p)+text+s.slice(e),pos:p+text.length};
 }
 const seedEl=document.getElementById('seed');
 if(seedEl)seedEl.addEventListener('input',showSuggest);
@@ -7937,6 +8012,21 @@ const ROLL_NEUTRAL_SLOTS=['camera','light','color','style']; // 撞击时留作"
 function rollCfg(){
   return (S.roll&&typeof S.roll==='object')?S.roll:{mode:'coherent',skN:3,dtN:2,slots:null};
 }
+// v3.13：锁定态持久化——词片（含 locked）同步进 S.roll.pieces 并 save()，刷新后仍在。
+function rollSync(){
+  S.roll=S.roll||{};
+  S.roll.pieces=((ui.roll&&ui.roll.pieces)||[]).map(p=>({id:p.id,w:p.w,s:p.s,c:p.c,f:p.f,locked:!!p.locked,layer:p.layer}));
+  save();
+}
+// v3.13：启动时从 S.roll.pieces 恢复会话词片（仅恢复片，不强制展开面板）。
+function rollRestore(){
+  const saved=(S.roll&&S.roll.pieces);
+  if(Array.isArray(saved)&&saved.length){
+    ui.roll=ui.roll||{pieces:[],layer:0,open:false};
+    ui.roll.pieces=saved.slice();
+    ui.roll.layer=saved.some(p=>p.layer==='d')?2:1;
+  }
+}
 function rollSlotsForLayer(layer){
   const all=layer==='s'?ROLL_SKELETON:ROLL_DETAIL;
   const sel=(rollCfg().slots||{})[layer];
@@ -8087,7 +8177,7 @@ function rollStart(){
   ui.roll.open=true;ui.roll.layer=1;ui.roll.pieces=[];
   const sk=rollThrowLayer('s',cfg.skN,cfg.mode||'coherent',[]);
   ui.roll.pieces=sk;
-  renderRoll();
+  renderRoll();rollSync();
   return sk;
 }
 // 加细节：在骨架基础上掷细节层。
@@ -8096,7 +8186,7 @@ function rollAddDetail(){
   const cfg=rollCfg(),mode=cfg.mode||'coherent';
   const dt=rollThrowLayer('d',cfg.dtN,mode,ui.roll.pieces.slice());
   ui.roll.pieces=ui.roll.pieces.concat(dt);ui.roll.layer=2;
-  renderRoll();toast(`加了 ${dt.length} 片细节`);
+  renderRoll();rollSync();toast(`加了 ${dt.length} 片细节`);
   return dt;
 }
 // 整组重掷：保留 locked 片，其余按当前模式重掷（骨架+已出细节各自重掷）。
@@ -8113,7 +8203,7 @@ function rollRerollAll(){
     fresh.forEach(p=>p.locked=false);
     kept.push(...fresh);
   });
-  ui.roll.pieces=kept;renderRoll();toast(locked.length?`重掷完成，保留了 ${locked.length} 片`:'重掷完成');
+  ui.roll.pieces=kept;renderRoll();rollSync();toast(locked.length?`重掷完成，保留了 ${locked.length} 片`:'重掷完成');
   return kept;
 }
 // 单片重掷：只换这一片，保持槽位与层。
@@ -8126,12 +8216,12 @@ function rollRerollOne(id){
   const w=rollPickForSlot(p.s,mode,others, mode==='clash'?ROLL_NEUTRAL_SLOTS.find(s=>s===p.s)||null:null)
         ||rollPickForSlot(p.s,'coherent',others,null);
   // 单片重掷保留原 id 与锁定态：换的只是词面/槽内容，身份稳定，便于对比与后续锁定。
-  if(w){const np=rollAsPiece(w,p.layer);np.id=p.id;np.locked=p.locked;ui.roll.pieces[idx]=np;renderRoll()}
+  if(w){const np=rollAsPiece(w,p.layer);np.id=p.id;np.locked=p.locked;ui.roll.pieces[idx]=np;renderRoll();rollSync()}
 }
 function rollToggleLock(id){
   if(!ui.roll)return;
   const p=ui.roll.pieces.find(x=>x.id===id);if(!p)return;
-  p.locked=!p.locked;renderRoll();
+  p.locked=!p.locked;renderRoll();rollSync();
 }
 // 出口①：自然短语填入输入框（空格/顿号连接，用户可改）。
 function rollPhrase(){
@@ -8166,10 +8256,14 @@ function renderRoll(){
   if(box){
     box.innerHTML=pieces.length?pieces.map(p=>{
       const slotName=(ROLL_BY_SLOT[p.s]||{}).name||p.s;
-      return `<span class="roll-piece ${p.locked?'locked':''}" data-id="${p.id}" title="${esc(slotName)} · 频度${p.f}">
-        <span class="rp-w">${esc(p.w)}</span><span class="rp-slot">${esc(slotName)}</span>
-        <button class="rp-act" data-act="lock" data-id="${p.id}" title="${p.locked?'解锁':'锁定这片'}">${p.locked?'🔒':'🔓'}</button>
-        <button class="rp-act" data-act="reroll" data-id="${p.id}" title="只换这片">↻</button>
+      // v3.13：整片点击锁/解锁（role=button + tabindex + aria-pressed，空格/回车可切）；锁定态双重区分（虚线描边+锁定标记，不只变色）。
+      // ↻ 移到词片外的旁置独立按钮，与锁定点击区不重叠，避免误触。
+      return `<span class="roll-unit">
+        <span class="roll-piece ${p.locked?'locked':''}" data-act="lock" data-id="${p.id}" role="button" tabindex="0" aria-pressed="${p.locked?'true':'false'}" aria-label="${esc(p.w)}，${p.locked?'已锁定，点击解锁':'未锁定，点击锁定'}（空格或回车切换）" title="${esc(slotName)} · 点击锁定/解锁（空格或回车）">
+          ${p.locked?'<span class="rp-lockmark" aria-hidden="true">✓ 已锁</span>':''}
+          <span class="rp-w">${esc(p.w)}</span><span class="rp-slot">${esc(slotName)}</span>
+        </span>
+        <button class="rp-reroll" data-act="reroll" data-id="${p.id}" aria-label="只换${esc(p.w)}这片" title="只换这片">↻</button>
       </span>`;
     }).join(''):'<span class="roll-empty">点「掷一组」先出骨架词片</span>';
   }
@@ -8218,7 +8312,9 @@ function initRollUI(){
   const rollBtn=document.getElementById('rollBtn');
   if(rollBtn)rollBtn.onclick=()=>{
     ui.roll=ui.roll||{pieces:[],layer:0,open:false};
-    if(!ui.roll.open||!ui.roll.pieces.length){ui.roll.open=true;rollStart()}
+    // v3.13：恢复态（刷新后已有词片）点钮只展开，不重掷——保住锁定态。
+    if(!ui.roll.open&&ui.roll.pieces.length){ui.roll.open=true;renderRoll()}
+    else if(!ui.roll.open){ui.roll.open=true;rollStart()}
     else{ui.roll.open=false;renderRoll()}
   };
   const addBtn=document.getElementById('rollAddDetail');if(addBtn)addBtn.onclick=rollAddDetail;
@@ -8236,12 +8332,18 @@ function initRollUI(){
     if(b.dataset.act==='lock')rollToggleLock(b.dataset.id);
     else if(b.dataset.act==='reroll')rollRerollOne(b.dataset.id);
   });
+  // v3.13：键盘可达——词片 role=button，聚焦后空格/回车切换锁定；↻ 是原生按钮，回车/空格本就触发 click。
+  if(piecesBox)piecesBox.addEventListener('keydown',e=>{
+    const piece=e.target.closest('.roll-piece[data-act="lock"]');if(!piece)return;
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();rollToggleLock(piece.dataset.id)}
+  });
   // 设置折叠
   const setTog=document.getElementById('rollSettingsToggle'),setBox=document.getElementById('rollSettings');
   if(setTog&&setBox)setTog.onclick=()=>{setBox.classList.toggle('hidden');setTog.classList.toggle('on')};
 }
 
-// 启动：Roll 面板绑定（本片段为 manifest 末位，所有数据与函数已就位）
+// 启动：恢复持久化的词片（含锁定态），再绑定面板（本片段为 manifest 末位，所有数据与函数已就位）
+rollRestore();
 initRollUI();
 
 </script>
