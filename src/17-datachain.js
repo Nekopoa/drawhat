@@ -151,7 +151,7 @@ function renderTagPool(){
       <div class="row" style="flex-wrap:wrap;gap:6px"><input class="tag-rename" data-name="${escAttrVal(t.name)}" placeholder="新名字" style="width:140px"><button class="mini" data-act="tag-rename" data-name="${escAttrVal(t.name)}">改名（全库）</button></div></div>`;
   }).join('')+`<div class="pref-item"><b style="font-size:13px">合并两个 tag</b><div class="note">选保留名，被合并方的全部替换成保留名。</div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><input id="tagMergeFrom" placeholder="被合并的名字"><input id="tagMergeTo" placeholder="保留的名字"><button class="mini" id="tagMergeBtn">合并</button></div></div>`
-    :'<div class="note">还没有 tag。出卡时会自动派生（槽位/模型/比例/画面词）。</div>';
+    :'<div class="note">还没有标签。出卡时会自动派生（画面构成/模型/比例/画面词）。</div>';
   const mb=document.getElementById('tagMergeBtn');
   if(mb)mb.onclick=()=>{
     const from=document.getElementById('tagMergeFrom').value.trim(),to=document.getElementById('tagMergeTo').value.trim();

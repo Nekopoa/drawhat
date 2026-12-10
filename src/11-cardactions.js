@@ -80,16 +80,18 @@ function renderCopyPanel(cardEl,id){
   const bornCard=resolveDialectCard(born);
   const bornName=born==='generic'?'通用版':(bornCard?bornCard.model:born);
   panel.innerHTML=`
-    <div class="cp-hint">换个版本复制：目标与上方一级条双向同步；原文版默认、编译版备选。</div>
+    <div class="cp-hint">换个版本复制：和上面的目标同步。默认给 AI 原稿，也可要按模型改写的版本。</div>
     <div class="cp-hint">目标</div>
     <div class="chip-row" id="cpTargets">${targets.map(t=>targetChipHTML(t,'target',ui.copyTarget)).join('')}</div>
     <div class="cp-hint">比例</div>
     <div class="chip-row" id="cpArs">${AR_OPTIONS.map(a=>`<button type="button" class="cp-chip ${ui.copyAr===a?'on':''}" data-ar="${esc(a)}">${a||'不指定'}</button>`).join('')}</div>
     <div class="cp-actions">
-      <button class="mini primary-act" id="cpDoCopy">⧉ 复制原文版</button>
-      <button class="mini" id="cpDoCompiled">复制编译版</button>
+      <button class="mini primary-act" id="cpDoCopy">⧉ 复制 AI 原稿</button>
+      <button class="mini" id="cpDoCompiled">复制改写版</button>
       <button class="mini" id="cpAddSecond">＋ 再加一版</button>
     </div>
+    <div class="cp-actions"><button class="mini" id="cpQuickDialect">＋ 把当前模型存成一种写法</button></div>
+    <div id="cpDialectBox"></div>
     <div class="cp-hint" style="margin-top:2px">这张原文出生目标：${esc(bornName)}。换目标轻加工不重组句子；要大改请用「按当前目标重写」。</div>
     <div class="cp-actions"><button class="mini" id="cpRewrite">✎ 按当前目标重写原文</button></div>
     <div id="cpRewriteBox"></div>
@@ -114,6 +116,9 @@ function renderCopyPanel(cardEl,id){
   });
   document.getElementById('cpDoCopy').onclick=()=>doCopyWithTargets(id,[ui.copyTarget],{original:true});
   document.getElementById('cpDoCompiled').onclick=()=>doCopyWithTargets(id,[ui.copyTarget],{original:false});
+  // v3.16 P2#17：卡面复制面板（1 层）内直接存写法，确认也在同一面板内完成
+  const qd=document.getElementById('cpQuickDialect');
+  if(qd)qd.onclick=()=>quickDialectFromPanel(cardEl,id);
   document.getElementById('cpRewrite').onclick=()=>rewriteForTarget(id);
   if(ui.rewritePreview&&ui.rewritePreview.id===id){
     document.getElementById('cpRewriteBox').innerHTML=
@@ -138,7 +143,7 @@ function renderCopyPanel(cardEl,id){
     document.getElementById('cpTranslatedBox').innerHTML=
       `<div class="compress-proposal"><div class="cp-label">${esc(ui.copyTranslated.model)} 版（${esc(ui.copyTranslated.verified?'已按指南':'未核实：按通用写法')}）</div>
        <pre style="white-space:pre-wrap;font-size:11px">${esc(ui.copyTranslated.text)}</pre>
-       <div class="cp-actions"><button class="mini" id="cpCopyTranslated">复制这版</button><button class="mini" id="cpSaveDialect">存为方言卡</button></div></div>`;
+       <div class="cp-actions"><button class="mini" id="cpCopyTranslated">复制这版</button><button class="mini" id="cpSaveDialect">存成这个模型的写法</button></div></div>`;
     document.getElementById('cpCopyTranslated').onclick=()=>{
       copyTextRaw(ui.copyTranslated.text);
       const c=P().cards.find(x=>x.id===id);if(c)metricUse(c);
@@ -161,7 +166,7 @@ function doCopyWithTargets(id,targets,opts){
     const r=useOriginal?compileExport(c,{target:t,ar:ui.copyAr,model}):compileResolved(c,{target:t,ar:ui.copyAr,model});
     const label=r.card?r.card.model:'通用版';
     labels.push(label);
-    notes.push(compileNote(r.card,r.notes)+(useOriginal?'': '（编译版）'));
+    notes.push(compileNote(r.card,r.notes)+(useOriginal?'': '（改写版）'));
     parts.push(targets.length>1?`【版本 ${i+1} · ${label}】\n${r.text}`:r.text);
   });
   const text=parts.join('\n\n————\n\n');
@@ -271,16 +276,16 @@ function proposeDialectCard(id){
       langPref:(base&&base.dialect?base.dialect.langPref:'zh'),structure:'现翻通用写法',
       source:'现翻（未核实）',checkedAt:new Date().toISOString().slice(0,10),confidence:'low'}};
   const v=validateProfile(draft);
-  if(!v.ok){notify('方言卡草案没建起来。'+v.error,v.error);return}
+  if(!v.ok){notify('写法草案没建起来。'+v.error,v.error);return}
   const pf=v.profile;
-  box.innerHTML=`<div class="compress-proposal"><div class="cp-label">存为方言卡 · ${esc(pf.model)} · 待确认</div>
+  box.innerHTML=`<div class="compress-proposal"><div class="cp-label">存成这个模型的写法 · ${esc(pf.model)} · 待确认</div>
     <div class="pf-line">家族：${DIALECT_FAM_CN[pf.dialect.family]} · 负面：${DIALECT_NEG_CN[pf.dialect.negative]} · 可信度：低（不进方言体检）</div>
-    <div class="note" style="font-size:11px">来源：${esc(pf.source)}。低可信卡可在档案页复核后再改来源与可信度。</div>
+    <div class="note" style="font-size:11px">来源：${esc(pf.source)} · 资料少，可在档案页复核</div>
     <div class="cp-actions"><button class="mini" id="dialectSave">✓ 确认存卡</button><button class="mini" id="dialectCancel">取消</button></div></div>`;
   document.getElementById('dialectSave').onclick=()=>{
     if(S.modelProfiles.some(x=>x.model===pf.model)){toast('已有同名档案，请改模型名');return}
     S.modelProfiles.push(pf);save();box.innerHTML='';refreshProfileUI();
-    toast('方言卡已保存（可信度低，可在档案页复核）');
+    toast('写法已保存（资料少，可在档案页复核）');
   };
   document.getElementById('dialectCancel').onclick=()=>{box.innerHTML=''};
 }
@@ -290,9 +295,9 @@ function previewMachine(id){
   const t=currentTarget(),ar=currentAr();
   const ro=compileExport(c,{target:t,ar,model:pImgModel()});
   const rc=compileResolved(c,{target:t,ar,model:pImgModel()});
-  const txt=`【原文版 · ${ro.card?ro.card.model:'通用版'}（默认出口）】\n${ro.text}\n${compileNote(ro.card,ro.notes)}\n\n————\n\n【编译版 · ${rc.card?rc.card.model:'通用版'}（备选）】\n${rc.text}\n${compileNote(rc.card,rc.notes)}`;
-  if(S.mode==='api'&&S.apiKey&&confirm(txt+'\n\n复制「原文版」？')){
-    copyTextRaw(ro.text);toast('原文版已复制');
+  const txt=`【AI 原稿 · ${ro.card?ro.card.model:'通用版'}（默认）】\n${ro.text}\n${compileNote(ro.card,ro.notes)}\n\n————\n\n【改写版 · ${rc.card?rc.card.model:'通用版'}（备选）】\n${rc.text}\n${compileNote(rc.card,rc.notes)}`;
+  if(S.mode==='api'&&S.apiKey&&confirm(txt+'\n\n复制「AI 原稿」？')){
+    copyTextRaw(ro.text);toast('AI 原稿已复制');
   }else alert(txt);
 }
 function advance(c,state){
@@ -405,7 +410,7 @@ function discard(id){
   // 工作台页签里若开着这张，移除页签
   ui.wbTabs=ui.wbTabs.filter(t=>t.id!==id);
   save();renderAll();if(ui.view==='wb')renderWorkbench();
-  toast('这张卡已废弃 → 在治理抽屉「回收站」可恢复。'+focusMsg,
+  toast('这张卡已废弃 → 在设置页「卡片与图片」里能找回。'+focusMsg,
     {label:'撤销',fn:()=>restoreDiscarded(id,prev,true)});
 }
 // v3.8：恢复废弃卡（回原批次位置——卡片在 p.cards 里的位置从未变动，只改状态）
@@ -456,7 +461,7 @@ function renderClaimHint(){
   const p=P();const n=(p.images||[]).filter(i=>!i.cardId).length;
   const hint=document.getElementById('claimHint');if(!hint)return;
   hint.classList.toggle('hidden',n===0||ui.view!=='flow');
-  const cnt=document.getElementById('claimHintCount');if(cnt)cnt.textContent=`有 ${n} 张图待认领`;
+  const cnt=document.getElementById('claimHintCount');if(cnt)cnt.textContent=`有 ${n} 张图还没配到卡`;
 }
 // 一次性轻提示：项目内第一次有卡被取用后出，关掉或出现过都不再出现
 function maybeFirstUseTip(){
@@ -496,7 +501,7 @@ function handleFiles(files,opt){
     r.readAsDataURL(f);
   });
   ui.attachCardId=null;
-  setTimeout(()=>toast(targetId?'已配到这张卡 → 已出图':'图片已收进待认领（去治理抽屉「图片」或流顶部认领）'),200);
+  setTimeout(()=>toast(targetId?'已配到这张卡 → 已出图':'图片已收进来（去设置页「卡片与图片」配到卡上）'),200);
 }
 // 全局拖放：窗口任意处拖图进来提高亮，松手收图（走 handleFiles 现有链路）
 (function bindGlobalDrop(){
@@ -512,7 +517,7 @@ function handleFiles(files,opt){
   window.addEventListener('paste',e=>{
     const items=(e.clipboardData&&e.clipboardData.items)||[];const files=[];
     for(const it of items){if(it.type&&it.type.startsWith('image/')){const f=it.getAsFile();if(f)files.push(f)}}
-    if(files.length){e.preventDefault();handleFiles(files);toast('已从剪贴板收图 → 待认领')}
+    if(files.length){e.preventDefault();handleFiles(files);toast('已从剪贴板收图 → 去「卡片与图片」配到卡上')}
   });
 })();
 
@@ -591,4 +596,32 @@ function claimImage(imgId,cardId){
   const c=p.cards.find(x=>x.id===cardId);
   if(c&&c.state==='used') c.state='imaged';
   save();renderAll();toast('已配到卡片 → 已出图');
+}
+
+// v3.16 P2#17：从卡面复制面板直接「存成这个模型的写法」——草案与确认都在同一面板内完成（≤2 层）。
+function quickDialectFromPanel(cardEl,id){
+  const box=cardEl.querySelector('#cpDialectBox');if(!box)return;
+  const t=resolveDialectCard(ui.copyTarget||currentTarget());
+  const name=(t&&t.model)||'未命名模型';
+  const fam=(t&&t.dialect&&t.dialect.family)||'prose';
+  const draft={profileVer:1,model:name,match:[String(name).toLowerCase()],family:'llm',
+    source:'从卡片直接存（'+new Date().toISOString().slice(0,10)+'）',complexityDefault:2,
+    dialect:{family:fam,negative:(t&&t.dialect&&t.dialect.negative)||'none',suffix:'',textCeiling:null,
+      langPref:(t&&t.dialect&&t.dialect.langPref)||'zh',structure:'按当前模型写法',
+      source:'卡片直接存（未核实）',checkedAt:new Date().toISOString().slice(0,10),confidence:'low'}};
+  const v=validateProfile(draft);
+  if(!v.ok){notify('写法草案没建起来。'+v.error,v.error);return}
+  const pf=v.profile;
+  box.innerHTML=`<div class="compress-proposal"><div class="cp-label">存成「${esc(pf.model)}」的写法 · 待确认</div>
+    <div class="pf-line">表达：${DIALECT_FAM_CN[pf.dialect.family]} · 负面：${DIALECT_NEG_CN[pf.dialect.negative]} · 资料少（不进体检）</div>
+    <div class="cp-actions"><button class="mini" id="cpDiaSave">✓ 存下</button><button class="mini" id="cpDiaCancel">取消</button></div></div>`;
+  const sv=document.getElementById('cpDiaSave');
+  if(sv)sv.onclick=()=>{
+    if((S.modelProfiles||[]).some(x=>x.model===pf.model)){toast('已有同名档案，换个模型名再存');return}
+    S.modelProfiles.push(pf);save();
+    if(typeof refreshProfileUI==='function')refreshProfileUI();
+    box.innerHTML='';toast('写法已存下（资料少，可在模型档案里复核）');
+  };
+  const cc=document.getElementById('cpDiaCancel');
+  if(cc)cc.onclick=()=>{box.innerHTML=''};
 }

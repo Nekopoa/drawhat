@@ -124,7 +124,7 @@ function renderProfileList(){
     return `<div class="profile-item ${onLang||onImg?'active':''}">
       <div class="pf-head"><b>${esc(x.model)}</b>${badges}<span class="pa-src">来源：${esc(x.source||'未标')}</span></div>
       <div class="pf-line">读提示词：${sm.fam} · ${sm.len}（约 ${x.maxWords} 词）· 开头权重 ${{high:'高',normal:'一般'}[x.leadWeight]||x.leadWeight} · 否定：${sm.neg} · 中文：${sm.cn} · 默认档：${sm.cx}</div>
-      ${x.dialect?`<div class="pf-line">方言段（出口）：${DIALECT_FAM_CN[x.dialect.family]||x.dialect.family} · 负面 ${{separate:'独立段',flag:'--no',positive:'正面改写',none:'结尾句'}[x.dialect.negative]||x.dialect.negative} · 可信度 ${{high:'高',mid:'中',low:'低'}[x.dialect.confidence]||'低'}${isStaleDialect(x.dialect.checkedAt)?' · <span style="color:var(--accent2)">建议复核（核对于 '+esc(x.dialect.checkedAt)+'）</span>':''}</div>`:''}
+      ${x.dialect?`<div class="pf-line">出口写法：${DIALECT_FAM_CN[x.dialect.family]||x.dialect.family} · 负面 ${{separate:'独立段',flag:'--no',positive:'正面改写',none:'结尾句'}[x.dialect.negative]||x.dialect.negative} · 可信度 ${{high:'高',mid:'中',low:'低'}[x.dialect.confidence]||'低'}${isStaleDialect(x.dialect.checkedAt)?' · <span style="color:var(--accent2)">建议复核（核对于 '+esc(x.dialect.checkedAt)+'）</span>':''}</div>`:''}
       ${(x.weaknesses||[]).filter(w=>w.confidence!=='low').length?`<div class="pf-line">体检会提醒（${(x.weaknesses||[]).filter(w=>w.confidence!=='low').length} 条）：${esc((x.weaknesses||[]).filter(w=>w.confidence!=='low').map(w=>w.claim).join('；'))}</div>`:''}
       ${lows.length?`<div class="pf-line" style="color:var(--faint)">仅此页可见（低可信 ${lows.length} 条，不进体检）：${esc(lows.map(w=>w.claim+'（'+w.source+'）').join('；'))}</div>`:''}
       ${x.notes?`<div class="pf-line" style="color:var(--faint)">备注：${esc(x.notes.slice(0,120))}</div>`:''}
@@ -138,7 +138,7 @@ function profilePreviewHTML(pf){
     <div class="cp-label">档案预览 · ${esc(pf.model)} · 来源：${esc(pf.source||'未标')}</div>
     <div class="pf-line">这个模型怎么读提示词：<b>${sm.fam}</b>，认真读${sm.len}（约 ${pf.maxWords} 词），开头权重${{high:'高',normal:'一般'}[pf.leadWeight]||pf.leadWeight}，否定提示${sm.neg}，中文服从度${sm.cn}，画面内文字${{none:'无',weak:'弱',strong:'强'}[pf.textRender]||pf.textRender}。</div>
     <div class="pf-line">默认复杂度：<b>${sm.cx}</b> · 适合风格：${esc(pf.style)}</div>
-    ${pf.dialect?`<div class="pf-line">方言段（出口）：${DIALECT_FAM_CN[pf.dialect.family]||pf.dialect.family} · 负面 ${DIALECT_NEG_CN[pf.dialect.negative]||pf.dialect.negative} · 偏好语言 ${{zh:'中文',en:'英文',either:'跟随界面'}[pf.dialect.langPref]||pf.dialect.langPref} · 可信度 ${{high:'高',mid:'中',low:'低'}[pf.dialect.confidence]||'低'}${pf.dialect.structure?' · '+esc(pf.dialect.structure):''}${isStaleDialect(pf.dialect.checkedAt)?' · 建议复核':''}</div>`:''}
+    ${pf.dialect?`<div class="pf-line">出口写法：${DIALECT_FAM_CN[pf.dialect.family]||pf.dialect.family} · 负面 ${DIALECT_NEG_CN[pf.dialect.negative]||pf.dialect.negative} · 偏好语言 ${{zh:'中文',en:'英文',either:'跟随界面'}[pf.dialect.langPref]||pf.dialect.langPref} · 可信度 ${{high:'高',mid:'中',low:'低'}[pf.dialect.confidence]||'低'}${pf.dialect.structure?' · '+esc(pf.dialect.structure):''}${isStaleDialect(pf.dialect.checkedAt)?' · 建议复核':''}</div>`:''}
     ${pf.strengths.length?`<div class="pf-line">强项：${esc(pf.strengths.join('；'))}</div>`:''}
     ${pf.weaknesses.length?`<div class="pf-line">弱项（仅 中/高 可信进体检）：<br>${pf.weaknesses.map(w=>`· ${esc(w.claim)} 〔${{high:'高',mid:'中',low:'低'}[w.confidence]} · ${esc(w.source||'未标来源')}〕`).join('<br>')}</div>`:''}
     ${pf.wasted.length?`<div class="pf-line">对它无效的写法：${esc(pf.wasted.join('；'))}</div>`:''}
@@ -351,7 +351,7 @@ document.getElementById('profileList').addEventListener('click',e=>{
       <div class="form-row"><label>默认复杂度</label><select id="pfEditCx"><option value="1" ${pf.complexityDefault===1?'selected':''}>简单</option><option value="2" ${pf.complexityDefault===2?'selected':''}>标准</option><option value="3" ${pf.complexityDefault===3?'selected':''}>丰富</option></select></div>
       <div class="form-row"><label>弱项（每行一条；可标 [高]/[中]/[低] 可信度）</label><textarea id="pfEditWeak" style="min-height:96px">${esc((pf.weaknesses||[]).map(w=>w.claim+' ['+({high:'高',mid:'中',low:'低'}[w.confidence]||'低')+']').join('\n'))}</textarea></div>
       <div class="note" style="font-size:11px">只有标 [中] 或 [高] 的弱项会进体检；[低] 只在这个档案页展示。</div>
-      <div class="cp-label" style="margin-top:12px">方言段（复制时按它编译）</div>
+      <div class="cp-label" style="margin-top:12px">写法规则（复制改写时按它来）</div>
       <div class="form-row"><label>语法家族</label>${sel('pfEditDFam',[['prose','自然句'],['tags','标签权重'],['flags','短语参数'],['hybrid','混合']],d.family)}</div>
       <div class="form-row"><label>负面策略</label>${sel('pfEditDNeg',[['separate','独立负面段'],['flag','--no'],['positive','正面改写'],['none','结尾句']],d.negative)}</div>
       <div class="form-row"><label>偏好语言</label>${sel('pfEditDLang',[['zh','中文'],['en','英文'],['either','跟随界面']],d.langPref)}</div>
@@ -360,7 +360,7 @@ document.getElementById('profileList').addEventListener('click',e=>{
       <div class="form-row"><label>可信度</label>${sel('pfEditDConf',[['high','高'],['mid','中'],['low','低']],d.confidence)}</div>
       <div class="form-row"><label>核对日期</label><input id="pfEditDCheck" value="${esc(d.checkedAt||'')}" placeholder="2026-12-07">${isStaleDialect(d.checkedAt)?' <span style="color:var(--accent2);font-size:11px">建议复核（已超 180 天）</span>':''}</div>
       <div class="form-row"><label>结构提示（一句）</label><input id="pfEditDStruct" value="${esc(d.structure||'')}"></div>
-      <div class="note" style="font-size:11px">方言段的 maxWords 与档案的字数预算同源（用档案值，不另设）。低可信方言卡不进方言体检。</div>
+      <div class="note" style="font-size:11px">这里的字数上限跟档案一致。资料少的写法不进体检。</div>
       <div class="cp-actions"><button class="mini" id="pfEditSave">保存</button><button class="mini" id="pfEditCancel">取消</button></div></div>`;
     document.getElementById('pfEditSave').onclick=()=>{
       pf.complexityDefault=+document.getElementById('pfEditCx').value;
@@ -380,7 +380,7 @@ document.getElementById('profileList').addEventListener('click',e=>{
         structure:document.getElementById('pfEditDStruct').value,
         source:d.source||'',
       },pf.family,pf.maxWords);
-      box.classList.add('hidden');save();refreshProfileUI();applyProfileDefaults();toast('档案已更新（含方言段）');
+      box.classList.add('hidden');save();refreshProfileUI();applyProfileDefaults();toast('档案已更新，写法规则一并保存');
     };
     document.getElementById('pfEditCancel').onclick=()=>box.classList.add('hidden');
   }
@@ -597,14 +597,14 @@ function renderReviewSummary(){
   if(!stale.length&&!low){el.classList.add('hidden');return}
   el.classList.remove('hidden');
   const staleStr=stale.length?stale.map(x=>esc(x.model)).join('、'):'无';
-  el.innerHTML=`<b>待复核</b> · 过期方言卡（>180 天）：${staleStr} · 档案低可信弱项 ${low} 条（只在本页展示，不进体检）　<button class="mini" id="reviewGoProfiles">去模型档案查看 →</button>`;
+  el.innerHTML=`<b>待复核</b> · 该更新了的写法（超过 180 天）：${staleStr} · 档案低可信弱项 ${low} 条（只在本页展示，不进体检）　<button class="mini" id="reviewGoProfiles">去模型档案查看 →</button>`;
   const btn=document.getElementById('reviewGoProfiles');
   if(btn)btn.onclick=()=>{
     document.getElementById('drawer').classList.remove('open');
     const sm=document.getElementById('setModal');sm.classList.add('open');
     const l3=document.getElementById('setLayer3');if(l3)l3.open=true;
     document.getElementById('profileGroup').scrollIntoView({behavior:'smooth',block:'center'});
-    toast('已打开模型档案（过期卡会标「建议复核」）');
+    toast('已打开模型档案（过旧的会标「建议复核」）');
   };
 }
 function updatePresetChip(){

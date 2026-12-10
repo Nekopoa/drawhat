@@ -139,8 +139,8 @@ function checkCard(c){
   }
   const tagN=c.layers&&c.layers.tags?Object.values(c.layers.tags).filter(Boolean).length:0;
   if(tagN>cx.maxTags){
-    hits.push({level:'mid',kind:'complexity',quote:`槽位标签 ${tagN} 个`,
-      why:`「${cx.name}」档建议最多 ${cx.maxTags} 个槽位标签，多了会稀释模型注意力。`,
+      hits.push({level:'mid',kind:'complexity',quote:`画面元素标签 ${tagN} 个`,
+        why:`「${cx.name}」档建议最多 ${cx.maxTags} 个画面元素标签，多了会稀释模型注意力。`,
       fix:`只保留最关键的 ${cx.maxTags} 个标签（风格/构图/色调/光线里挑）。`,fixSrc:'template',needsLLM:false});
   }
   // v3.4：模型档案门控弱项——只取 confidence high/mid，中性措辞；low 只在档案页展示，不进体检

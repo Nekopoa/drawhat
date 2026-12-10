@@ -271,7 +271,7 @@ function compileExport(c,opts){
   // 老卡无原文 → 回退编译版，出声
   if(!raw){
     const r=compileResolved(c,{target,ar,model});
-    return {...r,isOriginal:false,notes:['老卡无原文，已用编译版',...r.notes]};
+    return {...r,isOriginal:false,notes:['老卡没有 AI 原稿，已用改写版',...r.notes]};
   }
   let body=raw,block='',tail='',ratioLine='';
   const fam=d?d.family:(card&&card.dialect?card.dialect.family:'prose');

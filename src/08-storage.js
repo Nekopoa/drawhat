@@ -421,7 +421,7 @@ function logCopyEdit(before,after){
   logInput('手改','原文：'+b.slice(0,120)+' → 改后：'+a.slice(0,120));
 }
 // ② Tag 派生：生成/导入时自动，纯本地零请求。来源=槽位标签/目标模型/比例/画面句关键词。
-const TAG_SOURCE_CN={slot:'槽位',model:'模型',ar:'比例',kw:'画面词',search:'检索回写',manual:'手动'};
+const TAG_SOURCE_CN={slot:'画面构成',model:'模型',ar:'比例',kw:'画面词',search:'检索回写',manual:'手动'};
 function deriveTags(c){
   const out=[],m=c.machine||{},img=(c.layers&&c.layers.image)||'';
   // v3.10.1：剥掉槽位值尾随的 / ／ 、 , ， ; ； 等分隔残渣；清洗后为空的不生成
@@ -451,7 +451,7 @@ function suggestPool(){
   (S.inspiration||[]).forEach(x=>out.push({text:x.text,src:'灵感库'}));
   (P().prefs||[]).filter(x=>!x.proposed&&x.on).forEach(x=>out.push({text:x.name,src:'偏好'}));
   (S.inputLog||[]).slice(-60).forEach(x=>out.push({text:x.text.slice(0,40),src:'历史输入'}));
-  for(const g in DIM_GROUPS)(DIM_GROUPS[g]||[]).forEach(it=>out.push({text:it.label,src:'维度词'}));
+  for(const g in DIM_GROUPS)(DIM_GROUPS[g]||[]).forEach(it=>out.push({text:it.label,src:'画面维度'}));
   allTags().forEach(t=>out.push({text:t.name,src:'标签'}));
   return out;
 }
@@ -539,7 +539,7 @@ function syncDimUI(){
   document.querySelectorAll('.dim-opt').forEach(b=>b.classList.toggle('active',ui.batchDims[b.dataset.group]===b.dataset.label));
   const n=Object.keys(ui.batchDims).length;
   document.getElementById('dimClear').textContent=n?`清空维度（已选 ${n}）`:'清空维度';
-  document.getElementById('dimTog').textContent=ui.dimOpen?'− 高级维度（点击收起）':`＋ 高级维度${n?`（已选 ${n}）`:'（可选 · 手动清空前持续生效）'}`;
+  document.getElementById('dimTog').textContent=ui.dimOpen?'− 收起更多调整':`＋ 更多调整项${n?`（已选 ${n}）`:'（可选 · 清空为止）'}`;
   // P1-6：手动清空保持不变，但把"维度生效中"常驻可见，随时可点掉，杜绝隐形状态
   const bar=document.getElementById('dimActive');
   if(bar){

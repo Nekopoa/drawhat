@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DrawHat v3.15 · 不知道画什么，从帽子里抽一批</title>
+<title>DrawHat v3.16 · 不知道画什么，从帽子里抽一批</title>
 <style>
 :root{
   --bg:#0e1014; --panel:#15181f; --card:#1b1f28; --card2:#222734;
@@ -500,6 +500,43 @@ img.anchor-thumb{width:34px;height:34px;object-fit:cover;border-radius:5px;borde
 /* v3.14.1 第17条：13 个标签页改为换行布局——桌面与移动宽度下"开关"页都可见可点，不再滚不到 */
 .tabs{flex-wrap:wrap;overflow-x:visible;-webkit-overflow-scrolling:touch}
 .tabs button{flex:0 0 auto;min-width:44px;padding:7px 8px;white-space:nowrap;font-size:11.5px}
+/* v3.16 P3：可搜索分组设置页——搜索框 + 顶层动作区 */
+.set-search-wrap{display:flex;align-items:center;gap:8px;padding:12px 20px;border-bottom:1px solid var(--border);flex:none}
+.set-search-wrap input{flex:1;background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;outline:none;min-width:0}
+.set-search-wrap input:focus{border-color:var(--accent)}
+#settingsSearchHint{font-size:11px;color:var(--accent2);white-space:nowrap;max-width:44vw;overflow:hidden;text-overflow:ellipsis}
+.set-actions{display:flex;gap:8px;flex-wrap:wrap;padding:10px 20px;border-bottom:1px solid var(--border);flex:none}
+.set-actions .mini{flex:1;min-width:96px}
+/* 搜索命中高亮 */
+.srch-hit{outline:2px solid var(--warm);outline-offset:2px;border-radius:6px;background:rgba(242,166,90,.12)}
+/* v3.16 P4：固定生成条——任何滚动位置都能立刻再抽一批 */
+.gen-dock{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:35;
+  display:flex;gap:6px;align-items:center;width:min(860px,calc(100% - 24px));
+  background:var(--panel);border:1px solid var(--border2);border-radius:14px;
+  padding:8px 10px;box-shadow:0 10px 36px rgba(0,0,0,.35)
+}
+.gen-dock input{flex:1;min-width:0;background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:8px 11px;outline:none}
+.gen-dock input:focus{border-color:var(--accent)}
+.gen-dock select{max-width:120px;background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:8px 6px}
+.gen-dock .primary{white-space:nowrap}
+body.wb-mode .gen-dock{display:none}
+/* v3.16 P2 #4：页眉项目切换按钮 */
+.proj-chip.proj-switch{cursor:pointer;background:var(--card2);border:1px solid var(--border);font-family:inherit}
+.proj-chip.proj-switch:hover{border-color:var(--accent);color:var(--accent)}
+.gov-top{color:var(--accent);border-color:var(--accent)}
+/* 归档/草稿入口一级按钮 */
+.backup-cfg-flat{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:10px 0}
+.backup-cfg-flat>b{display:block;font-size:12.5px;margin-bottom:6px}
+/* v3.16 P6：预设优先——高级细则按需展开 */
+.gb-why{margin-top:8px;font-size:11px}
+.gb-why summary{cursor:pointer;color:var(--accent2);font-size:11px}
+.gb-why .gb-note{margin-top:6px}
+/* v3.16 P5：长解释按需展开（默认不占界面） */
+details.why{margin-top:6px;font-size:11px}
+details.why>summary{cursor:pointer;color:var(--accent2);list-style:none}
+details.why>summary::-webkit-details-marker{display:none}
+details.why>.note{margin:6px 0 0;color:var(--muted)}
 .preset-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
 .preset-item.applied{border-color:var(--accent)}
 .preset-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -858,6 +895,14 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
   .cc-actions{gap:5px}
   .mini{font-size:11px;padding:6px 9px}
 
+  /* v3.16 P4：手机固定生成条——只留输入 + 模型 + 抽卡，比例收进输入区上方 */
+  .gen-dock{bottom:8px;padding:7px 8px;gap:5px;width:calc(100% - 16px)}
+  .gen-dock select#dockAr{display:none}
+  .gen-dock select{max-width:92px;font-size:11px;padding:8px 4px}
+  .gen-dock .primary{font-size:12px;padding:9px 12px}
+  .gen-dock input{font-size:13px;padding:8px 9px}
+  .app{padding-bottom:88px}
+
   .dropzone{padding:22px 14px;font-size:13px}
   .reflow-actions .icon-btn{flex:1;justify-content:center}
 
@@ -885,17 +930,24 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
   <header class="top">
     <div class="brand">
       <div class="logo">✦</div>
-      <span>DrawHat</span><small>v3.15</small>
+      <span>DrawHat</span><small>v3.16</small>
     </div>
-    <span class="proj-chip" id="curProjName" title="当前项目">我的探索</span>
+    <button class="proj-chip proj-switch" id="curProjName" title="点击切换 / 新建 / 改名项目">我的探索</button>
     <span class="proj-chip hidden" id="curPresetChip" title="当前套用的角色预设"></span>
     <div class="spacer"></div>
     <div class="top-actions">
       <button class="icon-btn wb-back-btn" id="wbBackBtn" title="返回抽卡流">← 返回抽卡流</button>
+      <button class="icon-btn gov-top" id="govBtn">我的偏好</button>
       <button class="icon-btn" id="themeBtn" title="切换亮色/暗色">☀ 亮色</button>
-      <button class="icon-btn" id="setBtn">⚙ 设置</button>
+      <button class="icon-btn" id="setBtn">⚙ 连接与模型</button>
     </div>
   </header>
+  <div class="gen-dock" id="genDock">
+    <input id="dockSeed" placeholder="写半句话，回车抽一批…" aria-label="画什么">
+    <select id="dockModel" aria-label="目标模型"></select>
+    <select id="dockAr" aria-label="比例"></select>
+    <button class="primary" id="dockGen">给我一批 ✦</button>
+  </div>
   <div id="migrateWarn" class="migrate-warn" style="display:none"></div>
   <div id="noticeBar" class="notice-bar hidden">
     <div class="nb-main" id="noticeMain"></div>
@@ -911,7 +963,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
   <!-- Composer -->
   <section class="composer">
     <h1>把半句话，变成一批想画的画面</h1>
-    <p class="sub" id="composerSub">不知道画什么，就从帽子里抽一批；挑中一张按你的生图模型写成提示词，再在工作台里磨到定案。系统发散，你负责挑——不替你决定，也不限制发散。</p>
+    <p class="sub" id="composerSub">写下半句话，抽一批概念；挑一张，按你的模型写成能直接用的提示词。</p>
     <div class="quickstart" id="quickstart">
       <div class="qs-head">✦ 三步上手 <span class="qs-x" id="qsClose" title="收起">×</span></div>
       <div class="qs-steps">
@@ -977,12 +1029,12 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <span class="tb-built" id="targetBuiltHint"></span>
     </div>
     <div class="claim-hint hidden" id="claimHint">
-      <b id="claimHintCount">有图片待认领</b>
+      <b id="claimHintCount">有图片还没配到卡</b>
       <span class="ch-spacer"></span>
-      <button class="mini" id="claimOpenBtn">打开认领</button>
+      <button class="mini" id="claimOpenBtn">去配图</button>
     </div>
     <div class="dim-active hidden" id="dimActive">
-      <span id="dimActiveText">🎛 维度生效中</span>
+      <span id="dimActiveText">🎛 有几项调整在生效</span>
       <button class="mini" id="dimActiveClear">清空</button>
     </div>
     <div class="complexity-row">
@@ -998,7 +1050,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <span class="cx-label">画面句目标字数</span>
       <input type="range" id="cxSlider" min="20" max="400" step="1" value="75" aria-label="画面句目标字数">
       <span class="cx-slider-val" id="cxSliderVal">75 字</span>
-      <span class="cx-slider-hint">拖一拖自己定字数（20–400，拖动按 10 字跳）；上面三档是快捷预设，保留 45/75/110 精确值。这是给模型的方向感，应用不会拿它截断句子。</span>
+      <span class="cx-slider-hint">自己定个大概字数（20–400），只是给模型找感觉，不会截断句子。</span>
     </div>
     <button class="adv-toggle" id="advToggle">＋ 更多玩法（套餐 · 留意方向 · 放飞程度 · 参考图）</button>
     <div class="advanced-box hidden" id="advancedBox">
@@ -1007,13 +1059,13 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
           <button class="preset-tog" id="presetTog">＋ 入口套餐（可选 · 一键倾向）</button>
           <span id="presetChips" style="display:flex;gap:8px;flex-wrap:wrap"></span>
         </span>
-        <button class="preset-tog" id="dimTog">＋ 高级维度（可选 · 手动清空前持续生效）</button>
+        <button class="preset-tog" id="dimTog">＋ 更多调整项（选了就一直生效，清空为止）</button>
       </div>
       <div class="dim-panel hidden" id="dimPanel">
         <div id="dimGroups"></div>
         <div class="dim-foot">
           <span>只是软倾向，不硬禁；放飞那张不受影响。选了会一直生效，直到你点「清空」。</span>
-          <button class="mini" id="dimClear">清空维度</button>
+          <button class="mini" id="dimClear">清空调整项</button>
         </div>
       </div>
       <!-- v3.9：设计倾向（软）+ 灵感碰撞 -->
@@ -1062,14 +1114,14 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
           <button class="mini" id="anchorPick">从已配图选</button>
           <input type="file" id="anchorFile" accept="image/*" multiple hidden>
         </div>
-        <div class="note">参考图：整批概念绕着它转，出图和复盘都会用上。图只存本机，除你主动发起的调用外不上传。可以只写一句文字，图片是可选增强；两者也能一起用。</div>
+        <div class="note">整批会绕着它转；只存在本机，不会偷偷上传。</div>
       </div>
     </div>
   </section>
 
   <!-- v3.15 生成行为面板：避让/偏向/复杂度画像，全部可见可控、全本地打底 -->
   <div class="gen-behavior" id="genBehavior">
-    <div class="gb-head" data-act="genbehavior-toggle"><span class="gb-chevron" id="gbChevron">▾</span>生成行为 · 自动避让 / 本批偏向 / 复杂度画像<span class="gb-spacer"></span><span id="gbSummary" style="font-weight:400;font-size:10.5px;color:var(--faint)"></span></div>
+    <div class="gb-head" data-act="genbehavior-toggle"><span class="gb-chevron" id="gbChevron">▾</span>抽卡习惯 · 少重复 / 本批倾向 / 篇幅参考<span class="gb-spacer"></span><span id="gbSummary" style="font-weight:400;font-size:10.5px;color:var(--faint)"></span></div>
     <div class="gb-body" id="genBehaviorBody"></div>
   </div>
 
@@ -1108,25 +1160,26 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
 <!-- Governance drawer -->
 <div class="drawer" id="drawer">
   <div class="drawer-head">
-    <h3>我的偏好</h3>
+    <h3>我的偏好与设置</h3>
     <button class="icon-btn" id="drawerClose">✕</button>
+  </div>
+  <div class="set-search-wrap">
+    <input id="settingsSearch" placeholder="搜：偏好 / 记忆 / 标签 / 回收站 / 模型…" autocomplete="off" aria-label="搜索设置">
+    <span id="settingsSearchHint"></span>
+  </div>
+  <div class="set-actions" id="settingsTopActions">
+    <button class="mini" id="metricsBtn">使用记录</button>
+    <button class="mini" id="pkgBtn">导出作品</button>
+    <button class="mini" id="projMgrBtn">项目切换 / 新建</button>
   </div>
   <div class="drawer-body">
     <div id="reviewSummary" class="review-summary hidden"></div>
-    <div class="tabs">
-      <button data-tab="pref" class="active">偏好</button>
-      <button data-tab="mem">记忆</button>
-      <button data-tab="fav">收藏夹</button>
-      <button data-tab="insp">灵感库</button>
-      <button data-tab="tired">腻了</button>
-      <button data-tab="log">输入流水</button>
-      <button data-tab="prop">提案箱</button>
-      <button data-tab="tag">标签</button>
-      <button data-tab="search">语义检索</button>
-      <button data-tab="role">角色预设</button>
-      <button data-tab="bin">回收站</button>
-      <button data-tab="img">图片</button>
-      <button data-tab="ctl">开关</button>
+    <div class="tabs" id="setGroups">
+      <button data-group="pref" class="active">偏好与记忆</button>
+      <button data-group="flow">灵感与提案</button>
+      <button data-group="card">卡片与图片</button>
+      <button data-group="role">角色预设</button>
+      <button data-group="switch">开关与能力</button>
     </div>
     <div id="tab-pref">
       <div id="proposals"></div>
@@ -1134,20 +1187,20 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <button class="mini" id="addPref">＋ 手动添加偏好</button>
     </div>
     <div id="tab-mem" class="hidden">
-      <div class="note" style="margin-bottom:10px">一份你能改能删的 Markdown 笔记本。写法：观察，不是法律。</div>
-      <div class="note" style="margin-bottom:10px;color:var(--accent)">💡 固定人设请放「角色预设」，不要在下面记忆里写人设——放预设里逐字固定，命中模型缓存更稳。</div>
+      <div class="note">一份你能改能删的笔记本，记观察就好。</div>
+      <div class="note">固定人设请放「角色预设」，不要写在这里。</div>
       <textarea id="memory" placeholder="失败原因：…&#10;成功配方：…&#10;一致性要点：…"></textarea>
       <button class="mini" id="saveMem" style="margin-top:10px">保存记忆</button>
       <div class="pref-item" style="margin-top:16px">
         <b style="font-size:13px">失败记忆（绑定模型）</b>
-        <div class="note">记下"某模型在某种情况崩过"。模型换了会自动标灰待复核，不拿旧模型的毛病冤枉新版本。</div>
+        <div class="note">记下「某模型在某情况崩过」；换模型后会自动标待复核。</div>
         <textarea id="memFailText" placeholder="例：画双手交叉时手指粘连" style="min-height:56px;margin-top:8px"></textarea>
         <div class="form-row" style="margin-top:8px"><label>绑定模型</label><input id="memFailModel" placeholder="留空=当前生图模型"></div>
         <button class="mini" id="addMemFail" style="margin-top:8px">＋ 记入失败记忆</button>
         <div id="ctxMeter" class="ctx-meter hidden"></div>
         <div id="compressBox" class="compress-box hidden">
           <b style="font-size:12.5px">旧记录太多？</b>
-          <div class="note">把旧的记忆 / 失败记录压成要点，发给模型时更省地方。先给你看提案，你确认了才替换，原文留档可恢复。</div>
+          <div class="note">把旧记录压成要点，先看提案，你确认才替换。</div>
           <button class="mini" id="compressBtn" style="margin-top:8px">✂ 压缩旧记录</button>
           <div id="compressProposal"></div>
         </div>
@@ -1159,13 +1212,13 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       </div>
     </div>
     <div id="tab-fav" class="hidden">
-      <div class="note" style="margin-bottom:10px">收藏跟人不跟项目：切到别的项目也能看到。收藏卡可作为下一批的参考方向。</div>
+      <div class="note">收藏跟着你走，换项目也看得到。</div>
       <div id="favList"></div>
       <div id="favExportWrap" style="margin-top:12px"><button class="mini" id="favExport">⬇ 导出收藏为作品文件</button></div>
     </div>
     <!-- v3.9：个人灵感库（跨项目，手养） -->
     <div id="tab-insp" class="hidden">
-      <div class="note" style="margin-bottom:10px">你亲手存的元素片段，跨项目可见。系统不会自动提议、也不会自动扩充；全都能改能删。开「碰撞」时从这里随机抽元素当配料。</div>
+      <div class="note">你亲手存的元素片段，全都能改能删；开「碰撞」时从这里随机取来搭配。</div>
       <div class="form-row"><label>分类</label><select id="inspCat"><option>人物</option><option>服装</option><option>场景</option><option>配色</option><option>其他</option></select></div>
       <div class="form-row"><label>一句元素描述</label><input id="inspText" placeholder="例：戴铜制护目镜的机械师"></div>
       <button class="mini" id="inspAdd" style="margin-top:8px">＋ 存进灵感库</button>
@@ -1174,7 +1227,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
     </div>
     <!-- v3.9：腻了清单（组合级，与失败记忆分开） -->
     <div id="tab-tired" class="hidden">
-      <div class="note" style="margin-bottom:10px">粒度是「组合」不是单个元素（如「主体 × 场景」）。与失败记忆严格分开：失败绑模型，腻了不绑模型。暂时项 7 天后自动失效并灰置标已过期，可提前解除或清除。</div>
+      <div class="note">记的是「组合」（主体 × 场景），不是单个元素。</div>
       <div class="form-row"><label>看腻的组合</label><input id="tiredText" placeholder="例：雨夜 × 猫娘"></div>
       <div class="form-row"><label>期限</label><select id="tiredTerm"><option value="temp">暂时（7 天）</option><option value="long">长期</option></select></div>
       <div class="form-row"><label>作用域</label><select id="tiredScope"><option value="global">全局</option><option value="project">只限本项目</option></select></div>
@@ -1184,7 +1237,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
     </div>
     <!-- v3.10：输入流水（只记录不注入；梳理才发一次请求） -->
     <div id="tab-log" class="hidden">
-      <div class="note" style="margin-bottom:10px">每批输入原文、相对调指令、复盘意见各留一份，跨项目可见。这里<b>只记录、不自动喂给生成</b>。想从流水里提炼偏好/雷点，点「梳理一下」才发一次请求；梳理过的会打标，不重复发送。复制前手改默认不收，要在「开关」里显式打开才记。</div>
+      <div class="note">这里只记录、不自动喂给生成。想提炼偏好，点「梳理一下」才发一次请求。<details class="why"><summary>更多说明</summary><div class="note">每批输入、相对调、复盘意见各留一份，跨项目可见；梳理过的会打标不重发。复制前手改默认不记，要在「开关与能力」里打开。</div></details></div>
       <div class="row" style="margin-bottom:10px;flex-wrap:wrap">
         <button class="mini" id="logReviewBtn">🧪 梳理一下</button>
         <button class="mini danger" id="logClearBtn">🗑 清空流水</button>
@@ -1194,18 +1247,18 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
     </div>
     <!-- v3.10：提案箱（未采纳不生效；采纳才写入） -->
     <div id="tab-prop" class="hidden">
-      <div class="note" style="margin-bottom:10px">梳理产出的候选，每条都附<b>逐字出处</b>。你看过再决定：采纳按建议落点写入、改字后采纳、忽略。没采纳的一条都不会生效，更不会进生成请求。与现有条目冲突的会标出来，由你决定保留哪边。</div>
+      <div class="note">每条候选都附出处，你看过再决定采纳、改字采纳或忽略；不采纳就不生效。<details class="why"><summary>更多说明</summary><div class="note">与现有条目冲突的会标出来，由你决定保留哪边。没采纳的不进生成请求。</div></details></div>
       <div id="propList"></div>
       <button class="mini" id="propClearIgnored" style="margin-top:10px">清空已忽略</button>
     </div>
     <!-- v3.10：标签（全库批量改名/合并） -->
     <div id="tab-tag" class="hidden">
-      <div class="note" style="margin-bottom:10px">tag 由卡的槽位、目标模型、比例、画面词自动派生（不额外发请求），图随卡共享。改名对<b>全库所有卡</b>生效；两个 tag 可手动合并（选保留名，被合并的全部替换）。检索回写来的 tag 标了来源，可区分、可删。</div>
+      <div class="note">标签自动生成。改名会改到<b>全部卡</b>，两个标签也能合并。</div>
       <div id="tagList"></div>
     </div>
     <!-- v3.10：语义检索（第一层本地、第二层手动请求）+ 智能合集 -->
     <div id="tab-search" class="hidden">
-      <div class="note" style="margin-bottom:10px">第一层按 tag 本地筛选，立即出结果；第二层「AI 语义找」要你点一下才发请求，只查当前项目。命中的理由可一键「存为 tag」写进那张卡。查询可存成智能合集，打开时按存下的查询重跑（第二层仍需手动点）。</div>
+      <div class="note">本地筛选立即出结果；「AI 语义找」要你点一下才发请求。<details class="why"><summary>更多说明</summary><div class="note">只查当前项目；命中理由可一键存成标签。查询可存成智能合集，打开时按存下的查询重跑，第二层仍需手动点。</div></details></div>
       <div class="form-row"><label>自然语言查询</label><input id="searchQ" placeholder="例：紫色服装、雨夜、机械感"></div>
       <div class="row" style="margin-top:8px;flex-wrap:wrap">
         <button class="mini" id="searchLocalBtn">本地筛选</button>
@@ -1216,11 +1269,11 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <div class="pref-item" style="margin-top:16px"><b style="font-size:13px">智能合集</b><div id="collectionList" style="margin-top:8px"></div></div>
     </div>
     <div id="tab-role" class="hidden">
-      <div class="note" style="margin-bottom:10px">角色预设 = 人设 + 角色图/风格图 + 备注，跟人不跟项目。套用时把内容复制进当前项目（不是引用），改预设不会自动改已套用的项目。</div>
+      <div class="note">人设加参考图，跟着你走；套用时复制进当前项目。</div>
       <div class="form-row"><label>预设名字</label><input id="presetNameIn" placeholder="给这个角色起个名"></div>
       <div class="form-row"><label>固定人设（进系统提示固定位，逐字稳定）</label><textarea id="presetPersonaIn" placeholder="例：一只总在雨夜窗台等主人回来的猫娘，说话简短、不主动抬头…" style="min-height:72px"></textarea></div>
       <div class="form-row"><label>偏好备注（可空，只给自己看，不发给模型）</label><textarea id="presetNotesIn" style="min-height:48px" placeholder="例：常画雨夜、冷蓝调；别给她加伞"></textarea></div>
-      <div class="note" style="margin:8px 0">图片可选：先在项目里钉好角色/风格参考图，再点「从当前项目带图建预设」；或在预设条目里单独加图。</div>
+      <div class="note">图片可选：先在项目里钉好参考图，再点「从当前项目带图建预设」。</div>
       <div class="row" style="margin:8px 0;flex-wrap:wrap">
         <button class="mini" id="presetCreate">＋ 新建预设</button>
         <button class="mini" id="presetFromProject">从当前项目带图建预设</button>
@@ -1228,11 +1281,11 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
         <input type="file" id="presetImportFile" accept=".json,application/json" class="hidden">
       </div>
       <div id="presetList"></div>
-      <div class="note" style="margin-top:12px">项目套用 / 更新预设 / 取消套用在下方「当前项目」一行操作；导出单个角色包在预设条目里。</div>
+      <div class="note">套用、更新、取消在下方「当前项目」一行操作。</div>
     </div>
     <!-- v3.8：回收站 -->
     <div id="tab-bin" class="hidden">
-      <div class="note" style="margin-bottom:10px">废弃的卡留在这里，可逐张恢复回原批次位置，也可彻底删除。清空需确认一次——这是全产品唯一保留确认的废弃操作。收藏独立于项目卡：废弃不会动收藏。</div>
+      <div class="note">废弃的卡能恢复到原位置，也能彻底删掉；清空要确认一次。<details class="why"><summary>更多说明</summary><div class="note">收藏独立于项目卡，废弃不会动收藏。</div></details></div>
       <div class="bin-actions">
         <button class="mini danger" id="binClearBtn">🗑 清空回收站</button>
       </div>
@@ -1240,14 +1293,14 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
     </div>
     <!-- v3.9：图片只保留手动来源（拖放/粘贴/选文件/配图键），文件夹回流整套移除 -->
     <div id="tab-img" class="hidden">
-      <div class="note" style="margin-bottom:10px">图不上传、只存本机。拖图到窗口任意处、Ctrl+V 粘贴、点这里选文件，或在卡/工作台里点配图键直接归到那张卡。选中的图进「待认领」，点一下配到当前卡。</div>
+      <div class="note">拖进来、粘贴或选文件都行；只存本机，不上传。</div>
       <div class="dropzone" id="dropzone">
         <b>点这里选图</b>（或拖到窗口 / Ctrl+V）
         <input type="file" id="fileInput" accept="image/*" multiple hidden>
-        <div class="note">选中的图进「待认领」，点一下配到当前卡。</div>
+        <div class="note">点一张图，就配到当前这张卡。</div>
       </div>
       <span id="imgProfileBadge" class="cx-note"></span>
-      <div class="note" style="margin-top:12px"><b>待认领图片</b>（点一张配到当前卡）：</div>
+      <div class="note" style="margin-top:12px"><b>还没配到卡的图片</b>（点一张配到当前卡）：</div>
       <div class="tray" id="tray"></div>
     </div>
     <div id="tab-ctl" class="hidden">
@@ -1258,28 +1311,28 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       </div>
       <div class="pref-item">
         <b style="font-size:13px">能力开关</b>
-        <div class="note">按流水线拼装：语言段（底盘）、出图段（直出）、复盘段（多模态点评）。默认开语言段；演示模式额外开了出图/复盘段以便跑通全流程。网页版不做文件夹自动回流。</div>
+        <div class="note">决定用哪几段能力：写提示词、出图、看图点评。演示模式全开方便试玩。</div>
         <div id="featureToggles" style="margin-top:10px"></div>
       </div>
       <div class="pref-item">
         <b style="font-size:13px">输入建议框</b>
         <label class="switch" style="float:right"><input type="checkbox" id="suggestOn"><span class="track"></span></label>
-        <div class="note">输入时从灵感库/偏好/历史/维度词/tag 即时给候选，纯本地、不发请求。关掉后候选条彻底不出现。</div>
+        <div class="note">打字时从你存过的内容里给建议，全在本机；关掉就完全不出现。</div>
       </div>
       <div class="pref-item">
         <b style="font-size:13px">记录复制前手改</b>
         <label class="switch" style="float:right"><input type="checkbox" id="recordCopyEdit"><span class="track"></span></label>
-        <div class="note">默认关。开启后，复制前对手改过的提示词会把「原文→改后」摘要记进输入流水。不开启就不收。</div>
+        <div class="note">打开后，复制前手动改过的提示词会记一笔；默认不记。</div>
       </div>
       <div class="pref-item">
         <b style="font-size:13px">探索下限</b>
         <div class="strength"><span>≥20%</span><input type="range" id="exploreFloor" min="0" max="50" value="20"><span id="floorVal">20%</span></div>
-        <div class="note">拉不到零——保证不会困在你的口味里。放飞那张不受影响。</div>
+        <div class="note">始终留一点探索空间，不至于困在自己的口味里。</div>
       </div>
       <div class="pref-item">
         <b style="font-size:13px">循环刹车</b>
         <div class="round-brake"><span>重出上限</span><input type="range" id="maxRounds" min="1" max="8" value="3"><span id="roundsVal">3 轮</span></div>
-        <div class="note">同一脉络最多重出几轮，到顶即停——防止反复重出烧掉 API 费用。到顶后可在复盘里换个参考方向重开一轮。</div>
+        <div class="note">同一路最多重做几轮，防止反复调用；到顶可在复盘里换个方向重来。</div>
       </div>
     </div>
   </div>
@@ -1337,13 +1390,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
             <option value="1024x1536">1024 × 1536（竖）</option>
           </select>
         </div>
-        <div class="note">常见接口：OpenAI <code>https://api.openai.com/v1</code> · 中转服务填它给你的地址。</div>
-      </div>
-      <div class="manage-row">
-        <button class="mini" id="projMgrBtn">📁 项目管理</button>
-        <button class="mini" id="govBtn">我的偏好</button>
-        <button class="mini" id="metricsBtn">使用记录</button>
-        <button class="mini" id="pkgBtn">导出作品</button>
+        <div class="note">常见接口：OpenAI <code>https://api.openai.com/v1</code>；中转填它给你的地址。</div>
       </div>
     </details>
 
@@ -1383,7 +1430,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <!-- v3.14.1 第16条：数据备份上移到 §③ 顶部（模型档案列表之前），不再埋在 30 条档案下方 -->
       <div class="api-group" style="margin-top:6px">
         <div class="api-group-title"><span class="g-icon">💾</span>数据备份与恢复</div>
-        <p class="g-sub">导出/恢复全部项目、卡片、图片、偏好、记忆、模型档案与收藏夹。换设备或清缓存前建议导出；密钥不会写进备份。</p>
+        <p class="g-sub">换设备或清缓存前，在这里导出一份完整备份；密钥不会写进备份。<details class="why"><summary>备份包含什么</summary><div class="note">全部项目、卡片、图片、偏好、记忆、模型档案与收藏夹。</div></details></p>
         <div class="row" style="margin:8px 0">
           <button class="mini" id="backupExport">⧉ 导出全量备份</button>
           <button class="mini" id="backupImportBtn">⬆ 导入备份恢复</button>
@@ -1392,8 +1439,8 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
         <div class="note" id="backupHint">导入时让你选：覆盖当前全部数据，或只把备份里的项目追加进来。</div>
       </div>
       <div class="form-row" style="margin-top:14px"><label>写提示词模型的价格（可选，填了才帮你算钱）</label><input id="apiPrice" type="number" min="0" step="any" placeholder="留空不算钱"></div>
-      <details class="backup-cfg">
-        <summary>＋ 备用写提示词模型（主模型失败/限流/超时自动换一次，会告诉你）</summary>
+      <div class="backup-cfg-flat">
+        <b>备用写提示词模型（主模型失败时自动换一次，会告诉你）</b>
         <div class="form-row"><label>选服务商（可选）</label><select id="apiPreset2"></select></div>
         <div class="form-row"><label>备用接口地址</label><input id="apiBase2" placeholder="留空=未启用"></div>
         <div class="form-row"><label>备用密钥</label><input id="apiKey2" type="password" placeholder="sk-..."></div>
@@ -1401,22 +1448,22 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
         <div class="note" id="api2PresetHint"></div>
         <button class="mini" id="api2FetchBtn" style="margin-bottom:8px">⇩ 拉取模型列表</button>
         <div class="form-row"><label>备用模型的价格（可选）</label><input id="apiPrice2" type="number" min="0" step="any" placeholder="留空不算钱"></div>
-        <div class="note">三项（地址 / 密钥 / 模型名）填齐才启用；只填一部分不会换。换用备用模型后会按它重新判断格式和参数。</div>
-      </details>
-      <details class="backup-cfg">
-        <summary>＋ 备用画图模型（主模型失败/限流/超时自动换一次，会告诉你）</summary>
+        <div class="note">三项（地址 / 密钥 / 模型名）填齐才启用；只填一部分不会换。</div>
+      </div>
+      <div class="backup-cfg-flat">
+        <b>备用画图模型（主模型失败时自动换一次，会告诉你）</b>
         <div class="form-row"><label>选服务商（可选）</label><select id="imgPreset2"></select></div>
         <div class="form-row"><label>备用接口地址</label><input id="imgBase2" placeholder="留空=未启用"></div>
         <div class="form-row"><label>备用密钥</label><input id="imgKey2" type="password" placeholder="sk-..."></div>
         <div class="form-row"><label>备用模型名</label><input id="imgModel2" list="img2Models" placeholder="留空=未启用"><datalist id="img2Models"></datalist></div>
         <div class="note" id="img2PresetHint"></div>
         <button class="mini" id="img2FetchBtn" style="margin-bottom:8px">⇩ 拉取模型列表</button>
-        <div class="note">三项填齐才启用；出图和改图都走同一条路，一次操作只换一次。</div>
-      </details>
+        <div class="note">三项填齐才启用；出图和改图走同一条路。</div>
+      </div>
       <label class="reuse-line" style="margin-top:12px"><input type="checkbox" id="sendCompress"> 发送参考图时自动压缩（省用量）</label>
-      <div class="note">打开时，发给多模态模型的参考图会先压到长边 1568 像素（质量 0.85）再发送；本机存的原图和界面显示都不变。图本来就小则不重复压缩。默认开。</div>
+      <div class="note">发给模型前先把参考图压小一点，省用量；本机原图不变。默认开。<details class="why"><summary>更多说明</summary><div class="note">压到长边 1568 像素、质量 0.85；本来就小的图不重复压。</div></details></div>
       <div class="form-row" style="margin-top:12px"><label>上下文预算（字）</label><input id="ctxBudget" type="number" min="200" max="4000" step="100" placeholder="800"></div>
-      <div class="note">每次发给模型的「偏好 + 记忆 + 历史经验」合计上限，默认 800 字。超出的旧内容可在「我的偏好 → 记忆」里压缩。</div>
+      <div class="note">发给模型的偏好、记忆、历史合计上限，默认 800 字。</div>
       <div class="form-row" style="margin-top:12px"><label>配图严格程度</label><input id="claimThreshold" type="number" min="0" max="1" step="0.01" placeholder="0.18"></div>
       <div class="note">新图按相似度猜它属于哪张卡时的最低门槛，越高越保守。默认 0.18。</div>
       <div class="api-group" style="margin-top:16px">
@@ -1431,7 +1478,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       </div>
       <div class="api-group" style="margin-top:16px" id="profileGroup">
         <div class="api-group-title"><span class="g-icon">🪪</span>模型档案 <span class="g-badge" id="profileMatchBadge">当前：无档案</span></div>
-        <p class="g-sub">给生图模型建一份"怎么读提示词"的档案，提示词格式默认、复杂度默认档、体检提醒会按它走。档案是提示与默认值，不是硬规则；每次生效都会写明档案名与来源。</p>
+        <p class="g-sub">给生图模型建一份档案，记下它怎么读提示词。<details class="why"><summary>档案管什么 / 是硬规则吗</summary><div class="note">提示词格式、复杂度档位、体检提醒按它走；只是提示与默认值，不是硬规则，每次生效都会写明档案名与来源。</div></details></p>
         <div id="profileActive" class="profile-active">检测中…</div>
         <div class="row" style="margin:10px 0;flex-wrap:wrap">
           <button class="mini" id="profileImportBtn">⬆ 粘贴 JSON / 选文件导入</button>
@@ -1446,7 +1493,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
         </div>
         <div id="profileEditBox" class="hidden"></div>
         <div id="profileList" class="profile-list" style="margin-top:10px"></div>
-        <div class="note" style="margin-top:8px">想让 AI 帮你调研一份档案？把任务包里《模型档案调研包》的"调研任务书"整段发给任意能联网的 AI，把回包的 JSON 粘到上面即可。</div>
+        <div class="note">想让 AI 帮你调研档案？<details class="why"><summary>怎么做</summary><div class="note">把任务包里的调研任务书发给能联网的 AI，回包的 JSON 粘上面即可。</div></details></div>
       </div>
       <div class="note" id="storageStat" style="margin-top:12px">本机占用：计算中…</div>
       <button class="mini danger" id="resetProj" style="margin-top:12px">清空本项目</button>

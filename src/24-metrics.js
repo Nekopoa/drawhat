@@ -97,7 +97,7 @@ function renderReview(){
       <button class="mini" id="retainCopy">⧉ 复制这份改图指令（给外部软件手改也能直接用）</button>
       <button class="mini" id="retainIntoPrompt">↧ 用作修订提示词</button>
     </div>
-    <div class="note" style="margin-top:6px">清单是可编辑模板，不会自动发送——确认后才走改图或复制，与"建议不是法律"一致。</div>
+    <div class="note" style="margin-top:6px">清单可以直接改，不会自动发送——确认后才走改图或复制。</div>
   </div>`;
   // 并排对比区（原图为基准，累积多个改图变体）
   let compareHtml='';

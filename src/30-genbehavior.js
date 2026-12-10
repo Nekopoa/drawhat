@@ -97,7 +97,7 @@ function avoidLine(model){
 // ---- A · AI 梳理层（只有用户点按钮才发请求；结果须点采用才生效）----
 async function startAvoidAI(){
   const model=currentWriteModel(),cards=recentCards().slice(-12);
-  if(!cards.length){toast('近窗还没有卡可梳理');return}
+  if(!cards.length){toast('最近还没有卡可梳理');return}
   const payload=cards.map(c=>{
     const layers=c.layers||{};
     const tags=Array.isArray(c.tags)?c.tags.map(t=>t&&t.name?t.name:'').filter(Boolean).join('、'):'';
@@ -122,7 +122,7 @@ async function startAvoidAI(){
   }
   ui.avoidAIPending={model,items,demo,at:Date.now()};
   renderGenBehavior();
-  toast((demo?'本地占位梳理（演示模式 · 非模型产出）':'梳理版清单')+'已生成，待你点「采用」才生效');
+  toast((demo?'本地整理（演示模式 · 非模型产出）':'整理后的清单')+'已生成，点「采用」才生效');
 }
 function adoptAvoidAI(){
   const p=ui.avoidAIPending;if(!p)return;
@@ -132,13 +132,13 @@ function adoptAvoidAI(){
     if(!text||b.ai.some(x=>x.text===text))return;
     b.ai.push({text,at:Date.now(),source:p.demo?'ai-demo':'ai'});
   });
-  ui.avoidAIPending=null;save();renderGenBehavior();toast('梳理版清单已采用（来源已标注），注入时会一并给出');
+  ui.avoidAIPending=null;save();renderGenBehavior();toast('整理后的清单已采用，会一并写进提示词');
 }
 function clearAvoidList(model){
   const m=model||currentWriteModel(),b=modelAvoidBucket(m);
   b.local=[];b.ai=[];
   S.avoidClearedAt=S.avoidClearedAt||{};S.avoidClearedAt[m]=Date.now();
-  save();renderGenBehavior();toast('已清空「'+m+'」这一桶的避让清单');
+  save();renderGenBehavior();toast('已清空「'+m+'」这张卡的避开清单');
 }
 function removeAvoidItem(model,text){
   const b=modelAvoidBucket(model);
@@ -220,7 +220,7 @@ function markSimilarities(fresh,batchId){
 function showSimilarDetail(id){
   const c=P().cards.find(x=>x.id===id);if(!c||!c.meta||!c.meta.similarTo)return;
   ui.simDetail=id;
-  const lines=c.meta.similarTo.map(x=>'《'+(x.title||'近窗卡')+'》：'+(x.elements||[]).join('、')).join('\n');
+  const lines=c.meta.similarTo.map(x=>'《'+(x.title||'最近的卡')+'》：'+(x.elements||[]).join('、')).join('\n');
   toast('撞了这些元素：\n'+(lines||'（无）'));
 }
 function rerollSimilar(id){
@@ -282,7 +282,7 @@ function recordCxProfile(c){
 }
 function clearCxProfile(){
   S.cxProfile=structuredClone(DEFAULT.cxProfile);
-  save();renderGenBehavior();toast('复杂度画像已清空，档位恢复默认区间');
+  save();renderGenBehavior();toast('统计已清空，篇幅回到默认');
 }
 
 // ---------- F · 版式重复提示（条件性规则，不自动改写）----------
@@ -296,7 +296,7 @@ function layoutRepeatHit(c){
   let scope='同一批';
   if(!pool.some(x=>re.test(txt(x)))){
     pool=recentCards().filter(x=>x.id!==c.id&&re.test(txt(x)));
-    scope='近窗';
+    scope='最近';
   }
   const n=1+pool.filter(x=>re.test(txt(x))).length;
   if(n<2)return null;
@@ -313,32 +313,32 @@ function renderGenBehavior(){
   if(!ui.genBehaviorOpen){if(el)el.innerHTML='';return}
   const model=currentWriteModel(),items=avoidItemsFor(model),r=cxRange(currentComplexity()),pf=S.cxProfile||{},pend=ui.avoidAIPending;
   const sum=document.getElementById('gbSummary');
-  if(sum)sum.textContent=(S.avoidOn?'避让开':'避让关')+' · '+(ui.currentBias||'无偏向')+' · 定案 '+((pf.count||0))+' 张';
+  if(sum)sum.textContent=(S.avoidOn?'少重复：开':'少重复：关')+' · '+(ui.currentBias||'无倾向')+' · 已定案 '+((pf.count||0))+' 张';
   el.innerHTML=`
     <div class="gb-row"><span class="gb-k">自动避让</span>
-      <label class="switch"><input type="checkbox" id="avoidOnChk" ${S.avoidOn?'checked':''}><span class="track"></span></label><span style="font-size:11px">${S.avoidOn?'开 · 软提示注入':'关 · 零注入'}</span>
+      <label class="switch"><input type="checkbox" id="avoidOnChk" ${S.avoidOn?'checked':''}><span class="track"></span></label><span style="font-size:11px">${S.avoidOn?'开 · 只作参考':'关 · 不写进提示词'}</span><span class="gb-note">少写过头的场景和造型</span>
       <span class="gb-k" style="margin-left:10px">当前模型</span><b style="font-size:11px">${esc(model)}</b>
     </div>
-    <div class="gb-row"><span class="gb-k">近窗口径</span>近 <input type="number" id="avoidDays" min="1" max="365" value="${+S.avoidWindowDays||7}"> 天且近 <input type="number" id="avoidBatches" min="1" max="500" value="${+S.avoidWindowBatches||30}"> 批 · 出现 ≥ <input type="number" id="avoidTh" min="2" max="10" value="${+S.avoidThreshold||3}"> 次进清单</div>
-    <div class="gb-row"><span class="gb-k">口头禅档案</span>${items.length?items.map(x=>`<span class="gb-avoid-item">${esc(x.text)}<span class="gb-src">${x.source==='local'?'本地':'梳理'}${x.hits?' ×'+x.hits:''}</span><button data-act="avoid-del" data-model="${escAttrVal(model)}" data-text="${escAttrVal(x.text)}" title="删掉这一条">×</button></span>`).join(''):'<span class="gb-note">近窗还没有达到阈值的高频元素。</span>'}
+    <div class="gb-row"><span class="gb-k">看多近</span>近 <input type="number" id="avoidDays" min="1" max="365" value="${+S.avoidWindowDays||7}"> 天且近 <input type="number" id="avoidBatches" min="1" max="500" value="${+S.avoidWindowBatches||30}"> 批 · 出现 ≥ <input type="number" id="avoidTh" min="2" max="10" value="${+S.avoidThreshold||3}"> 次进清单</div>
+    <div class="gb-row"><span class="gb-k">反复出现的元素</span>${items.length?items.map(x=>`<span class="gb-avoid-item">${esc(x.text)}<span class="gb-src">${x.source==='local'?'本地':'梳理'}${x.hits?' ×'+x.hits:''}</span><button data-act="avoid-del" data-model="${escAttrVal(model)}" data-text="${escAttrVal(x.text)}" title="删掉这一条">×</button></span>`).join(''):'<span class="gb-note">最近还没有反复出现、够得上清单的元素。</span>'}
       <button class="mini" data-act="avoid-ai">AI 梳理（手动发一次）</button>
       <button class="mini" data-act="avoid-clear" data-model="${escAttrVal(model)}">清空本模型</button>
     </div>
     ${pend?`<div class="gb-pending">${pend.demo?'本地占位梳理（演示模式 · 非模型产出）':'梳理版清单'}：${pend.items.map(x=>esc(x)).join('、')||'（空）'}<br><button class="mini" data-act="avoid-adopt">✓ 采用（未点前不生效）</button> <button class="mini" id="gbAiCancel">取消</button></div>`:''}
-    <div class="gb-row"><span class="gb-k">本批偏向</span><span class="gb-bias">${ui.currentBias?esc(ui.currentBias):'未抽'}</span>
-      <label class="switch"><input type="checkbox" id="biasOnChk" ${S.batchBiasOn?'checked':''}><span class="track"></span></label><span style="font-size:11px">${S.batchBiasOn?'每批抽 1 个':'已关 · 不再抽也不注入'}</span>
+    <div class="gb-row"><span class="gb-k">本批倾向</span><span class="gb-bias">${ui.currentBias?esc(ui.currentBias):'未抽'}</span>
+      <label class="switch"><input type="checkbox" id="biasOnChk" ${S.batchBiasOn?'checked':''}><span class="track"></span></label><span style="font-size:11px">${S.batchBiasOn?'每批挑 1 个':'已关 · 不再挑也不写进提示词'}</span>
       <button class="mini" data-act="reroll-bias">换一个</button>
     </div>
-    <div class="gb-row"><span class="gb-k">复杂度</span>「${esc(COMPLEXITY[currentComplexity()].name)}」区间 <b style="font-size:11px">${r.min}–${r.max}</b>${r.calibrated?' <span style="font-size:10px;color:var(--accent2)">已按画像校准</span>':''}
-      <label class="switch"><input type="checkbox" id="cxProfileChk" ${S.cxProfileOn?'checked':''}><span class="track"></span></label><span style="font-size:11px">画像校准</span>
-      <span class="gb-note">已定案 ${pf.count||0} 张（≥10 才校准）</span>
-      <button class="mini" data-act="cx-clear">清空画像</button>
+    <div class="gb-row"><span class="gb-k">画面篇幅</span>「${esc(COMPLEXITY[currentComplexity()].name)}」区间 <b style="font-size:11px">${r.min}–${r.max}</b>${r.calibrated?' <span style="font-size:10px;color:var(--accent2)">已按你的定案调过</span>':''}
+      <label class="switch"><input type="checkbox" id="cxProfileChk" ${S.cxProfileOn?'checked':''}><span class="track"></span></label><span style="font-size:11px">按定案调整</span>
+      <span class="gb-note">已定案 ${pf.count||0} 张（满 10 张才调整）</span>
+      <button class="mini" data-act="cx-clear">清空这项统计</button>
     </div>
-    <div class="gb-note">避让与偏向都是软提示：只改给导演的措辞，不拦卡、不删卡；相似标记只提示，重抽要你点。AI 梳理只在你点按钮时发一次请求，结果要你点「采用」才生效。总量＝细节簇数＋服装层数＋场景元素数，是封顶区间不是分项配额。</div>`;
+    <details class="gb-why"><summary>这些开关是怎么起作用的</summary><div class="gb-note">「少重复」和「本批倾向」只是给写卡模型的一点参考，不会拦卡也不删卡；撞车标记只提醒你，重抽得你自己点。整理清单只在你点按钮时才发一次请求，点了「采用」才生效。</div></details>`;
   const bind=(id,fn)=>{const n=document.getElementById(id);if(n&&n.addEventListener)n.addEventListener('change',fn)};
   bind('avoidOnChk',e=>{S.avoidOn=!!e.target.checked;save();renderGenBehavior();toast(S.avoidOn?'自动避让已开':'自动避让已关，注入已停止')});
   bind('biasOnChk',e=>{S.batchBiasOn=!!e.target.checked;if(!S.batchBiasOn)ui.currentBias=null;save();renderGenBehavior();toast(S.batchBiasOn?'本批偏向已开':'本批偏向已关，不再抽也不注入')});
-  bind('cxProfileChk',e=>{S.cxProfileOn=!!e.target.checked;save();renderGenBehavior();toast(S.cxProfileOn?'画像校准已开（满 10 张才生效）':'画像校准已关，用默认区间')});
+  bind('cxProfileChk',e=>{S.cxProfileOn=!!e.target.checked;save();renderGenBehavior();toast(S.cxProfileOn?'按定案调整已开（满 10 张才生效）':'按定案调整已关，用默认篇幅')});
   [['avoidDays','avoidWindowDays',1,365],['avoidBatches','avoidWindowBatches',1,500],['avoidTh','avoidThreshold',2,10]].forEach(([id,k,lo,hi])=>{
     bind(id,e=>{const v=Math.max(lo,Math.min(hi,parseInt(e.target.value,10)||lo));S[k]=v;save();if(k==='avoidThreshold')toast('阈值已改为 '+v+'，下批按新口径统计')});
   });

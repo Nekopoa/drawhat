@@ -86,7 +86,7 @@ function bindLineage(){
   if(back)back.onclick=()=>{
     const c=P().cards.find(x=>x.id===ui.wbActive);if(!c)return;
     const vs=Array.isArray(c.versions)?c.versions:[];
-    if(vs.length<2){toast('这张卡没有更早的原文版本（老卡只有当前节点）');return}
+    if(vs.length<2){toast('这张卡没有更早的文字版本（老卡只有当前节点）');return}
     const prev=vs[vs.length-2];
     ui.undoOriginal={id:c.id,text:c.promptText,target:c.promptTarget,at:Date.now()};
     recordVersion(c,'回到上一版','沿导图回退一步');
@@ -98,7 +98,7 @@ function bindLineage(){
 // 改图轮次（只改 X + 保留清单，沿用现有数据；改图操作在复盘区完成）
 function editRoundsHTML(c){
   const p=P();const kids=p.cards.filter(x=>x.parentId===c.id&&(x.meta&&x.meta.revised));
-  if(!kids.length)return '<div class="note">还没有改图轮次。在下面复盘区采纳点评、选方式「重出/图生图/局部重绘」即产生一轮，每轮都带完整保留清单。</div>';
+  if(!kids.length)return '<div class="note">还没有改图轮次。在下面复盘区采纳点评、选个改图方式就会产生一轮。</div>';
   return `<div class="rb-title" style="margin-top:14px">改图轮次 <span style="font-weight:400;color:var(--faint)">· 每轮「只改 X + 保留清单」</span></div>`+
     kids.map(k=>{const im=(p.images||[]).find(i=>i.cardId===k.id);return `<div class="queue-row"><span>${esc(k.title)}</span>${im?'<img src="'+im.src+'" style="width:34px;height:34px;object-fit:cover;border-radius:6px">':''}<span class="q-st q-wait">${esc((k.meta&&k.meta.editMethod)||'改图')}</span></div>`}).join('');
 }
@@ -140,6 +140,8 @@ function renderCards(){
       <div class="batch-cards ${open?'':'hidden'}">${cardsHTML}</div>
     </div>`;
   }).join('');
+  // v3.16 P2点名③：卡面「磨」直达入口（呈现增补，不动数据逻辑）
+  try{if(typeof window!=='undefined'&&typeof window._v316InjectGrind==='function')window._v316InjectGrind()}catch(e){}
 }
 // v3.8：从卡片动作直接对指定卡复盘（工作台复盘区入口）
 function startReviewFor(id){
@@ -201,7 +203,7 @@ function onCardAction(e){
     const box=t.closest('.concept-card');
     const txt=box.querySelector(`.insp-card-text[data-id="${id}"]`).value;
     const cat=box.querySelector(`.insp-card-cat[data-id="${id}"]`).value;
-    if(addInspiration(txt,cat)){toast('已存进灵感库·可在治理抽屉改删');refreshCurrentView()}
+    if(addInspiration(txt,cat)){toast('已存进灵感库·可在设置页改删');refreshCurrentView()}
     return;
   }
   else if(act==='tired-card-add'){
@@ -209,7 +211,7 @@ function onCardAction(e){
     const txt=box.querySelector(`.tired-card-text[data-id="${id}"]`).value;
     const term=box.querySelector(`.tired-card-term[data-id="${id}"]`).value;
     const scope=box.querySelector(`.tired-card-scope[data-id="${id}"]`).value;
-    if(addTired(txt,term,scope)){toast('已记入腻了清单·可在治理抽屉改删');refreshCurrentView()}
+    if(addTired(txt,term,scope)){toast('已记入腻了清单·可在设置页改删');refreshCurrentView()}
     return;
   }
   else if(act==='select'){ui.selected=id;refreshCurrentView();toast('已设为当前这张，可去出图或复盘')}

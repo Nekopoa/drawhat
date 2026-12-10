@@ -11,7 +11,10 @@ function renderProjList(){
     <button class="mini danger" data-pact="clear" data-pi="${i}">清空</button>
   </div>`).join('');
 }
-document.getElementById('projMgrBtn').onclick=()=>{renderProjList();document.getElementById('projNewName').value=P().name;projModal.classList.add('open')};
+// v3.16 P2#4：项目切换升到页眉——点项目名 / 设置页顶层按钮都直接打开同一个切换面（1 层，无弹窗套弹窗）
+function openProjSheet(){renderProjList();document.getElementById('projNewName').value='';projModal.classList.add('open')}
+if(document.getElementById('projMgrBtn'))document.getElementById('projMgrBtn').onclick=openProjSheet;
+if(document.getElementById('curProjName'))document.getElementById('curProjName').onclick=openProjSheet;
 document.getElementById('projClose').onclick=()=>projModal.classList.remove('open');
 document.getElementById('projCreate').onclick=()=>{
   const n=document.getElementById('projNewName').value.trim();if(!n){toast('先给项目起个名字');return}
@@ -21,7 +24,23 @@ document.getElementById('projCreate').onclick=()=>{
 document.getElementById('projList').addEventListener('click',e=>{
   const b=e.target.closest('button[data-pact]');if(!b)return;const i=+b.dataset.pi,act=b.dataset.pact;
   if(act==='switch'){if(switchProject(i)){projModal.classList.remove('open');toast('已切到「'+S.projects[i].name+'」')}}
-  else if(act==='rename'){const nn=prompt('新名字',S.projects[i].name);if(nn&&nn.trim()){S.projects[i].name=nn.trim();save();renderProjList();document.getElementById('curProjName').textContent=P().name;toast('已改名')}}
+  else if(act==='rename'){
+    // v3.16 P2#4：同面内联改名，不再用 prompt 另起弹窗
+    const row=b.closest('.proj-item');if(!row)return;
+    if(row.querySelector('.pj-rename-form'))return;
+    const form=document.createElement('div');form.className='pj-rename-form';
+    form.style.cssText='display:flex;gap:6px;margin-top:8px';
+    form.innerHTML=`<input class="pj-rn-input" value="${escAttrVal(S.projects[i].name)}" style="flex:1;min-width:0;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:6px 9px"><button class="mini" data-rn="ok">保存</button><button class="mini" data-rn="cancel">取消</button>`;
+    row.appendChild(form);
+    const inp=form.querySelector('.pj-rn-input');if(inp&&inp.focus)inp.focus();
+    form.querySelectorAll('button[data-rn]').forEach(x=>x.onclick=()=>{
+      if(x.dataset.rn==='cancel'){form.remove();return}
+      const nn=(inp&&inp.value||'').trim();
+      if(!nn){toast('名字不能为空');return}
+      if(S.projects.some((p,j)=>j!==i&&p.name===nn)){toast('已有同名项目');return}
+      S.projects[i].name=nn;save();renderProjList();document.getElementById('curProjName').textContent=P().name;toast('已改名');
+    });
+  }
   else if(act==='clear'){
     if(!confirm('清空项目「'+S.projects[i].name+'」的全部卡片、图片和偏好？此操作不可撤销。'))return;
     if(imgStoreReady){allImageRefs(S.projects[i]).forEach(({obj})=>{if(obj.id)idbDel(obj.id)})}

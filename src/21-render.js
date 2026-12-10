@@ -79,7 +79,7 @@ function reflectionNoteHTML(c){
   const weak=/sd1|sd2|sdxl|stable.diffusion|flux/.test(m); // 已知在复杂倒影上较易出问题的开模型；未知/擅长则不出现
   const hasWater=/积水|水面|倒影|反光|镜面/.test((c.prose||'')+' '+((c.layers&&c.layers.image)||''));
   if(!(weak&&hasWater))return '';
-  return `<div class="reflection-note">ⓘ 此构图效果因模型而异：水面/倒影在你的目标模型上可能出现人物与倒影融合，强模型则能出惊艳镜面效果。这是模型能力差异，不是写法错误——按你的模型实测判断即可。</div>`;
+  return `<div class="reflection-note">ⓘ 这种构图在你的模型上可能把人和倒影融在一起，也可能出漂亮的镜面；按你的模型实测判断就好。</div>`;
 }
 function checkPanelHTML(c){
   const hits=ui.checkHits[c.id]||checkCard(c);
@@ -194,11 +194,11 @@ function cardBadgesHTML(c){
   if(c.state==='final')out.push('<span class="cc-badge-mini">✓ 已定案</span>');
   if(c.promptText&&c.promptTarget&&c.promptTarget!==c.bornTarget&&c.bornTarget)out.push('<span class="cc-badge-mini">✎ 原文已改</span>');
   // v3.15 D：惊喜位分歧源小字标注（定向任务无）
-  if(c.slot==='surprise'&&c.meta&&c.meta.surpriseSource)out.push('<span class="cc-badge-mini">✧ 惊喜位分歧源：'+esc(SURPRISE_SRC_CN[c.meta.surpriseSource.kind]||c.meta.surpriseSource.kind)+' · '+esc(String(c.meta.surpriseSource.detail||'').slice(0,28))+'</span>');
+  if(c.slot==='surprise'&&c.meta&&c.meta.surpriseSource)out.push('<span class="cc-badge-mini">✦ 这张放飞卡的来路：'+esc(SURPRISE_SRC_CN[c.meta.surpriseSource.kind]||c.meta.surpriseSource.kind)+' · '+esc(String(c.meta.surpriseSource.detail||'').slice(0,28))+'</span>');
   // v3.15 B：相似度标记只提示，点开看撞了什么，重抽须用户点
   if(c.meta&&c.meta.similarTo&&c.meta.similarTo.length){
     const n=c.meta.similarTo.length;
-    out.push(`<span class="cc-badge-mini warn">⚠ 与近窗 ${n} 张相似 <a href="#" data-act="sim-detail" data-id="${c.id}">看撞了什么</a> <button class="mini" data-act="sim-reroll" data-id="${c.id}">重抽这张</button></span>`);
+    out.push(`<span class="cc-badge-mini warn">⚠ 和最近 ${n} 张有点像 <a href="#" data-act="sim-detail" data-id="${c.id}">看看像在哪</a> <button class="mini" data-act="sim-reroll" data-id="${c.id}">重抽这张</button></span>`);
   }
   // v3.15 E：生成后按同一口径粗计总量，偏离所选档位只提示
   const cxNote=cxDensityNote(c);

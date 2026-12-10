@@ -96,7 +96,7 @@ async function generate(){
     // v3.9：碰撞配料可见、腻了段超预算出声（不静默丢弃）
     const collNote=ui.collisionPick?`（已撞入灵感配料：${ui.collisionPick.map(x=>x.text).join('、')}）`:'';
     const tiredNote=ui.ctxTiredDropped?' ⚠腻了清单超出上下文预算，明细未发送（去记忆区调大预算或删几条）':'';
-    const simNote=simCount?'（'+simCount+' 张与近窗相似，已标记，可自己点重抽）':'';
+    const simNote=simCount?'（'+simCount+' 张和最近的卡有点像，已标记，你想重抽再点）':'';
     ui.batchRetried=false;
     if(fbCount===cards.length)toast('⚠ 这一批没能从模型拿到卡'+retriedNote+'，显示的是本地兜底（已标注），不代表模型真实水平'+tiredNote+simNote);
     else if(fbCount>0)toast('⚠ 部分卡是本地兜底（已标注）'+retriedNote+'，不代表模型真实水平'+tiredNote+simNote);
