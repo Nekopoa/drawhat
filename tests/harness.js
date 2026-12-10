@@ -6,9 +6,13 @@ const vm = require('vm');
 
 function makeEl() {
   const t = {
-    style: {}, dataset: {}, children: [],
+    style: {}, dataset: {}, children: [], _listeners:{},
     classList: { add(){}, remove(){}, toggle(){}, contains(){return false} },
-    addEventListener(){}, removeEventListener(){}, appendChild(x){this.children.push(x)},
+    // v3.17.1：记录监听器并支持派发，供「真点击」回归测试走真实事件委托
+    addEventListener(type,fn){(this._listeners[type]=this._listeners[type]||[]).push(fn)},
+    removeEventListener(type,fn){const a=this._listeners[type]||[];const i=a.indexOf(fn);if(i>=0)a.splice(i,1)},
+    dispatch(type,ev){(this._listeners[type]||[]).slice().forEach(fn=>fn(ev));return true},
+    appendChild(x){this.children.push(x)},
     querySelector(){return makeEl()}, querySelectorAll(){return []},
     getContext(){return {drawImage(){}}}, toDataURL(){return 'data:image/jpeg;base64,x'},
     setAttribute(){}, getAttribute(){return null}, focus(){}, remove(){}, click(){},
@@ -46,8 +50,10 @@ function loadApp(opts = {}) {
   const requests = [];
   const defaultFetch = () => Promise.reject(new Error('network disabled in test'));
 
+  // 元素按 id 缓存：产品代码绑定 click 委托拿到的 #cards，与测试派发事件拿到的是同一节点
+  const _els={};
   const document = {
-    getElementById(){return makeEl()}, querySelector(){return makeEl()}, querySelectorAll(){return []},
+    getElementById(id){return _els[id]||(_els[id]=makeEl())}, querySelector(){return makeEl()}, querySelectorAll(){return []},
     createElement(){return makeEl()}, addEventListener(){}, removeEventListener(){},
     body:makeEl(), documentElement:makeEl()
   };

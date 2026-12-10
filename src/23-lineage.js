@@ -207,8 +207,10 @@ function onCardAction(e){
   else if(act==='batch-toggle'){
     const key=t.dataset.key,grp=buildBatchGroups(P()).find(g=>g.key===key);
     const isLatest=grp&&grp.idx===0,fold=batchFoldLoad();
+    // cur = 当前展开态（true=展开）；fold 存值约定 false=展开、true=折叠。
+    // v3.17.1 热修：目标存值应等于当前展开态 cur，点一下才翻转。旧写法 !cur 写成了当前态的同义值，等于没点。
     const cur=fold[key]===true?false:fold[key]===false?true:isLatest;
-    fold[key]=!cur;batchFoldSave(fold);ui.openBatches[key]=!cur;renderCards();return;
+    fold[key]=cur;batchFoldSave(fold);ui.openBatches[key]=!cur;renderCards();return;
   }
   else if(act==='card-page'){ui.cardPage=Math.max(0,(ui.cardPage||0)+(+t.dataset.dir));renderCards();return}
   else if(act==='batch-gen'){e.stopPropagation();startBatchGen(t.dataset.key);return}

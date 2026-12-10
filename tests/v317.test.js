@@ -258,13 +258,13 @@ test('Y8 两次都失败只抛一次且提示含三要素', async () => {
   assert.equal(ctx.isConnStateError(new Error('quota exceeded')),false,'非连接类判定正确');
 });
 
-// ===== 版本号三处一致 =====
-test('版本号三处一致：package / 标题 / 页眉 = v3.17', () => {
+// ===== 版本号三处一致（v3.17.1 热修：升到精确 3.17.1）=====
+test('版本号三处一致：package / 标题 / 页眉 = v3.17.1', () => {
   const pkg=JSON.parse(read('package.json'));
-  assert.match(pkg.version,/^3\.17\./,'package 3.17.x');
+  assert.equal(pkg.version,'3.17.1','package 精确 3.17.1');
   const s=read('shell.html');
-  assert.ok(/<title>DrawHat v3\.17/.test(s),'标题 v3.17');
-  assert.ok(/<small>v3\.17<\/small>/.test(s),'页眉 v3.17');
+  assert.ok(/<title>DrawHat v3\.17\.1/.test(s),'标题 v3.17.1');
+  assert.ok(/<small>v3\.17\.1<\/small>/.test(s),'页眉 v3.17.1');
 });
 
 // ===== 存档兼容：v3.16 形态存档无损加载 + 新键补默认 =====

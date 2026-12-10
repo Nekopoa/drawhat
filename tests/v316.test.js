@@ -94,14 +94,15 @@ test('2 用户可见文案：14 条黑话 + 历史黑名单零命中', () => {
 });
 
 // ============ 3. 版本号三处一致 ============
-test('3 版本号三处一致：package / 页面标题 / 页眉小字 = v3.17（v3.17 升级）', () => {
+// v3.17.1 热修：版本号按例升到精确 3.17.1（原 v3.17 前缀断言同步收紧）
+test('3 版本号三处一致：package / 页面标题 / 页眉小字 = v3.17.1（v3.17.1 热修）', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.match(pkg.version, /^3\.17\./, 'package 版本 3.17.x');
+  assert.equal(pkg.version, '3.17.1', 'package 精确 3.17.1');
   const s = shell();
-  assert.ok(/<title>DrawHat v3\.17/.test(s), '页面标题 v3.17');
-  assert.ok(/<small>v3\.17<\/small>/.test(s), '页眉小字 v3.17');
+  assert.ok(/<title>DrawHat v3\.17\.1/.test(s), '页面标题 v3.17.1');
+  assert.ok(/<small>v3\.17\.1<\/small>/.test(s), '页眉小字 v3.17.1');
   const h = html();
-  assert.ok(/<title>DrawHat v3\.17/.test(h), '构建产物标题 v3.17');
+  assert.ok(/<title>DrawHat v3\.17\.1/.test(h), '构建产物标题 v3.17.1');
 });
 
 // ============ 4. 旧 13 页签内容全数可达 + 搜索定位 ============

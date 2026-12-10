@@ -1,6 +1,6 @@
 {
   "name": "drawhat",
-  "version": "3.17.0",
+  "version": "3.17.1",
   "private": true,
   "description": "DrawHat — 不知道画什么，从帽子里抽一批。单文件前端，零运行时依赖。",
   "scripts": {
