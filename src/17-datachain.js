@@ -185,6 +185,7 @@ function renderSearch(){
     const tagExisting=(c.tags||[]).some(t=>t.name===h.tag);
     return `<div class="pref-item"><div class="pref-head"><span class="pt">${esc(c.title)}</span><span class="pref-src">${h.layer==='local'?'本地命中':'AI 命中'}</span></div>
       <div class="note">命中理由：${esc(h.reason)}</div>
+      <button class="mini" data-act="search-locate" data-id="${h.id}">定位到这张（展开所在批）</button>
       ${h.tag&&!tagExisting?`<button class="mini" data-act="search-save-tag" data-id="${h.id}" data-tag="${escAttrVal(h.tag)}">＋ 存为 tag（检索回写）</button>`:''}
       ${tagExisting?'<span class="pref-src">已存为 tag</span>':''}</div>`;
   }).join('');
@@ -219,6 +220,8 @@ if(searchAIBtn)searchAIBtn.onclick=async()=>{
   finally{searchAIBtn.disabled=false;searchAIBtn.textContent='🤖 AI 语义找'}
 };
 document.getElementById('searchResult').addEventListener('click',e=>{
+  const loc=e.target.closest('[data-act="search-locate"]');
+  if(loc){if(typeof revealCardBatch==='function'){revealCardBatch(loc.dataset.id);toast('已定位到这张卡所在的批并展开')}return}
   const b=e.target.closest('[data-act="search-save-tag"]');if(!b)return;
   const c=P().cards.find(x=>x.id===b.dataset.id),tag=b.dataset.tag;if(!c||!tag)return;
   c.tags=c.tags||[];if(!c.tags.some(t=>t.name===tag))c.tags.push({name:tag,src:'search'});

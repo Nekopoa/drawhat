@@ -1,15 +1,17 @@
 // ===== v3.3 项目管理器 =====
 const projModal=document.getElementById('projModal');
+// v3.17 Y6：当前项目置顶明示；其余减负成列表（名字+一项状态）；危险操作独立分区。
 function renderProjList(){
-  const el=document.getElementById('projList');if(!el)return;
-  el.innerHTML=S.projects.map((pr,i)=>`<div class="proj-item ${i===S.current?'cur':''}" data-pi="${i}">
-    <span class="pj-name">${esc(pr.name)}</span>
-    ${i===S.current?'<span class="pj-cur">当前</span>':''}
-    <span class="pj-stat">卡 ${(pr.cards||[]).filter(c=>c.state!=='discarded').length} · 图 ${(pr.images||[]).length}</span>
-    <button class="mini" data-pact="switch" data-pi="${i}" ${i===S.current?'disabled':''}>切换</button>
+  const cur=document.getElementById('projCurrent'),el=document.getElementById('projList'),dg=document.getElementById('projDanger');
+  if(!el)return;
+  const cnt=i=>((S.projects[i].cards||[]).filter(c=>c.state!=='discarded').length);
+  if(cur&&S.projects[S.current])cur.innerHTML=`<div class="proj-item cur" data-pi="${S.current}"><span class="pj-cur">当前</span><span class="pj-name">${esc(S.projects[S.current].name)}</span><span class="pj-stat">卡 ${cnt(S.current)}</span></div>`;
+  el.innerHTML=S.projects.map((pr,i)=>i===S.current?'':`<div class="proj-item" data-pi="${i}">
+    <span class="pj-name">${esc(pr.name)}</span><span class="pj-stat">卡 ${cnt(i)}</span>
+    <button class="mini" data-pact="switch" data-pi="${i}">切换</button>
     <button class="mini" data-pact="rename" data-pi="${i}">改名</button>
-    <button class="mini danger" data-pact="clear" data-pi="${i}">清空</button>
-  </div>`).join('');
+  </div>`).filter(Boolean).join('')||'<div class="note">还没有别的项目；上面新建一个。</div>';
+  if(dg)dg.innerHTML='<div class="note">危险操作 · 清空后不可撤销</div>'+S.projects.map((pr,i)=>`<button class="mini danger" data-pact="clear" data-pi="${i}" style="margin:4px 6px 0 0">清空「${esc(pr.name)}」</button>`).join('');
 }
 // v3.16 P2#4：项目切换升到页眉——点项目名 / 设置页顶层按钮都直接打开同一个切换面（1 层，无弹窗套弹窗）
 function openProjSheet(){renderProjList();document.getElementById('projNewName').value='';projModal.classList.add('open')}
@@ -21,15 +23,14 @@ document.getElementById('projCreate').onclick=()=>{
   if(S.projects.some(p=>p.name===n)){toast('已有同名项目，换个名字');return}
   S.projects.push(newProject(n));switchProject(S.projects.length-1);projModal.classList.remove('open');toast('已新建并切到「'+n+'」');
 };
-document.getElementById('projList').addEventListener('click',e=>{
+function projListClick(e){
   const b=e.target.closest('button[data-pact]');if(!b)return;const i=+b.dataset.pi,act=b.dataset.pact;
   if(act==='switch'){if(switchProject(i)){projModal.classList.remove('open');toast('已切到「'+S.projects[i].name+'」')}}
   else if(act==='rename'){
-    // v3.16 P2#4：同面内联改名，不再用 prompt 另起弹窗
     const row=b.closest('.proj-item');if(!row)return;
     if(row.querySelector('.pj-rename-form'))return;
     const form=document.createElement('div');form.className='pj-rename-form';
-    form.style.cssText='display:flex;gap:6px;margin-top:8px';
+    form.style.cssText='display:flex;gap:6px;margin-top:8px;width:100%';
     form.innerHTML=`<input class="pj-rn-input" value="${escAttrVal(S.projects[i].name)}" style="flex:1;min-width:0;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:6px 9px"><button class="mini" data-rn="ok">保存</button><button class="mini" data-rn="cancel">取消</button>`;
     row.appendChild(form);
     const inp=form.querySelector('.pj-rn-input');if(inp&&inp.focus)inp.focus();
@@ -46,7 +47,8 @@ document.getElementById('projList').addEventListener('click',e=>{
     if(imgStoreReady){allImageRefs(S.projects[i]).forEach(({obj})=>{if(obj.id)idbDel(obj.id)})}
     S.projects[i]=newProject(S.projects[i].name);save();switchProject(i);toast('项目已清空');
   }
-});
+}
+['projList','projCurrent','projDanger'].forEach(id=>{const n=document.getElementById(id);if(n&&n.addEventListener)n.addEventListener('click',projListClick)});
 
 // ===== v3.4.1 API 服务商预设（一张可增删的表）=====
 // 模型名只给耐用的少数，长尾靠「拉取模型列表」；名字仅供参考，以拉取结果为准。

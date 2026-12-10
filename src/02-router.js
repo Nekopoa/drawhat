@@ -166,10 +166,14 @@ function systemSegments(model){
   // v3.3：慢变内容放前缀，快变内容（偏好/记忆/失败记录）放尾段，以利前缀缓存。
   // 惊喜位免疫语义在 DIRECTOR_PROMPT 与本段都保留，不得削弱。
   const ctx=buildContextBlock();
-  // v3.15 A 项：近期高频避让只注入当前写卡模型那一桶；关闭后不产生任何字符（软提示，不硬拦）。
-  const avoid=avoidLine(model||S.apiModel);
+  // v3.17 W3/W4：避让行只来自已采用的梳理清单（b/c 类），本批点名的元素压过它。
+  // 本批命名文本只在生成新批时（ui.genSnap）有值；其余调用（复盘/复制）为空，不误伤。
+  const named=(typeof currentBatchNamedText==='function')?currentBatchNamedText():'';
+  const avoid=(typeof avoidLine==='function')?avoidLine(model||S.apiModel,named):'';
+  // v3.17 W5：模型习性记忆软提醒，三层开关 + 本批点名压过，都在 habitLine 内判定。
+  const habit=(typeof habitLine==='function')?habitLine(model||S.apiModel,named):'';
   const immune='\n\n【上下文适用范围】上述偏好/记忆/历史经验、腻了避让与近期高频避让都是软提示，仅作参考；惊喜位对它们完全免疫，须按结构性分歧源选题，不要让它受影响。';
-  return {stable, fast:'\n\n'+ctx+(avoid?'\n\n'+avoid:'')+immune};
+  return {stable, fast:'\n\n'+ctx+(avoid?'\n\n'+avoid:'')+(habit?'\n\n'+habit:'')+immune};
 
 }
 // 当前生效的系统提示词（完整字符串）——非 Anthropic 原样使用，一字不变

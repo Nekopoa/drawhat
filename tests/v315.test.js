@@ -28,8 +28,9 @@ function batches(){
   ];
 }
 
-// 1 A：同一元素近窗达阈值进高频清单，只注入对应模型；关掉避让注入为空
-test('1 高频词进对应模型桶；关掉避让后系统提示零注入', () => {
+// 1 A（v3.17 W4 修正）：高频词进对应模型桶的「观察清单」；观察清单只展示不注入，
+// 注入只来自已采用的梳理清单；关掉避让零注入。
+test('1 高频词进对应模型观察清单；观察清单不注入、关掉避让后系统提示零注入', () => {
   const { ctx } = loadApp();quiet(ctx);
   const cs=[card({batchId:'b1',promptText:'雨夜的咖啡馆里，咖啡馆的灯亮着，咖啡馆门口有人'}),
             card({batchId:'b1',promptText:'咖啡馆窗边坐着人，咖啡馆里有人读书，咖啡馆很安静'}),
@@ -37,31 +38,42 @@ test('1 高频词进对应模型桶；关掉避让后系统提示零注入', () 
             card({batchId:'b2',promptText:'雪原上一个人，雪原很空，雪原尽头有树'})];
   seed(ctx,'模型A',cs,batches());
   const n=ctx.recomputeAvoidStats();
-  assert.ok(n>=1,'有高频元素进清单');
-  assert.ok(ctx.avoidItemsFor('模型A').some(x=>x.text==='咖啡馆'),'模型A桶含咖啡馆');
-  assert.ok(ctx.avoidLine('模型A').includes('咖啡馆'),'注入当前模型清单');
-  assert.ok(!ctx.avoidLine('模型B').includes('咖啡馆'),'不注入别的模型桶');
-  assert.ok(ctx.systemPrompt('模型A').includes('近期已多次出现'),'进入系统提示');
+  assert.ok(n>=1,'有高频元素进观察清单');
+  assert.ok(ctx.avoidItemsFor('模型A').some(x=>x.text==='咖啡馆'),'模型A桶含咖啡馆（观察清单）');
+  // W4：本地观察清单不再注入避让行
+  assert.ok(!ctx.avoidLine('模型A').includes('咖啡馆'),'观察清单不进注入');
+  assert.ok(!ctx.systemPrompt('模型A').includes('咖啡馆'),'观察清单不进系统提示');
+  // 注入只来自已采用的梳理清单（b/c 类）
+  const b=ctx.modelAvoidBucket('模型A');
+  b.ai.push({text:'夜市',kind:'b',evidence:'从未在输入出现',at:Date.now(),source:'ai'});
+  assert.ok(ctx.avoidLine('模型A').includes('夜市'),'已采用的梳理条目进注入');
+  assert.ok(!ctx.avoidLine('模型B').includes('夜市'),'不注入别的模型桶');
+  assert.ok(ctx.systemPrompt('模型A').includes('近期发现这个模型反复这样写'),'进入系统提示');
   ctx.S.avoidOn=false;
   assert.equal(ctx.avoidLine('模型A'),'','关掉后注入空串');
-  assert.ok(!ctx.systemPrompt('模型A').includes('近期已多次出现'),'关掉后系统提示无残留');
+  assert.ok(!ctx.systemPrompt('模型A').includes('近期发现这个模型反复这样写'),'关掉后系统提示无残留');
 });
 
-// 2 A·AI梳理：未点击零请求；结果未点采用不生效
-test('2 AI梳理未点击零请求；未采用不写入清单', async () => {
+// 2 A·AI梳理（v3.17 W2 修正）：未点击零请求；结果按三分类呈现，未采用不写入，采用后 b/c 类进清单
+test('2 AI梳理未点击零请求；未采用不写入清单；采用后 b 类进清单', async () => {
   const calls=[];
   const { ctx } = loadApp({fetchImpl:(u,o)=>{calls.push({u,o});return Promise.reject(new Error('不应自动请求'))}});quiet(ctx);
   ctx.S.mode='api';ctx.S.apiKey='k';
   assert.equal(calls.length,0,'未点击时零请求');
-  // 演示模式梳理（零请求）→ 待采用 → 采用才生效
+  // 演示模式梳理（零请求）→ 三分类候选 → 待采用 → 采用才生效
   const { ctx: c2 } = loadApp();quiet(c2);
-  seed(c2,'模型M',[card({batchId:'b1',promptText:'雪山脚下有一间小屋，雪山很高'})],[{batchId:'b1',at:Date.now(),models:{lang:{model:'模型M'}}}]);
-  assert.ok(!c2.avoidItemsFor('模型M').some(x=>x.text==='雪山'),'统计次数不够，本地清单无雪山');
+  seed(c2,'模型M',[
+    card({batchId:'b1',promptText:'雪山脚下有一间小屋，雪山很高'}),
+    card({batchId:'b2',promptText:'远处雪山连着天，雪山顶上有雪'})
+  ],[{batchId:'b1',at:Date.now(),models:{lang:{model:'模型M'}}},{batchId:'b2',at:Date.now(),models:{lang:{model:'模型M'}}}]);
+  assert.ok(!c2.avoidItemsFor('模型M').some(x=>x.text==='雪山'),'统计次数不够，观察清单无雪山');
   await c2.startAvoidAI();
   assert.ok(c2.ui.avoidAIPending,'梳理提案已生成');
+  assert.ok(c2.ui.avoidAIPending.items.some(x=>x.text==='雪山'&&x.kind==='b'),'雪山归 b 类（未在任何输入点名）');
   assert.ok(!c2.avoidItemsFor('模型M').some(x=>x.text==='雪山'),'未点采用不生效');
   c2.adoptAvoidAI();
-  assert.ok(c2.avoidItemsFor('模型M').some(x=>x.text==='雪山'),'点采用后生效');
+  assert.ok(c2.avoidItemsFor('模型M').some(x=>x.text==='雪山'),'点采用后 b 类进清单');
+  assert.ok(c2.modelAvoidBucket('模型M').ai.find(x=>x.text==='雪山').kind==='b','进清单带类别标记');
   assert.equal(c2.ui.avoidAIPending,null,'采用后提案清空');
 });
 

@@ -106,6 +106,8 @@ function refreshProfileUI(){
   if(act)act.innerHTML=profileActiveHTML();
   const badge=document.getElementById('profileMatchBadge');
   if(badge){const ip=profileForImg();badge.textContent=ip?`当前档案：${ip.model}`:'当前：无档案'}
+  const cnt=document.getElementById('profileCount');
+  if(cnt)cnt.textContent='共 '+((S.modelProfiles||[]).length)+' 份';
   renderProfileList();
   // 蒸馏入口：生图模型在用失败记录 ≥5 条
   const model=S.imgModel||'';

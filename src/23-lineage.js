@@ -103,45 +103,87 @@ function editRoundsHTML(c){
     kids.map(k=>{const im=(p.images||[]).find(i=>i.cardId===k.id);return `<div class="queue-row"><span>${esc(k.title)}</span>${im?'<img src="'+im.src+'" style="width:34px;height:34px;object-fit:cover;border-radius:6px">':''}<span class="q-st q-wait">${esc((k.meta&&k.meta.editMethod)||'改图')}</span></div>`}).join('');
 }
 
+// v3.17 Y7：批次折叠状态持久化（独立 localStorage，刷新不丢，不进备份）
+const BATCH_FOLD_KEY='drawhat_batchfold', BATCH_PER_PAGE=5;
+function batchFoldLoad(){try{return JSON.parse(localStorage.getItem(BATCH_FOLD_KEY)||'{}')||{}}catch(e){return {}}}
+function batchFoldSave(m){try{localStorage.setItem(BATCH_FOLD_KEY,JSON.stringify(m||{}))}catch(e){}}
+function batchFoldReset(){try{localStorage.removeItem(BATCH_FOLD_KEY)}catch(e){}} // 新批生成后：旧批回默认（折叠）
+function buildBatchGroups(p){
+  const active=p.cards.filter(c=>c.state!=='discarded').slice();
+  const log=(p.batchLog||[]).slice().reverse(),groups=[],seen=new Set();
+  log.forEach(b=>{
+    const cards=active.filter(c=>c.batchId===b.batchId);
+    if(cards.length){groups.push({key:b.batchId,batch:b,cards:cards.slice().reverse(),idx:groups.length});seen.add(b.batchId)}
+  });
+  const loose=active.filter(c=>!c.batchId||!seen.has(c.batchId));
+  if(loose.length)groups.push({key:'__older__',batch:null,cards:loose.slice().reverse(),idx:groups.length});
+  return groups;
+}
 function renderCards(){
   const p=P();
   const active=p.cards.filter(c=>c.state!=='discarded').slice();
   const el=document.getElementById('cards');
   if(!active.length){el.innerHTML='<div class="empty">还没有概念卡。在上方丢进半句话，点「给我一批」。</div>';return}
-  // 按批次分组：有 batchId 的按批次日志倒序，无 batchId 的老卡归"更早的卡"
-  const log=(p.batchLog||[]).slice().reverse();
-  const groups=[];const seen=new Set();
-  log.forEach(b=>{
-    const cards=active.filter(c=>c.batchId===b.batchId);
-    if(cards.length){groups.push({key:b.batchId,batch:b,cards:cards.slice().reverse()});seen.add(b.batchId)}
-  });
-  const loose=active.filter(c=>!c.batchId||!seen.has(c.batchId));
-  if(loose.length)groups.push({key:'__older__',batch:null,cards:loose.slice().reverse()});
-  // 只展开最近一批；用户手动展开的批次记在 ui.openBatches（会话级，不持久化）
-  el.innerHTML=groups.map((g,gi)=>{
-    const open=(gi===0)||!!ui.openBatches[g.key];
-    let title,meta='',mark='';
+  const groups=buildBatchGroups(p),fold=batchFoldLoad();
+  const pages=Math.max(1,Math.ceil(groups.length/BATCH_PER_PAGE));
+  if(!(ui.cardPage>=0&&ui.cardPage<pages))ui.cardPage=pages-1; // 默认停在最新一页
+  const shown=groups.slice(ui.cardPage*BATCH_PER_PAGE,(ui.cardPage+1)*BATCH_PER_PAGE);
+  // 分页控件：上一页/下一页 + 按批跳转；定位到某批时展开该批
+  const pager=`<div class="batch-pager" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+    <button class="mini" data-act="card-page" data-dir="-1" ${ui.cardPage<=0?'disabled':''}>← 上一页</button>
+    <span style="font-size:11px">第 ${ui.cardPage+1}/${pages} 页 · 共 ${groups.length} 批</span>
+    <button class="mini" data-act="card-page" data-dir="1" ${ui.cardPage>=pages-1?'disabled':''}>下一页 →</button>
+    <select id="cardBatchJump" aria-label="按批跳转" style="font-size:11px">${groups.map((g,i)=>`<option value="${i}" ${Math.floor(i/BATCH_PER_PAGE)===ui.cardPage?'selected':''}>${g.batch?new Date(g.batch.at).toLocaleDateString('zh-CN'):'更早的卡'} · ${g.cards.length} 张</option>`).join('')}</select>
+  </div>`;
+  const body=shown.map(g=>{
+    const isLatest=(g.idx===0);
+    const open=fold[g.key]===true?false:fold[g.key]===false?true:isLatest; // 显式状态优先，否则最新展开其余折叠
+    let title,meta='';
     if(g.batch){
       const t=new Date(g.batch.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-      title='第 '+(log.length-groups.findIndex(x=>x.key===g.key))+' 批 · '+t;
+      title='第 '+(groups.length-g.idx)+' 批 · '+t;
       const used=g.cards.filter(c=>c.state!=='concept').length;
       const focus=g.cards.some(c=>p.focusId===c.id)?' · 主攻':'';
-      meta=`${g.cards.length} 张${used?' · 已动 '+used+' 张':''}${focus}`;
+      const fin=g.cards.filter(c=>c.state==='final').length;
+      meta=`${g.cards.length} 张${used?' · 已动 '+used+' 张':''}${focus}${fin?' · 已定案 '+fin:''}`;
       let mn=null;if(g.batch.models&&g.batch.models.lang)mn=g.batch.models.lang.model;
-      if(mn)meta+=' · '+esc(mn)+(g.batch.switched?'（中途切换过模型）':'');
+      if(mn)meta+=' · '+esc(mn);
     }else{title='更早的卡';meta=`${g.cards.length} 张`}
+    const snap=g.batch?snapshotOfBatch(g.batch.batchId):null;
+    const seedHead=snap&&snap.seed?String(snap.seed).slice(0,24):'';
+    const headNote=seedHead?'<span class="b-seed">「'+esc(seedHead)+(String(snap.seed).length>24?'…':'')+'」</span>':'';
     const cardsHTML=g.cards.map(c=>`<div class="concept-card ${c.slot==='surprise'?'surprise':''} ${ui.selected===c.id?'sel':''} ${p.focusId===c.id?'focused':''} ${p.secondId===c.id?'second-focused':''}" data-card="${c.id}" style="${ui.selected===c.id?'border-color:var(--accent)':''}">${cardInnerHTML(c)}</div>`).join('');
     return `<div class="batch-group ${open?'open':''}" data-batch="${esc(g.key)}">
       <div class="batch-bar" data-act="batch-toggle" data-key="${esc(g.key)}">
-        <span class="b-chevron">▶</span><span class="b-title">${esc(title)}</span>
-        <span class="b-meta">${meta}</span><span class="b-spacer"></span>
+        <span class="b-chevron">${open?'▾':'▶'}</span><span class="b-title">${esc(title)}</span>
+        ${headNote}<span class="b-meta">${meta}</span><span class="b-spacer"></span>
         ${imgConfigured()?`<button class="mini" data-act="batch-gen" data-key="${esc(g.key)}" title="把本批已取用未出图的卡排队出图">批量出图</button>`:''}
       </div>
       <div class="batch-cards ${open?'':'hidden'}">${cardsHTML}</div>
     </div>`;
   }).join('');
-  // v3.16 P2点名③：卡面「磨」直达入口（呈现增补，不动数据逻辑）
+  el.innerHTML=pager+body;
+  const jump=document.getElementById('cardBatchJump');
+  if(jump&&jump.addEventListener)jump.addEventListener('change',e=>revealBatchByIndex(+e.target.value));
+  // v3.16 P2点名③：卡面「磨」直达入口
   try{if(typeof window!=='undefined'&&typeof window._v316InjectGrind==='function')window._v316InjectGrind()}catch(e){}
+}
+// 定位并展开某批（分页 + 折叠状态联动），供按批跳转与检索命中调用
+function revealBatchByIndex(idx){
+  const p=P(),groups=buildBatchGroups(p);if(!(idx>=0&&idx<groups.length))return;
+  ui.cardPage=Math.floor(idx/BATCH_PER_PAGE);
+  const fold=batchFoldLoad();fold[groups[idx].key]=false;batchFoldSave(fold);
+  renderCards();
+  try{
+    const all=document.querySelectorAll('[data-batch]');
+    let el=null;for(const n of all){if(n&&n.getAttribute&&n.getAttribute('data-batch')===groups[idx].key){el=n;break}}
+    if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'});
+  }catch(e){}
+}
+function revealCardBatch(cardId){
+  const p=P(),c=p.cards.find(x=>x.id===cardId);if(!c)return;
+  const groups=buildBatchGroups(p),idx=groups.findIndex(g=>g.cards.some(x=>x.id===cardId));
+  if(idx>=0)revealBatchByIndex(idx);
 }
 // v3.8：从卡片动作直接对指定卡复盘（工作台复盘区入口）
 function startReviewFor(id){
@@ -162,7 +204,13 @@ function onCardAction(e){
   const t=e.target.closest('[data-act]');if(!t)return;
   const{act,id,dim}=t.dataset;
   if(act==='viewparent'){e.preventDefault();const par=document.querySelector(`[data-card="${id}"]`);if(par){par.scrollIntoView({behavior:'smooth',block:'center'});par.classList.add('flash');setTimeout(()=>par.classList.remove('flash'),1800)}return}
-  else if(act==='batch-toggle'){const key=t.dataset.key;ui.openBatches[key]=!ui.openBatches[key];refreshCurrentView();return}
+  else if(act==='batch-toggle'){
+    const key=t.dataset.key,grp=buildBatchGroups(P()).find(g=>g.key===key);
+    const isLatest=grp&&grp.idx===0,fold=batchFoldLoad();
+    const cur=fold[key]===true?false:fold[key]===false?true:isLatest;
+    fold[key]=!cur;batchFoldSave(fold);ui.openBatches[key]=!cur;renderCards();return;
+  }
+  else if(act==='card-page'){ui.cardPage=Math.max(0,(ui.cardPage||0)+(+t.dataset.dir));renderCards();return}
   else if(act==='batch-gen'){e.stopPropagation();startBatchGen(t.dataset.key);return}
   else if(act==='enter-wb'){enterWorkbench(id);return}
   else if(act==='attach'){attachToCard(id);return}
@@ -216,15 +264,30 @@ function onCardAction(e){
   }
   else if(act==='select'){ui.selected=id;refreshCurrentView();toast('已设为当前这张，可去出图或复盘')}
   else if(act==='discard')discard(id);
-  else if(act==='final'){const c=P().cards.find(x=>x.id===id);if(c){c.state='final';const cxAdd=recordCxProfile(c);save();renderAll();toast('这张收好了 → 去设置里「导出作品」'+(cxAdd?'（已计入你的复杂度画像）':''))}}
+  else if(act==='final'){const c=P().cards.find(x=>x.id===id);if(c){c.state='final';const cxAdd=recordCxProfile(c);save();renderAll();toast('就它了，这张已定案：它仍留在卡流里带「✓ 已定案」标记；要打包带走，从工作台⑤收尾或页眉「我的偏好 → 导出作品」导出作品包'+(cxAdd?'（已计入按定案调整的数据）':''))}}
   else if(act==='sim-detail'){showSimilarDetail(id);return}
   else if(act==='sim-reroll'){rerollSimilar(id);return}
   else if(act==='reroll-bias'){rerollBatchBias();return}
   else if(act==='avoid-ai'){startAvoidAI();return}
   else if(act==='avoid-adopt'){adoptAvoidAI();return}
-  else if(act==='avoid-clear'){clearAvoidList(t.dataset.model);return}
+  else if(act==='habit-adopt'){const h=(ui.avoidAIPending&&ui.avoidAIPending.habits||[])[+t.dataset.i];if(h){applyHabitProposal(ui.avoidAIPending.model,h);ui.avoidAIPending.habits[+t.dataset.i]._done=true;save();renderGenBehavior();toast('这条习惯已记下')}return}
+  else if(act==='habit-ignore'){const h=(ui.avoidAIPending&&ui.avoidAIPending.habits||[])[+t.dataset.i];if(h){h._done=true;renderGenBehavior();toast('这条提议已忽略，什么都不改')}return}
+  else if(act==='habit-manage'){openHabitManager(currentWriteModel());return}
+  else if(act==='habit-toggle'){setHabitItemOn(t.dataset.model,t.dataset.id,t.dataset.on!=='1');return}
+  else if(act==='habit-del'){delHabitItem(t.dataset.model,t.dataset.id);return}
+  else if(act==='habit-rename'){const v=window.prompt('改这条习惯的说法：',t.dataset.text||'');if(v)renameHabitItem(t.dataset.model,t.dataset.id,v);return}
+  else if(act==='gb-cx'){setComplexityFromPanel(+t.dataset.cx);return}
+  else if(act==='gb-fine-toggle'){ui.gbFineOpen=!ui.gbFineOpen;renderGenBehavior();return}
+  else if(act==='avoid-clear'){
+    const m=t.dataset.model;
+    if(window.confirm('确定清空「'+m+'」的避开清单吗？\n\n清掉：这个模型已采用的梳理结果（含「模型反复加的」「旧意图带出来的」两类）与观察计数。\n影响范围：只针对写卡模型「'+m+'」，其他模型不受影响。\n不清：这个模型的习惯记忆、已定案的卡与作品包、你的偏好与记忆，都不会动。\n\n点「取消」什么都不清。')){clearAvoidList(m)}
+    return;
+  }
   else if(act==='avoid-del'){removeAvoidItem(t.dataset.model,t.dataset.text);return}
-  else if(act==='cx-clear'){clearCxProfile();return}
+  else if(act==='cx-clear'){
+    if(window.confirm('确定清空「按定案调整」的数据吗？\n\n清掉：按已定案卡攒出的字数校准数据（当前 '+(S.cxProfile&&S.cxProfile.count||0)+' 张）。\n影响范围：全局、不分模型。\n不清：各模型的避开清单、习惯记忆、已定案的卡与作品包都不会动。\n\n点「取消」什么都不清。')){clearCxProfile()}
+    return;
+  }
   else if(act==='genbehavior-toggle'){ui.genBehaviorOpen=!ui.genBehaviorOpen;renderGenBehavior();return}
   else if(act==='review'){startReviewFor(id)}
 }

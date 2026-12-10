@@ -181,7 +181,7 @@ function cardInnerHTML(c){
         </div>
       </div>
       ${(p.images||[]).some(i=>i.cardId===c.id)||c.state==='reviewed'||c.state==='final'
-        ?`<div class="cc-finalize"><span>满意这张了？</span><button class="mini" data-act="final" data-id="${c.id}">就它了 · 存成作品</button></div>`:''}
+        ?`<div class="cc-finalize"><span>满意这张了？</span><button class="mini" data-act="final" data-id="${c.id}">${c.state==='final'?'✓ 已定案':'就它了 · 定案'}</button></div>`:''}
       ${ui.checkOpen[c.id]?checkPanelHTML(c):''}`;
 }
 // v3.8：流里主攻/副攻卡只留状态徽标，不再展开图与复盘块（图/复盘都在工作台）

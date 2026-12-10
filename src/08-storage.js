@@ -54,17 +54,41 @@ function idbClear(){
   });
 }
 function blobBytes(s){try{return new Blob([s]).size}catch(e){return (s||'').length}}
-// 新图片入库：写 IDB（就绪时）后再落小状态；写失败明确提示，不伪装成生成失败
+// v3.17 Y8：连接未就绪类错误判定（连接正在关闭 / 已关闭 / 事务无法创建等）。
+function isConnStateError(e){
+  const name=String((e&&e.name)||''),msg=String((e&&e.message)||'').toLowerCase();
+  if(/InvalidStateError|InvalidAccessError|AbortError/.test(name))return true;
+  return /connection is closing|connection is closed|database is closing|database is closed|transaction.*(active|create|closing)|connection unavailable|not open/i.test(msg);
+}
+// 重开数据库连接（连接类错误后重试前调用），落在连接管理口径内，不在调用方散落重试。
+async function reopenIDB(){
+  try{if(idb&&typeof idb.close==='function')idb.close()}catch(e){}
+  idb=null;
+  try{idb=await openIDB()}catch(e){}
+}
+// v3.17 Y8 重试核心（纯逻辑，可测）：put(src)=>Promise，reopen=()=>Promise。
+// 连接类失败自动重试一次（先重开连接），成功返回；非连接类不重试；两次失败只抛一次带publicMsg的错。
+async function storeImageWithRetry(put,src,reopen){
+  let err,retried=false;
+  for(let attempt=0;attempt<2;attempt++){
+    try{await put(src);return {ok:true}}
+    catch(e){
+      err=e;
+      if(attempt===0&&isConnStateError(e)){retried=true;if(typeof reopen==='function')await reopen();continue}
+      break;
+    }
+  }
+  const pubMsg='⚠ 这张图没存上，但卡还在、没丢；可以再点一次出图重试。'
+    +(isConnStateError(err)?'（本地图库连接没就绪，已自动重试一次仍失败）':'');
+  const pe=new Error(pubMsg);pe.publicMsg=pubMsg;pe.cause=err;pe.retried=retried;
+  throw pe;
+}
+// 新图片入库：写 IDB（就绪时）后再落小状态。
 async function storeImage(src){
   if(!imgStoreReady)return {id:null}; // 兜底路径：src 留在内存，save 写完整快照
   const id=uid();
-  let err;
-  for(let attempt=0;attempt<2;attempt++){
-    try{await idbPut(id,src);return {id}}
-    catch(e){err=e;if(attempt===0)await new Promise(r=>setTimeout(r,120))} // v3.3：瞬时「database is closing」自动重试一次
-  }
-  toast('⚠ 图片存储写入失败/空间不足，本次图片未保存（未伪装成生成失败）');
-  throw err;
+  await storeImageWithRetry(s=>idbPut(id,s),src,()=>reopenIDB());
+  return {id};
 }
 // 迁移状态：idle / migrating / done / failed / unavailable（供 UI 提示与重试）
 let migrateStatus='idle', migrateMsg='';

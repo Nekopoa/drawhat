@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DrawHat v3.16 · 不知道画什么，从帽子里抽一批</title>
+<title>DrawHat v3.17 · 不知道画什么，从帽子里抽一批</title>
 <style>
 :root{
   --bg:#0e1014; --panel:#15181f; --card:#1b1f28; --card2:#222734;
@@ -930,7 +930,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
   <header class="top">
     <div class="brand">
       <div class="logo">✦</div>
-      <span>DrawHat</span><small>v3.16</small>
+      <span>DrawHat</span><small>v3.17</small>
     </div>
     <button class="proj-chip proj-switch" id="curProjName" title="点击切换 / 新建 / 改名项目">我的探索</button>
     <span class="proj-chip hidden" id="curPresetChip" title="当前套用的角色预设"></span>
@@ -1121,7 +1121,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
 
   <!-- v3.15 生成行为面板：避让/偏向/复杂度画像，全部可见可控、全本地打底 -->
   <div class="gen-behavior" id="genBehavior">
-    <div class="gb-head" data-act="genbehavior-toggle"><span class="gb-chevron" id="gbChevron">▾</span>抽卡习惯 · 少重复 / 本批倾向 / 篇幅参考<span class="gb-spacer"></span><span id="gbSummary" style="font-weight:400;font-size:10.5px;color:var(--faint)"></span></div>
+    <div class="gb-head" data-act="genbehavior-toggle"><span class="gb-chevron" id="gbChevron">▾</span>抽卡习惯 · 少重复 / 本批倾向 / 每张卡写多少<span class="gb-spacer"></span><span id="gbSummary" style="font-weight:400;font-size:10.5px;color:var(--faint)"></span></div>
     <div class="gb-body" id="genBehaviorBody"></div>
   </div>
 
@@ -1185,6 +1185,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <div id="proposals"></div>
       <div id="prefList"></div>
       <button class="mini" id="addPref">＋ 手动添加偏好</button>
+      <details class="why" id="habitMgrBox" style="margin-top:14px"><summary>这个模型的习惯记忆（按模型，采用才记）</summary><div class="note">AI 梳理提议、你点采用才记下；只作软提醒，可改可删可单条关。</div><div id="habitManager"></div></details>
     </div>
     <div id="tab-mem" class="hidden">
       <div class="note">一份你能改能删的笔记本，记观察就好。</div>
@@ -1343,12 +1344,13 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
   <div class="modal">
     <h3>项目管理 <button class="icon-btn modal-x" id="projClose" title="关闭">✕</button></h3>
     <p class="mdsub">一个项目 = 一个主题的一摊事（卡片、图片、偏好、记忆各自独立）。切换项目会把那一摊完整读回来。</p>
+    <div id="projCurrent" class="proj-current"></div>
     <div class="proj-new">
       <input id="projNewName" placeholder="新项目名字，例如：角色设定 / 封面探索">
       <button class="primary" id="projCreate">＋ 新建并切过去</button>
     </div>
     <div id="projList" class="proj-list"></div>
-    <div class="note" style="margin-top:10px">清空某个项目请到「设置 → 高级 → 清空本项目」；改名用列表里的「改名」。</div>
+    <div class="proj-danger" id="projDanger"><div class="note">危险操作 · 清空后不可撤销</div></div>
   </div>
 </div>
 
@@ -1477,7 +1479,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
         </div>
       </div>
       <div class="api-group" style="margin-top:16px" id="profileGroup">
-        <div class="api-group-title"><span class="g-icon">🪪</span>模型档案 <span class="g-badge" id="profileMatchBadge">当前：无档案</span></div>
+        <details id="profileFold"><summary>🪪 模型档案：<b id="profileCount">共 0 份</b> · 点开管理 <span id="profileMatchBadge" class="g-badge">当前：无档案</span></summary>
         <p class="g-sub">给生图模型建一份档案，记下它怎么读提示词。<details class="why"><summary>档案管什么 / 是硬规则吗</summary><div class="note">提示词格式、复杂度档位、体检提醒按它走；只是提示与默认值，不是硬规则，每次生效都会写明档案名与来源。</div></details></p>
         <div id="profileActive" class="profile-active">检测中…</div>
         <div class="row" style="margin:10px 0;flex-wrap:wrap">
@@ -1494,6 +1496,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
         <div id="profileEditBox" class="hidden"></div>
         <div id="profileList" class="profile-list" style="margin-top:10px"></div>
         <div class="note">想让 AI 帮你调研档案？<details class="why"><summary>怎么做</summary><div class="note">把任务包里的调研任务书发给能联网的 AI，回包的 JSON 粘上面即可。</div></details></div>
+        </details>
       </div>
       <div class="note" id="storageStat" style="margin-top:12px">本机占用：计算中…</div>
       <button class="mini danger" id="resetProj" style="margin-top:12px">清空本项目</button>

@@ -46,10 +46,14 @@ const DEFAULT = {
   candidateSortMode:'custom',
   // v3.15：生成行为（全本地打底；AI 梳理仅手动触发）
   avoidOn:true, avoidWindowDays:7, avoidWindowBatches:30, avoidThreshold:3,
-  avoidList:{}, avoidSuppressed:[], avoidClearedAt:{}, // {模型名:{local:[{text,hits,at,source}],ai:[{text,at,source:'ai'}]}}
+  avoidList:{}, avoidSuppressed:[], avoidClearedAt:{}, // {模型名:{local:[{text,hits,at,source}],ai:[{text,at,kind,source:'ai'}]}}
   batchBiasOn:true, cxProfileOn:true, cxProfile:{count:0,totalSum:0,clusterSum:0,layerSum:0,sceneSum:0,samples:[]},
+  // v3.17 W1：每批「输入快照 → 出卡」配对，按 batchId 索引；W5：模型习性记忆（按模型绑定）
+  // inputSnapshots: { [batchId]: {seed, mode, purpose, roll, at} } —— 提交时刻定格，生成后改输入不回写
+  // modelHabits: { [model]: {on:bool, items:[{id,text,hits,lastAt,on,tag}]} }；habitOn：总开关
+  inputSnapshots:{}, modelHabits:{}, habitOn:true,
   projects:[], current:0,
-  schemaVersion:16 // v3.15：有序迁移链当前版本；旧存档按版本逐级升到 16
+  schemaVersion:16 // v3.15：有序迁移链当前版本；v3.17 只加带默认值的新顶层键，不升版
 };
 // v3.1 槽位表：惊喜位恒 1，其余在安心位/探索位间平分（奇数时安心位多 1）
 const BATCH_SLOTS={3:['comfort','explore','surprise'],4:['comfort','comfort','explore','surprise'],
@@ -155,6 +159,10 @@ const MIGRATIONS={
       ['totalSum','clusterSum','layerSum','sceneSum'].forEach(k=>{if(!(d.cxProfile[k]>=0))d.cxProfile[k]=0});
       if(!Array.isArray(d.cxProfile.samples))d.cxProfile.samples=[];
     }
+    // v3.17：只补新顶层键的默认，不改任何既有字段含义（老存档原样保留）
+    if(typeof d.habitOn!=='boolean')d.habitOn=true;
+    if(!d.inputSnapshots||typeof d.inputSnapshots!=='object'||Array.isArray(d.inputSnapshots))d.inputSnapshots={};
+    if(!d.modelHabits||typeof d.modelHabits!=='object'||Array.isArray(d.modelHabits))d.modelHabits={};
   }
 };
 // 从存档版本逐级升到 SCHEMA_VERSION；无版本视为 1。迁移只补不覆盖，故可重复执行。
@@ -173,7 +181,9 @@ let ui = {complexity:0, cxCustom:false, wordTarget:0, selected:null, reviewOf:nu
   // v3.12：Roll 会话态（词片/层/展开），seedFromRoll 标记生成流水来源
   roll:{pieces:[],layer:0,open:false}, seedFromRoll:false,
   // v3.15：生成行为会话态（每批重抽、不持久化）
-  currentBias:null, surpriseDiv:null, avoidAIPending:null, simDetail:null, genBehaviorOpen:true};
+  currentBias:null, surpriseDiv:null, avoidAIPending:null, simDetail:null, genBehaviorOpen:true,
+  // v3.17：本批输入快照（生成时定格，供 W3 点名压过过滤）；细调展开；习性提议（采用才生效）
+  genSnap:null, gbFineOpen:false, habitPending:null};
 // v3.8：工作台视图切换（整页；进入/返回保留流的滚动与折叠状态）
 function enterWorkbench(cardId){
   if(!cardId){const p=P();cardId=p.focusId||p.secondId||ui.selected||(p.cards.find(c=>c.state!=='discarded')||{}).id}
@@ -315,6 +325,10 @@ function load(){
     if(typeof merged.batchBiasOn!=='boolean')merged.batchBiasOn=true;
     if(typeof merged.cxProfileOn!=='boolean')merged.cxProfileOn=true;
     if(!merged.cxProfile||typeof merged.cxProfile!=='object'||Array.isArray(merged.cxProfile))merged.cxProfile=structuredClone(DEFAULT.cxProfile);
+    // v3.17：配对快照 / 习性记忆合并兜底（只补空结构，不动既有字段）
+    if(typeof merged.habitOn!=='boolean')merged.habitOn=true;
+    if(!merged.inputSnapshots||typeof merged.inputSnapshots!=='object'||Array.isArray(merged.inputSnapshots))merged.inputSnapshots={};
+    if(!merged.modelHabits||typeof merged.modelHabits!=='object'||Array.isArray(merged.modelHabits))merged.modelHabits={};
     if(!['balanced','persona','outfit'].includes(merged.genBias))merged.genBias='balanced';
     if(typeof merged.collision!=='boolean')merged.collision=false;
     if(![1,2].includes(+merged.collisionCount))merged.collisionCount=1;

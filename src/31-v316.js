@@ -49,6 +49,18 @@ const V316_TAB_LABEL={
     const q=(input.value||'').trim().toLowerCase();
     clearHi();
     if(!q){if(hint)hint.textContent='';return}
+    // v3.17 Y5：先查是否命中某份模型档案的名字——命中则打开连接弹窗并展开档案区、定位到该档案
+    const hitProfile=(S.modelProfiles||[]).find(pf=>String(pf.model||'').toLowerCase().includes(q)||String(pf.name||'').toLowerCase().includes(q));
+    if(hitProfile){
+      const sb=document.getElementById('setBtn');if(sb&&sb.click)sb.click();
+      const fold=document.getElementById('profileFold');if(fold)fold.open=true;
+      const rows=document.querySelectorAll('#profileList .profile-item');
+      rows.forEach(r=>{if((r.textContent||'').toLowerCase().includes(q))r.classList.add('srch-hit')});
+      const hitRow=Array.from(rows).find(r=>r.classList.contains('srch-hit'));
+      if(hitRow&&hitRow.scrollIntoView)setTimeout(()=>hitRow.scrollIntoView({block:'center'}),120);
+      if(hint)hint.textContent='找到档案：'+hitProfile.model;
+      return;
+    }
     // 命中 tab 名或容器文本
     let target=null;
     for(const [g,tabs] of Object.entries(V316_GROUP_TABS)){

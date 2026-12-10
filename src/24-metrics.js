@@ -289,6 +289,7 @@ const QS_KEY='aigenlab_quickstart_seen';
 // v3.4.1：三档=预设位（点一下把滑条拨到对应字数）；滑条自己拖即进入自定义
 document.querySelectorAll('#cxSeg label').forEach(l=>l.onclick=()=>{
   ui.complexity=+l.dataset.cx;ui.cxCustom=false;ui.wordTarget=COMPLEXITY[ui.complexity].words;updateComplexityUI();
+  if(typeof renderGenBehavior==='function')renderGenBehavior(); // v3.17 Y4：面板行内显示同步
   toast(`画面复杂度：${COMPLEXITY[ui.complexity].name} · ${ui.wordTarget} 字${S.rememberComplexity?'（已记住）':'（本次会话生效，刷新后回档案建议档）'}`);
 });
 (function(){

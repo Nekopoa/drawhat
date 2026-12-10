@@ -1,6 +1,10 @@
 // ---------- Generate ----------
 async function generate(){
   const seed=document.getElementById('seed').value.trim();
+  // v3.17 W1：提交那一刻的输入快照定格——之后改输入框不回写。含原文/模式/用途/roll 词组/当批维度标签。
+  const rollWords=(ui.seedFromRoll&&ui.roll&&Array.isArray(ui.roll.pieces))?ui.roll.pieces.map(p=>p&&p.w).filter(Boolean):[];
+  const snapForBatch={seed,mode:S.entryMode,purpose:'',roll:rollWords,tags:[],at:Date.now()};
+  ui.genSnap=snapForBatch; // W3：本批点名压过用（生成期间有效）
   // v3.10：每批用户输入原文进流水（只记录、不注入；相对调/复盘意见另记）
   // v3.12：来自 Roll 骰子的种子标注来源，便于流水里区分（词组即用户输入原文）
   if(seed)logInput('输入原文',seed,ui.seedFromRoll?{from:'roll'}:null);
@@ -76,6 +80,8 @@ async function generate(){
     if(ui.lastModelUse){['lang','img'].forEach(s=>{if(ui.lastModelUse[s])models[s]={role:ui.lastModelUse[s].role,model:ui.lastModelUse[s].model}})}
     const switched=!!(ui.lastModelUse&&((ui.lastModelUse.lang&&ui.lastModelUse.lang.role==='backup')||(ui.lastModelUse.img&&ui.lastModelUse.img.role==='backup')));
     (p.batchLog||(p.batchLog=[])).push({batchId,at:Date.now(),count:cards.length,usage:batchUsage,models,switched,retried:!!ui.batchRetried});
+    // v3.17 W1：把提交快照与批次绑定保存（快照只存本地，梳理时才随既有通道发送），并淘汰超窗配对。
+    saveInputSnapshot(batchId,ui.genSnap,dimLabels,p);
     // v3.15：生成后本地统计（零请求）与出口相似标记（只标记，不删卡不重抽），须在 batchLog 落定后跑
     const inserted=p.cards.filter(c=>c.batchId===batchId);
     const simCount=markSimilarities(inserted,batchId);
@@ -87,6 +93,9 @@ async function generate(){
     markPrefsHit(hitMetas);
     const dimsWereUsed=dimLabels.length>0;
     const hadFallback=cards.some(c=>c.meta&&c.meta.fallback);
+    // v3.17 Y7：新批生成后，之前的批自动折叠成批头（清掉旧的手工展开记忆，新批默认展开）
+    if(typeof batchFoldReset==='function')batchFoldReset();
+    ui.cardPage=0; // 新批落在最新一页
     metricGen(normSlots); save(); renderAll();
     // 提议制：检测到重复主题时提议钉成偏好
     maybePropose(seed);
@@ -121,7 +130,7 @@ function commitGeneratedImage(rawSrc,card,label,note,origin){
         const jpeg=cv.toDataURL('image/jpeg',.8);
         // v3.1：先把图片内容写进 IDB 拿到稳定 id，再落小状态（src 仅留内存供渲染）
         let id=uid();
-        if(imgStoreReady){try{const r=await storeImage(jpeg);id=r.id||id}catch(e){toast('图片未入库：'+e.message);resolve(null);return}}
+        if(imgStoreReady){try{const r=await storeImage(jpeg);id=r.id||id}catch(e){toast(e&&e.publicMsg?e.publicMsg:('图片未入库：'+(e&&e.message||e)));resolve(null);return}}
         const rec={id,src:jpeg,name:label||('生图 · '+(card.title||'')),cardId:null,createdAt:Date.now(),origin:origin||'api',reflowNote:note||'生图 API 直出'};
         p.images.push(rec);
         // 认领到该卡：解除该卡原有图片，推进状态

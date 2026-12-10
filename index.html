@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DrawHat v3.16 · 不知道画什么，从帽子里抽一批</title>
+<title>DrawHat v3.17 · 不知道画什么，从帽子里抽一批</title>
 <style>
 :root{
   --bg:#0e1014; --panel:#15181f; --card:#1b1f28; --card2:#222734;
@@ -930,7 +930,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
   <header class="top">
     <div class="brand">
       <div class="logo">✦</div>
-      <span>DrawHat</span><small>v3.16</small>
+      <span>DrawHat</span><small>v3.17</small>
     </div>
     <button class="proj-chip proj-switch" id="curProjName" title="点击切换 / 新建 / 改名项目">我的探索</button>
     <span class="proj-chip hidden" id="curPresetChip" title="当前套用的角色预设"></span>
@@ -1121,7 +1121,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
 
   <!-- v3.15 生成行为面板：避让/偏向/复杂度画像，全部可见可控、全本地打底 -->
   <div class="gen-behavior" id="genBehavior">
-    <div class="gb-head" data-act="genbehavior-toggle"><span class="gb-chevron" id="gbChevron">▾</span>抽卡习惯 · 少重复 / 本批倾向 / 篇幅参考<span class="gb-spacer"></span><span id="gbSummary" style="font-weight:400;font-size:10.5px;color:var(--faint)"></span></div>
+    <div class="gb-head" data-act="genbehavior-toggle"><span class="gb-chevron" id="gbChevron">▾</span>抽卡习惯 · 少重复 / 本批倾向 / 每张卡写多少<span class="gb-spacer"></span><span id="gbSummary" style="font-weight:400;font-size:10.5px;color:var(--faint)"></span></div>
     <div class="gb-body" id="genBehaviorBody"></div>
   </div>
 
@@ -1185,6 +1185,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
       <div id="proposals"></div>
       <div id="prefList"></div>
       <button class="mini" id="addPref">＋ 手动添加偏好</button>
+      <details class="why" id="habitMgrBox" style="margin-top:14px"><summary>这个模型的习惯记忆（按模型，采用才记）</summary><div class="note">AI 梳理提议、你点采用才记下；只作软提醒，可改可删可单条关。</div><div id="habitManager"></div></details>
     </div>
     <div id="tab-mem" class="hidden">
       <div class="note">一份你能改能删的笔记本，记观察就好。</div>
@@ -1343,12 +1344,13 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
   <div class="modal">
     <h3>项目管理 <button class="icon-btn modal-x" id="projClose" title="关闭">✕</button></h3>
     <p class="mdsub">一个项目 = 一个主题的一摊事（卡片、图片、偏好、记忆各自独立）。切换项目会把那一摊完整读回来。</p>
+    <div id="projCurrent" class="proj-current"></div>
     <div class="proj-new">
       <input id="projNewName" placeholder="新项目名字，例如：角色设定 / 封面探索">
       <button class="primary" id="projCreate">＋ 新建并切过去</button>
     </div>
     <div id="projList" class="proj-list"></div>
-    <div class="note" style="margin-top:10px">清空某个项目请到「设置 → 高级 → 清空本项目」；改名用列表里的「改名」。</div>
+    <div class="proj-danger" id="projDanger"><div class="note">危险操作 · 清空后不可撤销</div></div>
   </div>
 </div>
 
@@ -1477,7 +1479,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
         </div>
       </div>
       <div class="api-group" style="margin-top:16px" id="profileGroup">
-        <div class="api-group-title"><span class="g-icon">🪪</span>模型档案 <span class="g-badge" id="profileMatchBadge">当前：无档案</span></div>
+        <details id="profileFold"><summary>🪪 模型档案：<b id="profileCount">共 0 份</b> · 点开管理 <span id="profileMatchBadge" class="g-badge">当前：无档案</span></summary>
         <p class="g-sub">给生图模型建一份档案，记下它怎么读提示词。<details class="why"><summary>档案管什么 / 是硬规则吗</summary><div class="note">提示词格式、复杂度档位、体检提醒按它走；只是提示与默认值，不是硬规则，每次生效都会写明档案名与来源。</div></details></p>
         <div id="profileActive" class="profile-active">检测中…</div>
         <div class="row" style="margin:10px 0;flex-wrap:wrap">
@@ -1494,6 +1496,7 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:12px}
         <div id="profileEditBox" class="hidden"></div>
         <div id="profileList" class="profile-list" style="margin-top:10px"></div>
         <div class="note">想让 AI 帮你调研档案？<details class="why"><summary>怎么做</summary><div class="note">把任务包里的调研任务书发给能联网的 AI，回包的 JSON 粘上面即可。</div></details></div>
+        </details>
       </div>
       <div class="note" id="storageStat" style="margin-top:12px">本机占用：计算中…</div>
       <button class="mini danger" id="resetProj" style="margin-top:12px">清空本项目</button>
@@ -1772,10 +1775,14 @@ function systemSegments(model){
   // v3.3：慢变内容放前缀，快变内容（偏好/记忆/失败记录）放尾段，以利前缀缓存。
   // 惊喜位免疫语义在 DIRECTOR_PROMPT 与本段都保留，不得削弱。
   const ctx=buildContextBlock();
-  // v3.15 A 项：近期高频避让只注入当前写卡模型那一桶；关闭后不产生任何字符（软提示，不硬拦）。
-  const avoid=avoidLine(model||S.apiModel);
+  // v3.17 W3/W4：避让行只来自已采用的梳理清单（b/c 类），本批点名的元素压过它。
+  // 本批命名文本只在生成新批时（ui.genSnap）有值；其余调用（复盘/复制）为空，不误伤。
+  const named=(typeof currentBatchNamedText==='function')?currentBatchNamedText():'';
+  const avoid=(typeof avoidLine==='function')?avoidLine(model||S.apiModel,named):'';
+  // v3.17 W5：模型习性记忆软提醒，三层开关 + 本批点名压过，都在 habitLine 内判定。
+  const habit=(typeof habitLine==='function')?habitLine(model||S.apiModel,named):'';
   const immune='\n\n【上下文适用范围】上述偏好/记忆/历史经验、腻了避让与近期高频避让都是软提示，仅作参考；惊喜位对它们完全免疫，须按结构性分歧源选题，不要让它受影响。';
-  return {stable, fast:'\n\n'+ctx+(avoid?'\n\n'+avoid:'')+immune};
+  return {stable, fast:'\n\n'+ctx+(avoid?'\n\n'+avoid:'')+(habit?'\n\n'+habit:'')+immune};
 
 }
 // 当前生效的系统提示词（完整字符串）——非 Anthropic 原样使用，一字不变
@@ -2972,10 +2979,14 @@ const DEFAULT = {
   candidateSortMode:'custom',
   // v3.15：生成行为（全本地打底；AI 梳理仅手动触发）
   avoidOn:true, avoidWindowDays:7, avoidWindowBatches:30, avoidThreshold:3,
-  avoidList:{}, avoidSuppressed:[], avoidClearedAt:{}, // {模型名:{local:[{text,hits,at,source}],ai:[{text,at,source:'ai'}]}}
+  avoidList:{}, avoidSuppressed:[], avoidClearedAt:{}, // {模型名:{local:[{text,hits,at,source}],ai:[{text,at,kind,source:'ai'}]}}
   batchBiasOn:true, cxProfileOn:true, cxProfile:{count:0,totalSum:0,clusterSum:0,layerSum:0,sceneSum:0,samples:[]},
+  // v3.17 W1：每批「输入快照 → 出卡」配对，按 batchId 索引；W5：模型习性记忆（按模型绑定）
+  // inputSnapshots: { [batchId]: {seed, mode, purpose, roll, at} } —— 提交时刻定格，生成后改输入不回写
+  // modelHabits: { [model]: {on:bool, items:[{id,text,hits,lastAt,on,tag}]} }；habitOn：总开关
+  inputSnapshots:{}, modelHabits:{}, habitOn:true,
   projects:[], current:0,
-  schemaVersion:16 // v3.15：有序迁移链当前版本；旧存档按版本逐级升到 16
+  schemaVersion:16 // v3.15：有序迁移链当前版本；v3.17 只加带默认值的新顶层键，不升版
 };
 // v3.1 槽位表：惊喜位恒 1，其余在安心位/探索位间平分（奇数时安心位多 1）
 const BATCH_SLOTS={3:['comfort','explore','surprise'],4:['comfort','comfort','explore','surprise'],
@@ -3081,6 +3092,10 @@ const MIGRATIONS={
       ['totalSum','clusterSum','layerSum','sceneSum'].forEach(k=>{if(!(d.cxProfile[k]>=0))d.cxProfile[k]=0});
       if(!Array.isArray(d.cxProfile.samples))d.cxProfile.samples=[];
     }
+    // v3.17：只补新顶层键的默认，不改任何既有字段含义（老存档原样保留）
+    if(typeof d.habitOn!=='boolean')d.habitOn=true;
+    if(!d.inputSnapshots||typeof d.inputSnapshots!=='object'||Array.isArray(d.inputSnapshots))d.inputSnapshots={};
+    if(!d.modelHabits||typeof d.modelHabits!=='object'||Array.isArray(d.modelHabits))d.modelHabits={};
   }
 };
 // 从存档版本逐级升到 SCHEMA_VERSION；无版本视为 1。迁移只补不覆盖，故可重复执行。
@@ -3099,7 +3114,9 @@ let ui = {complexity:0, cxCustom:false, wordTarget:0, selected:null, reviewOf:nu
   // v3.12：Roll 会话态（词片/层/展开），seedFromRoll 标记生成流水来源
   roll:{pieces:[],layer:0,open:false}, seedFromRoll:false,
   // v3.15：生成行为会话态（每批重抽、不持久化）
-  currentBias:null, surpriseDiv:null, avoidAIPending:null, simDetail:null, genBehaviorOpen:true};
+  currentBias:null, surpriseDiv:null, avoidAIPending:null, simDetail:null, genBehaviorOpen:true,
+  // v3.17：本批输入快照（生成时定格，供 W3 点名压过过滤）；细调展开；习性提议（采用才生效）
+  genSnap:null, gbFineOpen:false, habitPending:null};
 // v3.8：工作台视图切换（整页；进入/返回保留流的滚动与折叠状态）
 function enterWorkbench(cardId){
   if(!cardId){const p=P();cardId=p.focusId||p.secondId||ui.selected||(p.cards.find(c=>c.state!=='discarded')||{}).id}
@@ -3241,6 +3258,10 @@ function load(){
     if(typeof merged.batchBiasOn!=='boolean')merged.batchBiasOn=true;
     if(typeof merged.cxProfileOn!=='boolean')merged.cxProfileOn=true;
     if(!merged.cxProfile||typeof merged.cxProfile!=='object'||Array.isArray(merged.cxProfile))merged.cxProfile=structuredClone(DEFAULT.cxProfile);
+    // v3.17：配对快照 / 习性记忆合并兜底（只补空结构，不动既有字段）
+    if(typeof merged.habitOn!=='boolean')merged.habitOn=true;
+    if(!merged.inputSnapshots||typeof merged.inputSnapshots!=='object'||Array.isArray(merged.inputSnapshots))merged.inputSnapshots={};
+    if(!merged.modelHabits||typeof merged.modelHabits!=='object'||Array.isArray(merged.modelHabits))merged.modelHabits={};
     if(!['balanced','persona','outfit'].includes(merged.genBias))merged.genBias='balanced';
     if(typeof merged.collision!=='boolean')merged.collision=false;
     if(![1,2].includes(+merged.collisionCount))merged.collisionCount=1;
@@ -3414,17 +3435,41 @@ function idbClear(){
   });
 }
 function blobBytes(s){try{return new Blob([s]).size}catch(e){return (s||'').length}}
-// 新图片入库：写 IDB（就绪时）后再落小状态；写失败明确提示，不伪装成生成失败
+// v3.17 Y8：连接未就绪类错误判定（连接正在关闭 / 已关闭 / 事务无法创建等）。
+function isConnStateError(e){
+  const name=String((e&&e.name)||''),msg=String((e&&e.message)||'').toLowerCase();
+  if(/InvalidStateError|InvalidAccessError|AbortError/.test(name))return true;
+  return /connection is closing|connection is closed|database is closing|database is closed|transaction.*(active|create|closing)|connection unavailable|not open/i.test(msg);
+}
+// 重开数据库连接（连接类错误后重试前调用），落在连接管理口径内，不在调用方散落重试。
+async function reopenIDB(){
+  try{if(idb&&typeof idb.close==='function')idb.close()}catch(e){}
+  idb=null;
+  try{idb=await openIDB()}catch(e){}
+}
+// v3.17 Y8 重试核心（纯逻辑，可测）：put(src)=>Promise，reopen=()=>Promise。
+// 连接类失败自动重试一次（先重开连接），成功返回；非连接类不重试；两次失败只抛一次带publicMsg的错。
+async function storeImageWithRetry(put,src,reopen){
+  let err,retried=false;
+  for(let attempt=0;attempt<2;attempt++){
+    try{await put(src);return {ok:true}}
+    catch(e){
+      err=e;
+      if(attempt===0&&isConnStateError(e)){retried=true;if(typeof reopen==='function')await reopen();continue}
+      break;
+    }
+  }
+  const pubMsg='⚠ 这张图没存上，但卡还在、没丢；可以再点一次出图重试。'
+    +(isConnStateError(err)?'（本地图库连接没就绪，已自动重试一次仍失败）':'');
+  const pe=new Error(pubMsg);pe.publicMsg=pubMsg;pe.cause=err;pe.retried=retried;
+  throw pe;
+}
+// 新图片入库：写 IDB（就绪时）后再落小状态。
 async function storeImage(src){
   if(!imgStoreReady)return {id:null}; // 兜底路径：src 留在内存，save 写完整快照
   const id=uid();
-  let err;
-  for(let attempt=0;attempt<2;attempt++){
-    try{await idbPut(id,src);return {id}}
-    catch(e){err=e;if(attempt===0)await new Promise(r=>setTimeout(r,120))} // v3.3：瞬时「database is closing」自动重试一次
-  }
-  toast('⚠ 图片存储写入失败/空间不足，本次图片未保存（未伪装成生成失败）');
-  throw err;
+  await storeImageWithRetry(s=>idbPut(id,s),src,()=>reopenIDB());
+  return {id};
 }
 // 迁移状态：idle / migrating / done / failed / unavailable（供 UI 提示与重试）
 let migrateStatus='idle', migrateMsg='';
@@ -3965,6 +4010,10 @@ document.querySelectorAll('.entry-pill').forEach(b=>b.onclick=()=>{
 // ---------- Generate ----------
 async function generate(){
   const seed=document.getElementById('seed').value.trim();
+  // v3.17 W1：提交那一刻的输入快照定格——之后改输入框不回写。含原文/模式/用途/roll 词组/当批维度标签。
+  const rollWords=(ui.seedFromRoll&&ui.roll&&Array.isArray(ui.roll.pieces))?ui.roll.pieces.map(p=>p&&p.w).filter(Boolean):[];
+  const snapForBatch={seed,mode:S.entryMode,purpose:'',roll:rollWords,tags:[],at:Date.now()};
+  ui.genSnap=snapForBatch; // W3：本批点名压过用（生成期间有效）
   // v3.10：每批用户输入原文进流水（只记录、不注入；相对调/复盘意见另记）
   // v3.12：来自 Roll 骰子的种子标注来源，便于流水里区分（词组即用户输入原文）
   if(seed)logInput('输入原文',seed,ui.seedFromRoll?{from:'roll'}:null);
@@ -4040,6 +4089,8 @@ async function generate(){
     if(ui.lastModelUse){['lang','img'].forEach(s=>{if(ui.lastModelUse[s])models[s]={role:ui.lastModelUse[s].role,model:ui.lastModelUse[s].model}})}
     const switched=!!(ui.lastModelUse&&((ui.lastModelUse.lang&&ui.lastModelUse.lang.role==='backup')||(ui.lastModelUse.img&&ui.lastModelUse.img.role==='backup')));
     (p.batchLog||(p.batchLog=[])).push({batchId,at:Date.now(),count:cards.length,usage:batchUsage,models,switched,retried:!!ui.batchRetried});
+    // v3.17 W1：把提交快照与批次绑定保存（快照只存本地，梳理时才随既有通道发送），并淘汰超窗配对。
+    saveInputSnapshot(batchId,ui.genSnap,dimLabels,p);
     // v3.15：生成后本地统计（零请求）与出口相似标记（只标记，不删卡不重抽），须在 batchLog 落定后跑
     const inserted=p.cards.filter(c=>c.batchId===batchId);
     const simCount=markSimilarities(inserted,batchId);
@@ -4051,6 +4102,9 @@ async function generate(){
     markPrefsHit(hitMetas);
     const dimsWereUsed=dimLabels.length>0;
     const hadFallback=cards.some(c=>c.meta&&c.meta.fallback);
+    // v3.17 Y7：新批生成后，之前的批自动折叠成批头（清掉旧的手工展开记忆，新批默认展开）
+    if(typeof batchFoldReset==='function')batchFoldReset();
+    ui.cardPage=0; // 新批落在最新一页
     metricGen(normSlots); save(); renderAll();
     // 提议制：检测到重复主题时提议钉成偏好
     maybePropose(seed);
@@ -4085,7 +4139,7 @@ function commitGeneratedImage(rawSrc,card,label,note,origin){
         const jpeg=cv.toDataURL('image/jpeg',.8);
         // v3.1：先把图片内容写进 IDB 拿到稳定 id，再落小状态（src 仅留内存供渲染）
         let id=uid();
-        if(imgStoreReady){try{const r=await storeImage(jpeg);id=r.id||id}catch(e){toast('图片未入库：'+e.message);resolve(null);return}}
+        if(imgStoreReady){try{const r=await storeImage(jpeg);id=r.id||id}catch(e){toast(e&&e.publicMsg?e.publicMsg:('图片未入库：'+(e&&e.message||e)));resolve(null);return}}
         const rec={id,src:jpeg,name:label||('生图 · '+(card.title||'')),cardId:null,createdAt:Date.now(),origin:origin||'api',reflowNote:note||'生图 API 直出'};
         p.images.push(rec);
         // 认领到该卡：解除该卡原有图片，推进状态
@@ -5621,6 +5675,8 @@ function refreshProfileUI(){
   if(act)act.innerHTML=profileActiveHTML();
   const badge=document.getElementById('profileMatchBadge');
   if(badge){const ip=profileForImg();badge.textContent=ip?`当前档案：${ip.model}`:'当前：无档案'}
+  const cnt=document.getElementById('profileCount');
+  if(cnt)cnt.textContent='共 '+((S.modelProfiles||[]).length)+' 份';
   renderProfileList();
   // 蒸馏入口：生图模型在用失败记录 ≥5 条
   const model=S.imgModel||'';
@@ -6484,6 +6540,7 @@ function renderSearch(){
     const tagExisting=(c.tags||[]).some(t=>t.name===h.tag);
     return `<div class="pref-item"><div class="pref-head"><span class="pt">${esc(c.title)}</span><span class="pref-src">${h.layer==='local'?'本地命中':'AI 命中'}</span></div>
       <div class="note">命中理由：${esc(h.reason)}</div>
+      <button class="mini" data-act="search-locate" data-id="${h.id}">定位到这张（展开所在批）</button>
       ${h.tag&&!tagExisting?`<button class="mini" data-act="search-save-tag" data-id="${h.id}" data-tag="${escAttrVal(h.tag)}">＋ 存为 tag（检索回写）</button>`:''}
       ${tagExisting?'<span class="pref-src">已存为 tag</span>':''}</div>`;
   }).join('');
@@ -6518,6 +6575,8 @@ if(searchAIBtn)searchAIBtn.onclick=async()=>{
   finally{searchAIBtn.disabled=false;searchAIBtn.textContent='🤖 AI 语义找'}
 };
 document.getElementById('searchResult').addEventListener('click',e=>{
+  const loc=e.target.closest('[data-act="search-locate"]');
+  if(loc){if(typeof revealCardBatch==='function'){revealCardBatch(loc.dataset.id);toast('已定位到这张卡所在的批并展开')}return}
   const b=e.target.closest('[data-act="search-save-tag"]');if(!b)return;
   const c=P().cards.find(x=>x.id===b.dataset.id),tag=b.dataset.tag;if(!c||!tag)return;
   c.tags=c.tags||[];if(!c.tags.some(t=>t.name===tag))c.tags.push({name:tag,src:'search'});
@@ -6690,16 +6749,18 @@ document.getElementById('themeBtn').onclick=()=>{
 
 // ===== v3.3 项目管理器 =====
 const projModal=document.getElementById('projModal');
+// v3.17 Y6：当前项目置顶明示；其余减负成列表（名字+一项状态）；危险操作独立分区。
 function renderProjList(){
-  const el=document.getElementById('projList');if(!el)return;
-  el.innerHTML=S.projects.map((pr,i)=>`<div class="proj-item ${i===S.current?'cur':''}" data-pi="${i}">
-    <span class="pj-name">${esc(pr.name)}</span>
-    ${i===S.current?'<span class="pj-cur">当前</span>':''}
-    <span class="pj-stat">卡 ${(pr.cards||[]).filter(c=>c.state!=='discarded').length} · 图 ${(pr.images||[]).length}</span>
-    <button class="mini" data-pact="switch" data-pi="${i}" ${i===S.current?'disabled':''}>切换</button>
+  const cur=document.getElementById('projCurrent'),el=document.getElementById('projList'),dg=document.getElementById('projDanger');
+  if(!el)return;
+  const cnt=i=>((S.projects[i].cards||[]).filter(c=>c.state!=='discarded').length);
+  if(cur&&S.projects[S.current])cur.innerHTML=`<div class="proj-item cur" data-pi="${S.current}"><span class="pj-cur">当前</span><span class="pj-name">${esc(S.projects[S.current].name)}</span><span class="pj-stat">卡 ${cnt(S.current)}</span></div>`;
+  el.innerHTML=S.projects.map((pr,i)=>i===S.current?'':`<div class="proj-item" data-pi="${i}">
+    <span class="pj-name">${esc(pr.name)}</span><span class="pj-stat">卡 ${cnt(i)}</span>
+    <button class="mini" data-pact="switch" data-pi="${i}">切换</button>
     <button class="mini" data-pact="rename" data-pi="${i}">改名</button>
-    <button class="mini danger" data-pact="clear" data-pi="${i}">清空</button>
-  </div>`).join('');
+  </div>`).filter(Boolean).join('')||'<div class="note">还没有别的项目；上面新建一个。</div>';
+  if(dg)dg.innerHTML='<div class="note">危险操作 · 清空后不可撤销</div>'+S.projects.map((pr,i)=>`<button class="mini danger" data-pact="clear" data-pi="${i}" style="margin:4px 6px 0 0">清空「${esc(pr.name)}」</button>`).join('');
 }
 // v3.16 P2#4：项目切换升到页眉——点项目名 / 设置页顶层按钮都直接打开同一个切换面（1 层，无弹窗套弹窗）
 function openProjSheet(){renderProjList();document.getElementById('projNewName').value='';projModal.classList.add('open')}
@@ -6711,15 +6772,14 @@ document.getElementById('projCreate').onclick=()=>{
   if(S.projects.some(p=>p.name===n)){toast('已有同名项目，换个名字');return}
   S.projects.push(newProject(n));switchProject(S.projects.length-1);projModal.classList.remove('open');toast('已新建并切到「'+n+'」');
 };
-document.getElementById('projList').addEventListener('click',e=>{
+function projListClick(e){
   const b=e.target.closest('button[data-pact]');if(!b)return;const i=+b.dataset.pi,act=b.dataset.pact;
   if(act==='switch'){if(switchProject(i)){projModal.classList.remove('open');toast('已切到「'+S.projects[i].name+'」')}}
   else if(act==='rename'){
-    // v3.16 P2#4：同面内联改名，不再用 prompt 另起弹窗
     const row=b.closest('.proj-item');if(!row)return;
     if(row.querySelector('.pj-rename-form'))return;
     const form=document.createElement('div');form.className='pj-rename-form';
-    form.style.cssText='display:flex;gap:6px;margin-top:8px';
+    form.style.cssText='display:flex;gap:6px;margin-top:8px;width:100%';
     form.innerHTML=`<input class="pj-rn-input" value="${escAttrVal(S.projects[i].name)}" style="flex:1;min-width:0;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:6px 9px"><button class="mini" data-rn="ok">保存</button><button class="mini" data-rn="cancel">取消</button>`;
     row.appendChild(form);
     const inp=form.querySelector('.pj-rn-input');if(inp&&inp.focus)inp.focus();
@@ -6736,7 +6796,8 @@ document.getElementById('projList').addEventListener('click',e=>{
     if(imgStoreReady){allImageRefs(S.projects[i]).forEach(({obj})=>{if(obj.id)idbDel(obj.id)})}
     S.projects[i]=newProject(S.projects[i].name);save();switchProject(i);toast('项目已清空');
   }
-});
+}
+['projList','projCurrent','projDanger'].forEach(id=>{const n=document.getElementById(id);if(n&&n.addEventListener)n.addEventListener('click',projListClick)});
 
 // ===== v3.4.1 API 服务商预设（一张可增删的表）=====
 // 模型名只给耐用的少数，长尾靠「拉取模型列表」；名字仅供参考，以拉取结果为准。
@@ -7359,7 +7420,7 @@ function cardInnerHTML(c){
         </div>
       </div>
       ${(p.images||[]).some(i=>i.cardId===c.id)||c.state==='reviewed'||c.state==='final'
-        ?`<div class="cc-finalize"><span>满意这张了？</span><button class="mini" data-act="final" data-id="${c.id}">就它了 · 存成作品</button></div>`:''}
+        ?`<div class="cc-finalize"><span>满意这张了？</span><button class="mini" data-act="final" data-id="${c.id}">${c.state==='final'?'✓ 已定案':'就它了 · 定案'}</button></div>`:''}
       ${ui.checkOpen[c.id]?checkPanelHTML(c):''}`;
 }
 // v3.8：流里主攻/副攻卡只留状态徽标，不再展开图与复盘块（图/复盘都在工作台）
@@ -7601,45 +7662,87 @@ function editRoundsHTML(c){
     kids.map(k=>{const im=(p.images||[]).find(i=>i.cardId===k.id);return `<div class="queue-row"><span>${esc(k.title)}</span>${im?'<img src="'+im.src+'" style="width:34px;height:34px;object-fit:cover;border-radius:6px">':''}<span class="q-st q-wait">${esc((k.meta&&k.meta.editMethod)||'改图')}</span></div>`}).join('');
 }
 
+// v3.17 Y7：批次折叠状态持久化（独立 localStorage，刷新不丢，不进备份）
+const BATCH_FOLD_KEY='drawhat_batchfold', BATCH_PER_PAGE=5;
+function batchFoldLoad(){try{return JSON.parse(localStorage.getItem(BATCH_FOLD_KEY)||'{}')||{}}catch(e){return {}}}
+function batchFoldSave(m){try{localStorage.setItem(BATCH_FOLD_KEY,JSON.stringify(m||{}))}catch(e){}}
+function batchFoldReset(){try{localStorage.removeItem(BATCH_FOLD_KEY)}catch(e){}} // 新批生成后：旧批回默认（折叠）
+function buildBatchGroups(p){
+  const active=p.cards.filter(c=>c.state!=='discarded').slice();
+  const log=(p.batchLog||[]).slice().reverse(),groups=[],seen=new Set();
+  log.forEach(b=>{
+    const cards=active.filter(c=>c.batchId===b.batchId);
+    if(cards.length){groups.push({key:b.batchId,batch:b,cards:cards.slice().reverse(),idx:groups.length});seen.add(b.batchId)}
+  });
+  const loose=active.filter(c=>!c.batchId||!seen.has(c.batchId));
+  if(loose.length)groups.push({key:'__older__',batch:null,cards:loose.slice().reverse(),idx:groups.length});
+  return groups;
+}
 function renderCards(){
   const p=P();
   const active=p.cards.filter(c=>c.state!=='discarded').slice();
   const el=document.getElementById('cards');
   if(!active.length){el.innerHTML='<div class="empty">还没有概念卡。在上方丢进半句话，点「给我一批」。</div>';return}
-  // 按批次分组：有 batchId 的按批次日志倒序，无 batchId 的老卡归"更早的卡"
-  const log=(p.batchLog||[]).slice().reverse();
-  const groups=[];const seen=new Set();
-  log.forEach(b=>{
-    const cards=active.filter(c=>c.batchId===b.batchId);
-    if(cards.length){groups.push({key:b.batchId,batch:b,cards:cards.slice().reverse()});seen.add(b.batchId)}
-  });
-  const loose=active.filter(c=>!c.batchId||!seen.has(c.batchId));
-  if(loose.length)groups.push({key:'__older__',batch:null,cards:loose.slice().reverse()});
-  // 只展开最近一批；用户手动展开的批次记在 ui.openBatches（会话级，不持久化）
-  el.innerHTML=groups.map((g,gi)=>{
-    const open=(gi===0)||!!ui.openBatches[g.key];
-    let title,meta='',mark='';
+  const groups=buildBatchGroups(p),fold=batchFoldLoad();
+  const pages=Math.max(1,Math.ceil(groups.length/BATCH_PER_PAGE));
+  if(!(ui.cardPage>=0&&ui.cardPage<pages))ui.cardPage=pages-1; // 默认停在最新一页
+  const shown=groups.slice(ui.cardPage*BATCH_PER_PAGE,(ui.cardPage+1)*BATCH_PER_PAGE);
+  // 分页控件：上一页/下一页 + 按批跳转；定位到某批时展开该批
+  const pager=`<div class="batch-pager" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+    <button class="mini" data-act="card-page" data-dir="-1" ${ui.cardPage<=0?'disabled':''}>← 上一页</button>
+    <span style="font-size:11px">第 ${ui.cardPage+1}/${pages} 页 · 共 ${groups.length} 批</span>
+    <button class="mini" data-act="card-page" data-dir="1" ${ui.cardPage>=pages-1?'disabled':''}>下一页 →</button>
+    <select id="cardBatchJump" aria-label="按批跳转" style="font-size:11px">${groups.map((g,i)=>`<option value="${i}" ${Math.floor(i/BATCH_PER_PAGE)===ui.cardPage?'selected':''}>${g.batch?new Date(g.batch.at).toLocaleDateString('zh-CN'):'更早的卡'} · ${g.cards.length} 张</option>`).join('')}</select>
+  </div>`;
+  const body=shown.map(g=>{
+    const isLatest=(g.idx===0);
+    const open=fold[g.key]===true?false:fold[g.key]===false?true:isLatest; // 显式状态优先，否则最新展开其余折叠
+    let title,meta='';
     if(g.batch){
       const t=new Date(g.batch.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-      title='第 '+(log.length-groups.findIndex(x=>x.key===g.key))+' 批 · '+t;
+      title='第 '+(groups.length-g.idx)+' 批 · '+t;
       const used=g.cards.filter(c=>c.state!=='concept').length;
       const focus=g.cards.some(c=>p.focusId===c.id)?' · 主攻':'';
-      meta=`${g.cards.length} 张${used?' · 已动 '+used+' 张':''}${focus}`;
+      const fin=g.cards.filter(c=>c.state==='final').length;
+      meta=`${g.cards.length} 张${used?' · 已动 '+used+' 张':''}${focus}${fin?' · 已定案 '+fin:''}`;
       let mn=null;if(g.batch.models&&g.batch.models.lang)mn=g.batch.models.lang.model;
-      if(mn)meta+=' · '+esc(mn)+(g.batch.switched?'（中途切换过模型）':'');
+      if(mn)meta+=' · '+esc(mn);
     }else{title='更早的卡';meta=`${g.cards.length} 张`}
+    const snap=g.batch?snapshotOfBatch(g.batch.batchId):null;
+    const seedHead=snap&&snap.seed?String(snap.seed).slice(0,24):'';
+    const headNote=seedHead?'<span class="b-seed">「'+esc(seedHead)+(String(snap.seed).length>24?'…':'')+'」</span>':'';
     const cardsHTML=g.cards.map(c=>`<div class="concept-card ${c.slot==='surprise'?'surprise':''} ${ui.selected===c.id?'sel':''} ${p.focusId===c.id?'focused':''} ${p.secondId===c.id?'second-focused':''}" data-card="${c.id}" style="${ui.selected===c.id?'border-color:var(--accent)':''}">${cardInnerHTML(c)}</div>`).join('');
     return `<div class="batch-group ${open?'open':''}" data-batch="${esc(g.key)}">
       <div class="batch-bar" data-act="batch-toggle" data-key="${esc(g.key)}">
-        <span class="b-chevron">▶</span><span class="b-title">${esc(title)}</span>
-        <span class="b-meta">${meta}</span><span class="b-spacer"></span>
+        <span class="b-chevron">${open?'▾':'▶'}</span><span class="b-title">${esc(title)}</span>
+        ${headNote}<span class="b-meta">${meta}</span><span class="b-spacer"></span>
         ${imgConfigured()?`<button class="mini" data-act="batch-gen" data-key="${esc(g.key)}" title="把本批已取用未出图的卡排队出图">批量出图</button>`:''}
       </div>
       <div class="batch-cards ${open?'':'hidden'}">${cardsHTML}</div>
     </div>`;
   }).join('');
-  // v3.16 P2点名③：卡面「磨」直达入口（呈现增补，不动数据逻辑）
+  el.innerHTML=pager+body;
+  const jump=document.getElementById('cardBatchJump');
+  if(jump&&jump.addEventListener)jump.addEventListener('change',e=>revealBatchByIndex(+e.target.value));
+  // v3.16 P2点名③：卡面「磨」直达入口
   try{if(typeof window!=='undefined'&&typeof window._v316InjectGrind==='function')window._v316InjectGrind()}catch(e){}
+}
+// 定位并展开某批（分页 + 折叠状态联动），供按批跳转与检索命中调用
+function revealBatchByIndex(idx){
+  const p=P(),groups=buildBatchGroups(p);if(!(idx>=0&&idx<groups.length))return;
+  ui.cardPage=Math.floor(idx/BATCH_PER_PAGE);
+  const fold=batchFoldLoad();fold[groups[idx].key]=false;batchFoldSave(fold);
+  renderCards();
+  try{
+    const all=document.querySelectorAll('[data-batch]');
+    let el=null;for(const n of all){if(n&&n.getAttribute&&n.getAttribute('data-batch')===groups[idx].key){el=n;break}}
+    if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'});
+  }catch(e){}
+}
+function revealCardBatch(cardId){
+  const p=P(),c=p.cards.find(x=>x.id===cardId);if(!c)return;
+  const groups=buildBatchGroups(p),idx=groups.findIndex(g=>g.cards.some(x=>x.id===cardId));
+  if(idx>=0)revealBatchByIndex(idx);
 }
 // v3.8：从卡片动作直接对指定卡复盘（工作台复盘区入口）
 function startReviewFor(id){
@@ -7660,7 +7763,13 @@ function onCardAction(e){
   const t=e.target.closest('[data-act]');if(!t)return;
   const{act,id,dim}=t.dataset;
   if(act==='viewparent'){e.preventDefault();const par=document.querySelector(`[data-card="${id}"]`);if(par){par.scrollIntoView({behavior:'smooth',block:'center'});par.classList.add('flash');setTimeout(()=>par.classList.remove('flash'),1800)}return}
-  else if(act==='batch-toggle'){const key=t.dataset.key;ui.openBatches[key]=!ui.openBatches[key];refreshCurrentView();return}
+  else if(act==='batch-toggle'){
+    const key=t.dataset.key,grp=buildBatchGroups(P()).find(g=>g.key===key);
+    const isLatest=grp&&grp.idx===0,fold=batchFoldLoad();
+    const cur=fold[key]===true?false:fold[key]===false?true:isLatest;
+    fold[key]=!cur;batchFoldSave(fold);ui.openBatches[key]=!cur;renderCards();return;
+  }
+  else if(act==='card-page'){ui.cardPage=Math.max(0,(ui.cardPage||0)+(+t.dataset.dir));renderCards();return}
   else if(act==='batch-gen'){e.stopPropagation();startBatchGen(t.dataset.key);return}
   else if(act==='enter-wb'){enterWorkbench(id);return}
   else if(act==='attach'){attachToCard(id);return}
@@ -7714,15 +7823,30 @@ function onCardAction(e){
   }
   else if(act==='select'){ui.selected=id;refreshCurrentView();toast('已设为当前这张，可去出图或复盘')}
   else if(act==='discard')discard(id);
-  else if(act==='final'){const c=P().cards.find(x=>x.id===id);if(c){c.state='final';const cxAdd=recordCxProfile(c);save();renderAll();toast('这张收好了 → 去设置里「导出作品」'+(cxAdd?'（已计入你的复杂度画像）':''))}}
+  else if(act==='final'){const c=P().cards.find(x=>x.id===id);if(c){c.state='final';const cxAdd=recordCxProfile(c);save();renderAll();toast('就它了，这张已定案：它仍留在卡流里带「✓ 已定案」标记；要打包带走，从工作台⑤收尾或页眉「我的偏好 → 导出作品」导出作品包'+(cxAdd?'（已计入按定案调整的数据）':''))}}
   else if(act==='sim-detail'){showSimilarDetail(id);return}
   else if(act==='sim-reroll'){rerollSimilar(id);return}
   else if(act==='reroll-bias'){rerollBatchBias();return}
   else if(act==='avoid-ai'){startAvoidAI();return}
   else if(act==='avoid-adopt'){adoptAvoidAI();return}
-  else if(act==='avoid-clear'){clearAvoidList(t.dataset.model);return}
+  else if(act==='habit-adopt'){const h=(ui.avoidAIPending&&ui.avoidAIPending.habits||[])[+t.dataset.i];if(h){applyHabitProposal(ui.avoidAIPending.model,h);ui.avoidAIPending.habits[+t.dataset.i]._done=true;save();renderGenBehavior();toast('这条习惯已记下')}return}
+  else if(act==='habit-ignore'){const h=(ui.avoidAIPending&&ui.avoidAIPending.habits||[])[+t.dataset.i];if(h){h._done=true;renderGenBehavior();toast('这条提议已忽略，什么都不改')}return}
+  else if(act==='habit-manage'){openHabitManager(currentWriteModel());return}
+  else if(act==='habit-toggle'){setHabitItemOn(t.dataset.model,t.dataset.id,t.dataset.on!=='1');return}
+  else if(act==='habit-del'){delHabitItem(t.dataset.model,t.dataset.id);return}
+  else if(act==='habit-rename'){const v=window.prompt('改这条习惯的说法：',t.dataset.text||'');if(v)renameHabitItem(t.dataset.model,t.dataset.id,v);return}
+  else if(act==='gb-cx'){setComplexityFromPanel(+t.dataset.cx);return}
+  else if(act==='gb-fine-toggle'){ui.gbFineOpen=!ui.gbFineOpen;renderGenBehavior();return}
+  else if(act==='avoid-clear'){
+    const m=t.dataset.model;
+    if(window.confirm('确定清空「'+m+'」的避开清单吗？\n\n清掉：这个模型已采用的梳理结果（含「模型反复加的」「旧意图带出来的」两类）与观察计数。\n影响范围：只针对写卡模型「'+m+'」，其他模型不受影响。\n不清：这个模型的习惯记忆、已定案的卡与作品包、你的偏好与记忆，都不会动。\n\n点「取消」什么都不清。')){clearAvoidList(m)}
+    return;
+  }
   else if(act==='avoid-del'){removeAvoidItem(t.dataset.model,t.dataset.text);return}
-  else if(act==='cx-clear'){clearCxProfile();return}
+  else if(act==='cx-clear'){
+    if(window.confirm('确定清空「按定案调整」的数据吗？\n\n清掉：按已定案卡攒出的字数校准数据（当前 '+(S.cxProfile&&S.cxProfile.count||0)+' 张）。\n影响范围：全局、不分模型。\n不清：各模型的避开清单、习惯记忆、已定案的卡与作品包都不会动。\n\n点「取消」什么都不清。')){clearCxProfile()}
+    return;
+  }
   else if(act==='genbehavior-toggle'){ui.genBehaviorOpen=!ui.genBehaviorOpen;renderGenBehavior();return}
   else if(act==='review'){startReviewFor(id)}
 }
@@ -7804,7 +7928,44 @@ function modelAvoidBucket(model){
   if(!Array.isArray(b.ai))b.ai=[];
   return b;
 }
-// 生成后 / 设置变更后调用；只重算本地桶，梳理版（ai）不动；用户删过的词进 suppressed 不再复活。
+// v3.17 W1：把提交快照与批次绑定保存，并淘汰超出近窗的最旧配对。快照只存本地，不受事后改输入影响。
+function saveInputSnapshot(batchId,snap,tags,p){
+  S.inputSnapshots=S.inputSnapshots||{};
+  const copy={...(snap||{})};
+  if(tags)copy.tags=tags.slice();
+  S.inputSnapshots[batchId]=copy; // 存副本，之后 ui.genSnap 再变也不回写
+  p=p||P();
+  try{
+    const windowB=Math.max(1,+S.avoidWindowBatches||30),windowD=Math.max(1,+S.avoidWindowDays||7)*86400000;
+    const keepIds=new Set((p.batchLog||[]).slice(-windowB).map(b=>b.batchId));
+    const since=Date.now()-windowD;
+    Object.keys(S.inputSnapshots).forEach(bid=>{
+      const b=(p.batchLog||[]).find(x=>x.batchId===bid);
+      if(!keepIds.has(bid)||(b&&b.at&&b.at<since))delete S.inputSnapshots[bid];
+    });
+  }catch(e){}
+  return copy;
+}
+// v3.17 W1：取某批的输入快照；由卡经 batchId 定位。老批次无快照返回 null。
+function snapshotOfBatch(batchId){
+  const m=S.inputSnapshots||{};
+  return batchId&&m[batchId]?m[batchId]:null;
+}
+function snapshotOfCard(c){return c?snapshotOfBatch(c.batchId):null}
+// v3.17 W4-②：快照文本（seed/用途/roll 词组）里出现过这个词吗——出现则本批不给它计数。
+function snapMentions(snap,word){
+  if(!snap||!word)return false;
+  const text=[snap.seed,snap.purpose,Array.isArray(snap.roll)?snap.roll.join(' '):snap.roll].filter(Boolean).map(String).join(' ');
+  return text.indexOf(word)>=0;
+}
+// 本批（生成那一刻）输入快照文本：W3 点名压过用；由 ui.genSnap 提供，非生成场景为空。
+function currentBatchNamedText(){
+  const s=ui&&ui.genSnap;
+  if(!s)return '';
+  return [s.seed,s.purpose,Array.isArray(s.roll)?s.roll.join(' '):s.roll].filter(Boolean).map(String).join(' ');
+}
+// 生成后 / 设置变更后调用；只重算本地桶（观察清单），梳理版（ai）不动。
+// v3.17 W4：本地计数剔除——某元素在该批输入快照里出现过，这一批不计数；无快照老批次按现行口径计。
 function recomputeAvoidStats(){
   if(!S.avoidOn)return 0;
   const counts={};
@@ -7812,8 +7973,10 @@ function recomputeAvoidStats(){
     const model=cardModel(c);
     const cleared=+(S.avoidClearedAt&&S.avoidClearedAt[model])||0;
     if((c.createdAt||0)<=cleared)return;
+    const snap=snapshotOfBatch(c.batchId);
     extractElements(c).forEach(w=>{
       if((S.avoidSuppressed||[]).indexOf(w)>=0)return;
+      if(snapMentions(snap,w))return; // W4：用户点名的不计数
       const byModel=counts[model]||(counts[model]={});
       const t=byModel[w]||(byModel[w]={n:0,at:0});
       t.n++;t.at=Math.max(t.at,c.createdAt||0);
@@ -7831,6 +7994,7 @@ function recomputeAvoidStats(){
   save();
   return total;
 }
+// 观察清单的全部条目（local=观察计数、ai=已采用的梳理结果）。注入只用 ai（见 avoidLine）。
 function avoidItemsFor(model){
   const b=modelAvoidBucket(model||currentWriteModel());
   const seen={},out=[];
@@ -7838,54 +8002,152 @@ function avoidItemsFor(model){
     if(!x||!x.text||seen[x.text])return;
     seen[x.text]=1;out.push(x);
   });
-  return out.slice(0,6);
+  return out.slice(0,12);
+}
+// v3.17：本批点名压过（W3）——清单条目文本与本批输入做字面匹配，命中则本次不注入。
+function namedThisBatch(text,namedText){
+  if(!text||!namedText)return false;
+  if(namedText.indexOf(text)>=0||text.indexOf(namedText)>=0)return true;
+  // 条目常是描述句（如「爱用咖啡馆」）：抽取其中的避让词典元素，任一在输入出现即算字面点名
+  for(const words of Object.values(AVOID_ELEMENT_LEX)){
+    for(const w of words){if(text.indexOf(w)>=0&&namedText.indexOf(w)>=0)return true}
+  }
+  // 命中该批标签/roll 词组也算点名
+  try{const tags=(ui.genSnap&&ui.genSnap.tags)||[];if(tags.some(t=>String(t)===text||String(t).indexOf(text)>=0))return true}catch(e){}
+  return false;
 }
 // 注入导演上下文的软提示：关闭后返回空串，系统提示里一个字符都不出现。
-function avoidLine(model){
+// v3.17 W4-③：避让行来源只剩「已采用的梳理清单（b/c 类）」；观察清单（local）不再注入。
+// v3.17 W3：本批输入明确点名的元素，本批避让行里不出现。
+function avoidLine(model,namedText){
   if(!S.avoidOn)return '';
-  const items=avoidItemsFor(model||currentWriteModel());
+  const named=arguments.length>1?namedText:currentBatchNamedText();
+  const b=modelAvoidBucket(model||currentWriteModel());
+  const items=(b.ai||[]).filter(x=>x&&x.text&&!namedThisBatch(x.text,named)).slice(0,6);
   if(!items.length)return '';
-  return '近期已多次出现 '+items.map(x=>x.text).join('、')+'，本批避开或明显换一种处理（软提示，不是硬禁；惊喜位免疫）。';
+  return '近期发现这个模型反复这样写 '+items.map(x=>x.text).join('、')+'，本批避开或明显换一种处理（软提示，不是硬禁；惊喜位免疫）。';
 }
 // ---- A · AI 梳理层（只有用户点按钮才发请求；结果须点采用才生效）----
+// v3.17 W2：梳理载荷 = 近窗各批的「输入快照 + 该批出卡」成对；每批上限 8 批、全文上限 9000 字。
+const AVOID_PAYLOAD_MAX_BATCHES=8, AVOID_PAYLOAD_MAX_CHARS=9000;
+function buildAvoidPayload(cards){
+  const byBatch={};
+  cards.forEach(c=>{(byBatch[c.batchId]||(byBatch[c.batchId]={cards:[]})).cards.push(c)});
+  const ids=Object.keys(byBatch).slice(-AVOID_PAYLOAD_MAX_BATCHES);
+  let out='';
+  ids.forEach(bid=>{
+    const snap=snapshotOfBatch(bid);
+    const seed=snap?(snap.seed||'（空）'):'（无快照·老批次）';
+    const extras=[snap&&snap.purpose,snap&&Array.isArray(snap.roll)?snap.roll.join('、'):null].filter(Boolean).join('；');
+    const lines=byBatch[bid].cards.slice(0,8).map(c=>{
+      const tags=Array.isArray(c.tags)?c.tags.map(t=>t&&t.name?t.name:'').filter(Boolean).join('、'):'';
+      return '  卡：'+(c.title||'')+'｜标签：'+tags+'｜画面：'+String((c.layers&&c.layers.image)||c.prose||'').slice(0,160);
+    }).join('\n');
+    out+='第 '+bid+' 批\n输入快照：'+seed+(extras?'（'+extras+'）':'')+'\n'+lines+'\n---\n';
+    if(out.length>AVOID_PAYLOAD_MAX_CHARS)return;
+  });
+  return out.slice(0,AVOID_PAYLOAD_MAX_CHARS);
+}
+// v3.17 W2：本地占位三分类（演示模式）。按意图段：输入出现过的归 (a)；从未在输入出现、反复在卡里出现的归 (b)；
+// 早前点名、换不相干输入后仍在卡里出现的归 (c)。本地 (c) 判定较保守，判不准不产出并在结果里说明。
+function localClassify(cards){
+  const batchInfo={};
+  cards.forEach(c=>{
+    const bid=c.batchId||'_nobatch';
+    const bi=batchInfo[bid]||(batchInfo[bid]={seed:'',cards:[]});
+    const snap=snapshotOfBatch(bid);if(snap)bi.seed=[snap.seed,snap.purpose].filter(Boolean).join(' ');
+    bi.cards.push(c);
+  });
+  const bids=Object.keys(batchInfo);
+  // 每批里卡出现的元素
+  const perBatch=bids.map(bid=>{
+    const set={};batchInfo[bid].cards.forEach(c=>extractElements(c).forEach(w=>set[w]=1));
+    return {bid,seed:batchInfo[bid].seed,words:set};
+  });
+  const everNamed={},cardCount={};
+  perBatch.forEach(b=>{
+    Object.keys(b.words).forEach(w=>{
+      cardCount[w]=(cardCount[w]||0)+1;
+      if(b.seed&&b.seed.indexOf(w)>=0)everNamed[w]=1;
+    });
+  });
+  const items=[];
+  Object.keys(cardCount).forEach(w=>{
+    if(cardCount[w]<2)return;
+    const namedBatches=perBatch.filter(b=>b.words[w]&&b.seed&&b.seed.indexOf(w)>=0).map(b=>b.bid);
+    const unnamedBatches=perBatch.filter(b=>b.words[w]&&!(b.seed&&b.seed.indexOf(w)>=0)).map(b=>b.bid);
+    let kind,evidence;
+    if(!everNamed[w]){kind='b';evidence='从未在输入出现，反复出现在 '+cardCount[w]+' 张卡里';}
+    else if(namedBatches.length&&unnamedBatches.length){kind='c';evidence='第 '+namedBatches.join('/')+' 批输入点名过，第 '+unnamedBatches.join('/')+' 批换了输入仍出现';}
+    else{kind='a';evidence='第 '+namedBatches.join('/')+' 批输入明确点名';}
+    items.push({text:w,kind,evidence});
+  });
+  const order={c:0,b:1,a:2};
+  items.sort((x,y)=>(order[x.kind]-order[y.kind])||(cardCount[y.text]-cardCount[x.text]));
+  return items.slice(0,8);
+}
+// v3.17 W5：本地占位习性提议——把 (b)/(c) 类里卡计数≥3 的项提议为「新增」习性；演示模式不做强化/退役判定。
+function localHabitProposals(items,model){
+  const hb=modelHabitBucket(model);
+  const out=[];
+  items.filter(x=>x.kind==='b'||x.kind==='c').slice(0,3).forEach(x=>{
+    if(hb.items.some(it=>it.text===x.text))return;
+    out.push({op:'add',text:x.text,evidence:x.evidence});
+  });
+  return out;
+}
 async function startAvoidAI(){
-  const model=currentWriteModel(),cards=recentCards().slice(-12);
+  const model=currentWriteModel(),cards=recentCards();
   if(!cards.length){toast('最近还没有卡可梳理');return}
-  const payload=cards.map(c=>{
-    const layers=c.layers||{};
-    const tags=Array.isArray(c.tags)?c.tags.map(t=>t&&t.name?t.name:'').filter(Boolean).join('、'):'';
-    return '标题：'+(c.title||'')+'\n标签：'+tags+'\n画面：'+String(layers.image||c.prose||'');
-  }).join('\n---\n').slice(0,6000);
+  const payload=buildAvoidPayload(cards);
   const demo=S.mode!=='api'||!S.apiKey;
-  let items=[];
+  let items=[],habits=[],note='';
   if(demo){
-    // 演示模式零请求：本地占位聚类，明示非模型产出
-    const counts={};
-    cards.forEach(c=>extractElements(c).forEach(w=>{counts[w]=(counts[w]||0)+1}));
-    items=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]).slice(0,6);
+    // 演示模式零请求：本地占位三分类，明示非模型产出；(c) 本地判不准时如实说明
+    items=localClassify(cards);
+    habits=localHabitProposals(items,model);
+    note='本地按输入快照做了粗分类；「旧意图外溢」只在输入/卡对得上号时判出，判不准的没列。';
   }else{
+    const spec='把下面每批的「输入快照 + 出卡」按意图段分类，找出反复出现的元素。每条严格输出一行：类别|元素|依据。类别只能是 a（用户在对应批输入里明确点名，不避让）、b（从未在任何输入出现却反复在卡里出现，进避让）、c（早前输入点名过、换了不相干输入后仍被带进卡，进避让）。同一元素在不同段可不同类，别因早前点名就整体归 a。最多 8 条。';
     try{
       const {data}=await routeChat((m,base)=>({model:m,messages:[
-        {role:'system',content:plainSystemBody('你是语义聚类助手。把下面概念卡里同义不同词的同一场景、人物设计套路合并成清单条目，提炼高频套路。只输出条目，每行一条，以「- 」开头，不超过 8 条。',m,base)},
-        {role:'user',content:payload}
+        {role:'system',content:plainSystemBody(spec,m,base)},{role:'user',content:payload}
       ],temperature:0.2,...extraChatParams(m)}));
-      items=String(data.choices[0].message.content||'').split(/\r?\n/)
-        .map(s=>s.replace(/^\s*[-*•]\s*/,'').trim()).filter(Boolean).slice(0,8);
+      String(data.choices[0].message.content||'').split(/\r?\n/).forEach(line=>{
+        const parts=line.replace(/^\s*[-*•]\s*/,'').split('|').map(s=>s.trim());
+        if(parts.length>=2&&['a','b','c'].includes(parts[0]))items.push({text:parts[1].slice(0,40),kind:parts[0],evidence:(parts[2]||'').slice(0,120)});
+      });
+      items=items.slice(0,8);
+      habits=parseHabitProposals(String(data.choices[0].message.content||''),model);
     }catch(e){toast('AI 梳理失败：'+(e&&e.message||e));return}
   }
-  ui.avoidAIPending={model,items,demo,at:Date.now()};
+  ui.avoidAIPending={model,items,habits,demo,note,at:Date.now()};
   renderGenBehavior();
   toast((demo?'本地整理（演示模式 · 非模型产出）':'整理后的清单')+'已生成，点「采用」才生效');
+}
+// 解析模型回复里「习性提议」段（H|op|文本）；op=add/reinforce/retire。没有就不产出。
+function parseHabitProposals(raw,model){
+  const hb=modelHabitBucket(model),out=[];
+  String(raw||'').split(/\r?\n/).forEach(line=>{
+    const p=line.replace(/^\s*[-*•]\s*/,'').split('|').map(s=>s.trim());
+    if(p[0]==='H'&&['add','reinforce','retire'].includes(p[1])&&p[2])out.push({op:p[1],text:p[2].slice(0,60)});
+  });
+  return out.slice(0,5);
 }
 function adoptAvoidAI(){
   const p=ui.avoidAIPending;if(!p)return;
   const b=modelAvoidBucket(p.model);
-  p.items.forEach(t=>{
-    const text=String(t).slice(0,40);
-    if(!text||b.ai.some(x=>x.text===text))return;
-    b.ai.push({text,at:Date.now(),source:p.demo?'ai-demo':'ai'});
+  // 只采用 b/c 类进避让清单，带类别标记；(a) 类不进清单、不注入
+  p.items.forEach(x=>{
+    if(!x||!x.text||!['b','c'].includes(x.kind))return;
+    const text=String(x.text).slice(0,40);
+    if(b.ai.some(y=>y.text===text)){const hit=b.ai.find(y=>y.text===text);hit.kind=x.kind;hit.at=Date.now();return}
+    b.ai.push({text,kind:x.kind,evidence:x.evidence||'',at:Date.now(),source:p.demo?'ai-demo':'ai'});
   });
-  ui.avoidAIPending=null;save();renderGenBehavior();toast('整理后的清单已采用，会一并写进提示词');
+  // 习性提议逐项采用
+  (p.habits||[]).forEach(h=>applyHabitProposal(p.model,h));
+  ui.avoidAIPending=null;save();renderGenBehavior();
+  toast('整理后的清单已采用；(a) 类只作展示、不避让');
 }
 function clearAvoidList(model){
   const m=model||currentWriteModel(),b=modelAvoidBucket(m);
@@ -7900,6 +8162,57 @@ function removeAvoidItem(model,text){
   S.avoidSuppressed=S.avoidSuppressed||[];
   if(S.avoidSuppressed.indexOf(text)<0)S.avoidSuppressed.push(text);
   save();renderGenBehavior();toast('已删掉这一条，后续统计不会把它加回来');
+}
+
+// ---------- A2 · 模型习性记忆（W5：按模型绑定、提议采用制、三层开关、软提醒）----------
+function modelHabitBucket(model){
+  S.modelHabits=S.modelHabits||{};
+  const m=model||currentWriteModel();
+  if(!S.modelHabits[m]||typeof S.modelHabits[m]!=='object')S.modelHabits[m]={on:true,items:[]};
+  const hb=S.modelHabits[m];
+  if(typeof hb.on!=='boolean')hb.on=true;
+  if(!Array.isArray(hb.items))hb.items=[];
+  hb.items.forEach(it=>{
+    if(typeof it.on!=='boolean')it.on=true;
+    if(!(it.hits>=0))it.hits=1;
+    if(!it.id)it.id=uid();
+    if(!(it.lastAt>=0))it.lastAt=Date.now();
+    if(!it.tag)it.tag='新增';
+  });
+  return hb;
+}
+// 提议采用：新增/强化/建议退役，均由用户点「采用」才调用。忽略则不调用本函数、原样不动。
+function applyHabitProposal(model,h){
+  if(!h||!h.text)return false;
+  const hb=modelHabitBucket(model),op=h.op||'add',text=String(h.text).slice(0,60);
+  if(op==='retire'){
+    const before=hb.items.length;
+    hb.items=hb.items.filter(x=>x.text!==text);
+    return hb.items.length<before;
+  }
+  if(op==='reinforce'){
+    const hit=hb.items.find(x=>x.text===text);
+    if(hit){hit.hits=(hit.hits||0)+1;hit.lastAt=Date.now();return true}
+    // 没有对应条目则当作新增（不制造重复）
+    hb.items.push({id:uid(),text,hits:1,lastAt:Date.now(),on:true,tag:'新增'});return true;
+  }
+  // add：同文不重复
+  if(hb.items.some(x=>x.text===text))return false;
+  hb.items.push({id:uid(),text,hits:1,lastAt:Date.now(),on:true,tag:'新增'});return true;
+}
+function setHabitItemOn(model,id,on){const hb=modelHabitBucket(model);const it=hb.items.find(x=>x.id===id);if(it){it.on=!!on;save();renderGenBehavior()}}
+function renameHabitItem(model,id,text){const hb=modelHabitBucket(model);const it=hb.items.find(x=>x.id===id);if(it&&String(text||'').trim()){it.text=String(text).trim().slice(0,60);save();renderGenBehavior()}}
+function delHabitItem(model,id){const hb=modelHabitBucket(model);hb.items=hb.items.filter(x=>x.id!==id);save();renderGenBehavior();toast('这条习性记忆已删除')}
+// 三层开关与关系：总开关 habitOn → 按模型 hb.on → 单条 it.on；任一层关，零注入。
+// W3：本批点名的元素不提。软提醒一处到数句，不改守则本体。
+function habitLine(model,namedText){
+  if(!S.habitOn)return '';
+  const m=model||currentWriteModel(),hb=(S.modelHabits||{})[m];
+  if(!hb||hb.on===false)return '';
+  const named=arguments.length>1?namedText:currentBatchNamedText();
+  const active=(hb.items||[]).filter(it=>it.on&&it.text&&!namedThisBatch(it.text,named)).slice(0,4);
+  if(!active.length)return '';
+  return '\n【已知习性·软提醒】已知「'+m+'」容易 '+active.map(x=>x.text).join('；')+'，本批留意（软提示，不是硬禁；你本批点名的不算）。';
 }
 
 // ---------- C · 本批偏向 ----------
@@ -8034,8 +8347,10 @@ function recordCxProfile(c){
   return true;
 }
 function clearCxProfile(){
+  const pf=S.cxProfile||{};
+  const was=pf.count||0;
   S.cxProfile=structuredClone(DEFAULT.cxProfile);
-  save();renderGenBehavior();toast('统计已清空，篇幅回到默认');
+  save();renderGenBehavior();toast('「按定案调整」的数据已清空（原 '+was+' 张定案的校准）：每张卡写多少回到默认');
 }
 
 // ---------- F · 版式重复提示（条件性规则，不自动改写）----------
@@ -8058,50 +8373,124 @@ function layoutRepeatHit(c){
     fix:'元素不多的卡直接顺写主体动作→空间→光色；只有确实多到单段写不清时才分层。',fixSrc:'template',needsLLM:false};
 }
 
-// ---------- 面板：全部可见可控 ----------
+// ---------- 面板：默认态只露常用的，低频进一层「细调」（Y1）；W2/W4/W5 呈现 ----------
+const GB_KIND_CN={a:'你点名要的 · 不避让',b:'模型反复加的 · 进避让',c:'旧意图带出来的 · 进避让'};
 function renderGenBehavior(){
   const el=document.getElementById('genBehaviorBody');if(!el)return;
   const chev=document.getElementById('gbChevron');if(chev)chev.textContent=ui.genBehaviorOpen?'▾':'▸';
   const body=document.getElementById('genBehavior');if(body)body.classList.toggle('collapsed',!ui.genBehaviorOpen);
   if(!ui.genBehaviorOpen){if(el)el.innerHTML='';return}
   const model=currentWriteModel(),items=avoidItemsFor(model),r=cxRange(currentComplexity()),pf=S.cxProfile||{},pend=ui.avoidAIPending;
+  const hb=modelHabitBucket(model);
   const sum=document.getElementById('gbSummary');
   if(sum)sum.textContent=(S.avoidOn?'少重复：开':'少重复：关')+' · '+(ui.currentBias||'无倾向')+' · 已定案 '+((pf.count||0))+' 张';
+  // 观察清单：local（计数）与 ai（已采用梳理）分开标注；避让行只用 ai，界面上说清这一点
+  const watch=items.length?items.map(x=>`<span class="gb-avoid-item">${esc(x.text)}<span class="gb-src">${x.source==='local'||!x.kind?'计数':GB_KIND_CN[x.kind]||'梳理'}${x.hits?' ×'+x.hits:''}</span><button data-act="avoid-del" data-model="${escAttrVal(model)}" data-text="${escAttrVal(x.text)}" title="删掉这一条">×</button></span>`).join(''):'<span class="gb-note">最近还没有反复出现、够得上观察的元素。</span>';
+  // 梳理待采用区：按三类分组展示，每条标类别与依据；习性提议同屏、逐条采用/忽略
+  let pendHtml='';
+  if(pend){
+    const groups=['c','b','a'].map(k=>{
+      const xs=(pend.items||[]).filter(x=>x.kind===k);
+      if(!xs.length)return '';
+      return '<div class="gb-cat"><b>'+GB_KIND_CN[k]+'</b>'+xs.map(x=>'<div class="gb-cat-item">'+esc(x.text)+(x.evidence?'<span class="gb-note"> · '+esc(x.evidence)+'</span>':'')+'</div>').join('')+'</div>';
+    }).join('');
+    const habitHtml=(pend.habits||[]).length?'<div class="gb-habits"><b>模型的习惯提议（采用才记）</b>'+pend.habits.map((h,i)=>`<div class="gb-habit-item">${{add:'新增',reinforce:'强化',retire:'建议退役'}[h.op]||h.op}：${esc(h.text)} <button class="mini" data-act="habit-adopt" data-i="${i}">采用</button><button class="mini" data-act="habit-ignore" data-i="${i}">忽略</button></div>`).join('')+'</div>':'';
+    pendHtml=`<div class="gb-pending">${pend.demo?'本地整理（演示模式 · 非模型产出）':'整理后的清单'}${pend.note?'<div class="gb-note">'+esc(pend.note)+'</div>':''}${groups||'（没有明确反复的元素）'}${habitHtml}<br><button class="mini" data-act="avoid-adopt">✓ 采用全部（未点前不生效）</button> <button class="mini" id="gbAiCancel">取消</button></div>`;
+  }
+  // 细调：统计窗口三参数 + 两个清除动作（Y3 钮面写清范围）
+  const fine=`<div class="gb-fine${ui.gbFineOpen?'':' hidden'}" id="gbFine">
+    <div class="gb-row"><span class="gb-k">看多近</span>近 <input type="number" id="avoidDays" min="1" max="365" value="${+S.avoidWindowDays||7}"> 天且近 <input type="number" id="avoidBatches" min="1" max="500" value="${+S.avoidWindowBatches||30}"> 批 · 出现 ≥ <input type="number" id="avoidTh" min="2" max="10" value="${+S.avoidThreshold||3}"> 次进计数</div>
+    <div class="gb-row"><button class="mini" data-act="avoid-clear" data-model="${escAttrVal(model)}">清空「${esc(model)}」的避开清单</button>
+      <button class="mini" data-act="cx-clear">清空「按定案调整」的数据（全局）</button></div>
+  </div>`;
   el.innerHTML=`
     <div class="gb-row"><span class="gb-k">自动避让</span>
       <label class="switch"><input type="checkbox" id="avoidOnChk" ${S.avoidOn?'checked':''}><span class="track"></span></label><span style="font-size:11px">${S.avoidOn?'开 · 只作参考':'关 · 不写进提示词'}</span><span class="gb-note">少写过头的场景和造型</span>
       <span class="gb-k" style="margin-left:10px">当前模型</span><b style="font-size:11px">${esc(model)}</b>
     </div>
-    <div class="gb-row"><span class="gb-k">看多近</span>近 <input type="number" id="avoidDays" min="1" max="365" value="${+S.avoidWindowDays||7}"> 天且近 <input type="number" id="avoidBatches" min="1" max="500" value="${+S.avoidWindowBatches||30}"> 批 · 出现 ≥ <input type="number" id="avoidTh" min="2" max="10" value="${+S.avoidThreshold||3}"> 次进清单</div>
-    <div class="gb-row"><span class="gb-k">反复出现的元素</span>${items.length?items.map(x=>`<span class="gb-avoid-item">${esc(x.text)}<span class="gb-src">${x.source==='local'?'本地':'梳理'}${x.hits?' ×'+x.hits:''}</span><button data-act="avoid-del" data-model="${escAttrVal(model)}" data-text="${escAttrVal(x.text)}" title="删掉这一条">×</button></span>`).join(''):'<span class="gb-note">最近还没有反复出现、够得上清单的元素。</span>'}
-      <button class="mini" data-act="avoid-ai">AI 梳理（手动发一次）</button>
-      <button class="mini" data-act="avoid-clear" data-model="${escAttrVal(model)}">清空本模型</button>
-    </div>
-    ${pend?`<div class="gb-pending">${pend.demo?'本地占位梳理（演示模式 · 非模型产出）':'梳理版清单'}：${pend.items.map(x=>esc(x)).join('、')||'（空）'}<br><button class="mini" data-act="avoid-adopt">✓ 采用（未点前不生效）</button> <button class="mini" id="gbAiCancel">取消</button></div>`:''}
     <div class="gb-row"><span class="gb-k">本批倾向</span><span class="gb-bias">${ui.currentBias?esc(ui.currentBias):'未抽'}</span>
       <label class="switch"><input type="checkbox" id="biasOnChk" ${S.batchBiasOn?'checked':''}><span class="track"></span></label><span style="font-size:11px">${S.batchBiasOn?'每批挑 1 个':'已关 · 不再挑也不写进提示词'}</span>
       <button class="mini" data-act="reroll-bias">换一个</button>
     </div>
-    <div class="gb-row"><span class="gb-k">画面篇幅</span>「${esc(COMPLEXITY[currentComplexity()].name)}」区间 <b style="font-size:11px">${r.min}–${r.max}</b>${r.calibrated?' <span style="font-size:10px;color:var(--accent2)">已按你的定案调过</span>':''}
-      <label class="switch"><input type="checkbox" id="cxProfileChk" ${S.cxProfileOn?'checked':''}><span class="track"></span></label><span style="font-size:11px">按定案调整</span>
-      <span class="gb-note">已定案 ${pf.count||0} 张（满 10 张才调整）</span>
-      <button class="mini" data-act="cx-clear">清空这项统计</button>
+    <div class="gb-row"><span class="gb-k">观察清单</span>${watch}
+      <div class="gb-note">这只是计数展示，定性以 AI 梳理为准；你点名的元素本批不算。</div>
+      <button class="mini" data-act="avoid-ai">AI 梳理（手动发一次）</button>
     </div>
-    <details class="gb-why"><summary>这些开关是怎么起作用的</summary><div class="gb-note">「少重复」和「本批倾向」只是给写卡模型的一点参考，不会拦卡也不删卡；撞车标记只提醒你，重抽得你自己点。整理清单只在你点按钮时才发一次请求，点了「采用」才生效。</div></details>`;
+    ${pendHtml}
+    <div class="gb-row"><span class="gb-k">每张卡写多少</span>
+      <span class="gb-cx-pick" data-gbcx>
+        ${[1,2,3].map(lv=>`<button class="mini${currentComplexity()===lv?' primary-act':''}" data-act="gb-cx" data-cx="${lv}">${COMPLEXITY[lv].name}</button>`).join('')}
+      </span>
+      <b style="font-size:11px">总量 ${r.min}–${r.max}</b>${r.calibrated?' <span style="font-size:10px;color:var(--accent2)">已按定案调过</span>':''}
+      <label class="switch" style="margin-left:8px"><input type="checkbox" id="cxProfileChk" ${S.cxProfileOn?'checked':''}><span class="track"></span></label><span style="font-size:11px">按定案调整</span>
+      <span class="gb-note">已定案 ${pf.count||0} 张（满 10 张才调整）</span>
+    </div>
+    <div class="gb-row"><span class="gb-k">这个模型的习惯</span><b style="font-size:11px">${hb.items.length} 条</b>
+      <label class="switch" style="margin-left:6px"><input type="checkbox" id="habitOnChk" ${S.habitOn?'checked':''}><span class="track"></span></label>
+      <button class="mini" data-act="habit-manage">管理</button>
+    </div>
+    <div class="gb-row"><button class="mini" data-act="gb-fine-toggle">${ui.gbFineOpen?'− 收起细调':'＋ 细调（窗口 / 清除）'}</button></div>
+    ${fine}
+    <details class="gb-why"><summary>这些开关是怎么起作用的</summary><div class="gb-note">「少重复」和「本批倾向」只是给写卡模型的一点参考，不会拦卡也不删卡；观察清单只是计数，真正避让的是你采用过的梳理结果。整理清单只在你点按钮时才发一次请求，点了「采用」才生效。</div></details>`;
   const bind=(id,fn)=>{const n=document.getElementById(id);if(n&&n.addEventListener)n.addEventListener('change',fn)};
   bind('avoidOnChk',e=>{S.avoidOn=!!e.target.checked;save();renderGenBehavior();toast(S.avoidOn?'自动避让已开':'自动避让已关，注入已停止')});
   bind('biasOnChk',e=>{S.batchBiasOn=!!e.target.checked;if(!S.batchBiasOn)ui.currentBias=null;save();renderGenBehavior();toast(S.batchBiasOn?'本批偏向已开':'本批偏向已关，不再抽也不注入')});
-  bind('cxProfileChk',e=>{S.cxProfileOn=!!e.target.checked;save();renderGenBehavior();toast(S.cxProfileOn?'按定案调整已开（满 10 张才生效）':'按定案调整已关，用默认篇幅')});
+  bind('cxProfileChk',e=>{S.cxProfileOn=!!e.target.checked;save();renderGenBehavior();toast(S.cxProfileOn?'按定案调整已开（满 10 张才生效）':'按定案调整已关，用默认字数')});
+  bind('habitOnChk',e=>{S.habitOn=!!e.target.checked;save();renderGenBehavior();toast(S.habitOn?'习惯记忆已开':'习惯记忆已关，全部零注入')});
   [['avoidDays','avoidWindowDays',1,365],['avoidBatches','avoidWindowBatches',1,500],['avoidTh','avoidThreshold',2,10]].forEach(([id,k,lo,hi])=>{
     bind(id,e=>{const v=Math.max(lo,Math.min(hi,parseInt(e.target.value,10)||lo));S[k]=v;save();if(k==='avoidThreshold')toast('阈值已改为 '+v+'，下批按新口径统计')});
   });
   const cancel=document.getElementById('gbAiCancel');
   if(cancel&&cancel.addEventListener)cancel.addEventListener('click',()=>{ui.avoidAIPending=null;renderGenBehavior()});
 }
+// Y4：面板行内改档——与抽卡区三档同一状态、双向同步（复用 updateComplexityUI 刷新抽卡区）
+function setComplexityFromPanel(lv){
+  if(![1,2,3].includes(+lv))return;
+  ui.complexity=+lv;ui.cxCustom=false;ui.wordTarget=COMPLEXITY[ui.complexity].words;
+  if(typeof updateComplexityUI==='function')updateComplexityUI();
+  renderGenBehavior();
+  toast('每张卡写多少：'+COMPLEXITY[ui.complexity].name+'（抽卡区已同步）');
+}
+// W5：习性记忆管理界面（在设置页「偏好与记忆」组内，页内折叠，≤2 层、不平铺）
+function renderHabitManager(){
+  const box=document.getElementById('habitManager');if(!box)return;
+  const models=Object.keys(S.modelHabits||{}).filter(m=>(S.modelHabits[m].items||[]).length);
+  if(!models.length){box.innerHTML='<div class="gb-note">还没有记下任何模型习惯。点面板里的「AI 梳理」，看提议、点采用才会记。</div>';return}
+  box.innerHTML=models.map(m=>{
+    const hb=S.modelHabits[m];
+    return '<div class="habit-model" style="margin-top:10px"><b>'+esc(m)+'</b>'
+      +'<label class="switch" style="margin-left:8px"><input type="checkbox" data-act="habit-model-toggle" data-model="'+escAttrVal(m)+'" '+(hb.on?'checked':'')+'><span class="track"></span></label>'
+      +'<div class="gb-note">按模型开关：关掉后这个模型的习惯零注入。</div>'
+      +(hb.items||[]).map(it=>`<div class="habit-row" style="margin-top:8px;padding:8px;border:1px solid var(--border);border-radius:8px">
+        <span>${esc(it.text)}</span><span class="gb-note">· 证据 ${it.hits||1} 次 · ${new Date(it.lastAt||Date.now()).toLocaleDateString('zh-CN')}</span>
+        <label class="switch" style="margin-left:6px"><input type="checkbox" data-act="habit-toggle" data-model="${escAttrVal(m)}" data-id="${escAttrVal(it.id)}" data-on="${it.on?'1':'0'}" ${it.on?'checked':''}><span class="track"></span></label>
+        <button class="mini" data-act="habit-rename" data-model="${escAttrVal(m)}" data-id="${escAttrVal(it.id)}" data-text="${escAttrVal(it.text)}">改</button>
+        <button class="mini" data-act="habit-del" data-model="${escAttrVal(m)}" data-id="${escAttrVal(it.id)}">删</button>
+      </div>`).join('')+'</div>';
+  }).join('');
+  box.querySelectorAll('[data-act="habit-model-toggle"]').forEach(c=>{
+    if(c.addEventListener)c.addEventListener('change',e=>{const hb=modelHabitBucket(e.target.dataset.model);hb.on=!!e.target.checked;save();renderHabitManager();toast(e.target.checked?'这个模型的习惯已开':'这个模型的习惯已关，零注入')});
+  });
+}
+function openHabitManager(model){
+  const gov=document.getElementById('govBtn');if(gov&&gov.click)gov.click();
+  if(typeof switchDrawerTab==='function')switchDrawerTab('pref');
+  const box=document.getElementById('habitMgrBox');if(box)box.open=true;
+  renderHabitManager();
+  setTimeout(()=>{const b=document.getElementById('habitManager');if(b&&b.scrollIntoView)b.scrollIntoView({block:'center'})},120);
+}
+// 设置页重渲染时同步习性列表
+if(typeof window!=='undefined'){
+  document.addEventListener('DOMContentLoaded',()=>{renderHabitManager()});
+  // 兜底：若 DOM 已就绪
+  if(document.readyState!=='loading')renderHabitManager();
+}
 // 面板不在 #cards / #workbenchView 内，单独挂同一委托，保证「换偏向/AI 梳理/采用/清空/折叠」点得动。
 (function bindGenBehaviorActions(){
   const box=document.getElementById('genBehavior');
   if(box&&box.addEventListener)box.addEventListener('click',onCardAction);
+  const hm=document.getElementById('habitManager');
+  if(hm&&hm.addEventListener)hm.addEventListener('click',onCardAction);
 })();
 
 // ---------- v3.0 改图保留清单模板（"只改 X" + 每轮重申保留清单，防漂移）----------
@@ -8395,6 +8784,7 @@ const QS_KEY='aigenlab_quickstart_seen';
 // v3.4.1：三档=预设位（点一下把滑条拨到对应字数）；滑条自己拖即进入自定义
 document.querySelectorAll('#cxSeg label').forEach(l=>l.onclick=()=>{
   ui.complexity=+l.dataset.cx;ui.cxCustom=false;ui.wordTarget=COMPLEXITY[ui.complexity].words;updateComplexityUI();
+  if(typeof renderGenBehavior==='function')renderGenBehavior(); // v3.17 Y4：面板行内显示同步
   toast(`画面复杂度：${COMPLEXITY[ui.complexity].name} · ${ui.wordTarget} 字${S.rememberComplexity?'（已记住）':'（本次会话生效，刷新后回档案建议档）'}`);
 });
 (function(){
@@ -9494,6 +9884,18 @@ const V316_TAB_LABEL={
     const q=(input.value||'').trim().toLowerCase();
     clearHi();
     if(!q){if(hint)hint.textContent='';return}
+    // v3.17 Y5：先查是否命中某份模型档案的名字——命中则打开连接弹窗并展开档案区、定位到该档案
+    const hitProfile=(S.modelProfiles||[]).find(pf=>String(pf.model||'').toLowerCase().includes(q)||String(pf.name||'').toLowerCase().includes(q));
+    if(hitProfile){
+      const sb=document.getElementById('setBtn');if(sb&&sb.click)sb.click();
+      const fold=document.getElementById('profileFold');if(fold)fold.open=true;
+      const rows=document.querySelectorAll('#profileList .profile-item');
+      rows.forEach(r=>{if((r.textContent||'').toLowerCase().includes(q))r.classList.add('srch-hit')});
+      const hitRow=Array.from(rows).find(r=>r.classList.contains('srch-hit'));
+      if(hitRow&&hitRow.scrollIntoView)setTimeout(()=>hitRow.scrollIntoView({block:'center'}),120);
+      if(hint)hint.textContent='找到档案：'+hitProfile.model;
+      return;
+    }
     // 命中 tab 名或容器文本
     let target=null;
     for(const [g,tabs] of Object.entries(V316_GROUP_TABS)){
